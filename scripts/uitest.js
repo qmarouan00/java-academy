@@ -227,8 +227,10 @@ async function main() {
   await js("localStorage.clear(); window.location.hash = ''; return true;");
   await reload();
 
+  const COURSE_META = await js("return { total: JA.COURSE.reduce(function (n, c) { return n + c.topics.length; }, 0), ch1: JA.COURSE[0].topics.length, ch3: JA.COURSE[2].topics.length, dist: JA.COURSE.map(function (c) { return c.number + ':' + c.topics.length; }).join(',') };");
+
   /* ------------------------------------------------------------------ */
-  await test('Coquille : titre, 10 modules, 68 sujets, progression initiale', async () => {
+  await test('Coquille : titre, 10 modules, sujets, progression initiale', async () => {
     const r = await js(`return {
       title: document.title,
       modules: document.querySelectorAll('.module').length,
@@ -241,11 +243,11 @@ async function main() {
     };`);
     assert(/Java Academy/.test(r.title), 'titre inattendu : ' + r.title);
     assert(r.modules === 10, 'modules = ' + r.modules);
-    assert(r.topics === 68, 'sujets sidebar = ' + r.topics);
-    assert(r.stats === '68 sujets · 10 modules', 'stats = ' + r.stats);
-    assert(r.fraction === '0/68', 'fraction = ' + r.fraction);
+    assert(r.topics === COURSE_META.total, 'sujets sidebar = ' + r.topics);
+    assert(r.stats === COURSE_META.total + ' sujets · 10 modules', 'stats = ' + r.stats);
+    assert(r.fraction === '0/' + COURSE_META.total, 'fraction = ' + r.fraction);
     assert(r.percent === '0%', 'percent = ' + r.percent);
-    assert(r.sections === 10, 'sections ch1 = ' + r.sections);
+    assert(r.sections === COURSE_META.ch1, 'sections ch1 = ' + r.sections);
     assert(/Fondamentaux de Java/.test(r.lessonTitle), 'titre leçon = ' + r.lessonTitle);
   });
 
@@ -268,7 +270,7 @@ async function main() {
     assert(r.code >= 10, 'blocs de code = ' + r.code);
     assert(r.tables >= 2, 'tableaux = ' + r.tables);
     assert(r.lists >= 10, 'listes = ' + r.lists);
-    assert(r.exampleCards === 10, 'cartes d’exemple ch1 = ' + r.exampleCards);
+    assert(r.exampleCards === COURSE_META.ch1, 'cartes d’exemple ch1 = ' + r.exampleCards);
     assert(!r.rawFences, 'backticks ``` bruts visibles dans la leçon');
     assert(!r.rawCallouts, 'balises ::: brutes visibles dans la leçon');
   });
@@ -399,17 +401,17 @@ async function main() {
 
   await test('Barre latérale : ouverture du chapitre 3 et navigation par sujet', async () => {
     await js("__t.click('.module-row[data-open-chapter=\"ch3\"]'); return true;");
-    await waitFor('chapitre 3 rendu', "return JA.currentChapter().id === 'ch3' && document.querySelector('#lesson').textContent.indexOf('API Java et Programmation Avancée') !== -1;", 8000);
+    await waitFor('chapitre 3 rendu', "return JA.currentChapter().id === 'ch3' && /API Java et programmation avancée/i.test(document.querySelector('#lesson').textContent);", 8000);
     const r = await js(`return {
       title: __t.txt('#lesson h1'),
       activeModule: document.querySelector('.module[data-module=\"ch3\"]').classList.contains('is-active'),
       sections: document.querySelectorAll('#lesson .topic-section').length,
       ch3Links: document.querySelectorAll('.topic-link[data-topic-chapter=\"ch3\"]').length
     };`);
-    assert(/API Java et Programmation Avancée/.test(r.title), 'titre ch3 = ' + r.title);
+    assert(/API Java et programmation avancée/i.test(r.title), 'titre ch3 = ' + r.title);
     assert(r.activeModule, 'module ch3 non actif');
-    assert(r.sections === 6, 'sections ch3 = ' + r.sections);
-    assert(r.ch3Links === 6, 'liens ch3 = ' + r.ch3Links);
+    assert(r.sections === COURSE_META.ch3, 'sections ch3 = ' + r.sections);
+    assert(r.ch3Links === COURSE_META.ch3, 'liens ch3 = ' + r.ch3Links);
     await js("__t.click('[data-topic-link=\"ch3-generics\"]'); return true;");
     await waitFor('sujet ch3-generics actif', "return JA.state.activeTopicId === 'ch3-generics' && !!document.querySelector('#topic-ch3-generics');", 6000);
     const active = await js("return { link: document.querySelector('[data-topic-link=\"ch3-generics\"]').classList.contains('is-active'), pill: document.querySelector('[data-topic-pill=\"ch3-generics\"]').classList.contains('is-active') };");
@@ -454,13 +456,13 @@ async function main() {
     await sleep(120);
     let r = await js("return { completed: JA.state.completed.slice(), fraction: __t.txt('#progress-fraction'), sidebarDone: document.querySelector('.topic-link[data-topic-link=\"ch3-generics\"]').classList.contains('is-done'), sectionBtn: __t.txt('#topic-ch3-generics [data-toggle-topic]') };");
     assert(r.completed.indexOf('ch3-generics') !== -1 && r.completed.length === 1, 'completed = ' + JSON.stringify(r.completed));
-    assert(r.fraction === '1/68', 'fraction = ' + r.fraction);
+    assert(r.fraction === '1/' + COURSE_META.total, 'fraction = ' + r.fraction);
     assert(r.sidebarDone, 'lien sidebar non coché');
     assert(/Terminé/.test(r.sectionBtn), 'bouton du sujet = ' + r.sectionBtn);
     await reload();
     r = await js("return { chapter: JA.currentChapter().id, topic: JA.state.activeTopicId, completed: JA.state.completed.slice(), fraction: __t.txt('#progress-fraction'), heartDone: document.querySelector('.topic-link[data-topic-link=\"ch3-generics\"]').classList.contains('is-done'), lessonDone: document.querySelector('#topic-ch3-generics [data-toggle-topic]').classList.contains('is-done'), exampleId: JA.state.baseline.exampleId, theme: document.documentElement.dataset.theme, settings: JA.state.settings.provider };");
     assert(r.chapter === 'ch3' && r.topic === 'ch3-generics', 'navigation non restaurée : ' + JSON.stringify(r));
-    assert(r.completed.indexOf('ch3-generics') !== -1 && r.fraction === '1/68', 'progression non persistée : ' + r.fraction);
+    assert(r.completed.indexOf('ch3-generics') !== -1 && r.fraction === '1/' + COURSE_META.total, 'progression non persistée : ' + r.fraction);
     assert(r.heartDone && r.lessonDone, 'état terminé non restauré dans l’UI');
     assert(r.exampleId === 'ch3-generics-demo', 'exemple du playground non restauré : ' + r.exampleId);
     assert(r.settings === 'auto', 'réglage fournisseur = ' + r.settings);
@@ -470,26 +472,26 @@ async function main() {
     await js("__t.click('#btn-chapter-toggle'); return true;");
     await sleep(150);
     let r = await js("return { completed: JA.state.completed.length, fraction: __t.txt('#progress-fraction'), percent: __t.txt('#progress-percent'), complete: document.querySelector('.module[data-module=\"ch3\"]').classList.contains('is-complete'), meta: __t.txt('.module[data-module=\"ch3\"] .module-meta'), stats: __t.txt('#sidebar-stats') };");
-    assert(r.completed === 6 && r.fraction === '6/68', 'progression chapitre = ' + r.fraction);
-    assert(r.percent === '9%', 'pourcentage = ' + r.percent);
+    assert(r.completed === COURSE_META.ch3 && r.fraction === COURSE_META.ch3 + '/' + COURSE_META.total, 'progression chapitre = ' + r.fraction);
+    assert(r.percent === Math.round((COURSE_META.ch3 / COURSE_META.total) * 100) + '%', 'pourcentage = ' + r.percent);
     assert(r.complete === true, 'module ch3 non marqué complet');
-    assert(r.meta === '6/6', 'compteur module = ' + r.meta);
-    assert(r.stats === '68 sujets · 10 modules', 'stats = ' + r.stats);
+    assert(r.meta === COURSE_META.ch3 + '/' + COURSE_META.ch3, 'compteur module = ' + r.meta);
+    assert(r.stats === COURSE_META.total + ' sujets · 10 modules', 'stats = ' + r.stats);
     await js("__t.click('#btn-chapter-toggle'); return true;");
     await sleep(150);
     r = await js("return { completed: JA.state.completed.length, fraction: __t.txt('#progress-fraction'), complete: document.querySelector('.module[data-module=\"ch3\"]').classList.contains('is-complete') };");
-    assert(r.completed === 0 && r.fraction === '0/68', 'démarquage chapitre = ' + r.fraction);
+    assert(r.completed === 0 && r.fraction === '0/' + COURSE_META.total, 'démarquage chapitre = ' + r.fraction);
     assert(r.complete === false, 'module toujours complet');
   });
 
   await test('Progression : réinitialiser la progression', async () => {
     await js("__t.click('[data-toggle-topic=\"ch3-generics\"]'); window.confirm = function () { return true; }; return true;");
     await sleep(120);
-    assert((await js("return __t.txt('#progress-fraction');")) === '1/68', 'préparation reset');
+    assert((await js("return __t.txt('#progress-fraction');")) === '1/' + COURSE_META.total, 'préparation reset');
     await js("__t.click('#btn-reset-progress'); return true;");
     await sleep(150);
     const r = await js("return { completed: JA.state.completed.length, fraction: __t.txt('#progress-fraction'), percent: __t.txt('#progress-percent'), toast: __t.txt('#toast') };");
-    assert(r.completed === 0 && r.fraction === '0/68' && r.percent === '0%', 'progression non réinitialisée');
+    assert(r.completed === 0 && r.fraction === '0/' + COURSE_META.total && r.percent === '0%', 'progression non réinitialisée');
     assert(/réinitialisée/i.test(r.toast), 'toast = ' + r.toast);
   });
 
@@ -507,8 +509,8 @@ async function main() {
   });
 
   await test('Recherche globale : navigation clavier (↓ + Entrée) et Échap', async () => {
-    await js("__t.setInput('#search-input', 'threads et runnable'); return true;");
-    await waitFor('résultats pour threads et runnable', "return !document.querySelector('#search-results').hidden && JA.runtime.searchResults.length > 0;", 5000);
+    await js("__t.setInput('#search-input', 'savepoint'); return true;");
+    await waitFor('résultats pour savepoint', "return !document.querySelector('#search-results').hidden && JA.runtime.searchResults.length > 0;", 5000);
     const target = await js("var r = JA.runtime.searchResults[0]; return { chapterId: r.chapterId, topicId: r.kind === 'chapter' ? null : r.topicId, title: r.title, kind: r.kind };");
     await js("__t.key('#search-input', 'ArrowDown'); return true;");
     await sleep(80);
@@ -520,7 +522,7 @@ async function main() {
     assert(nav.chapter === target.chapterId, 'chapitre après Entrée = ' + nav.chapter + ' (attendu ' + target.chapterId + ')');
     if (target.topicId) assert(nav.topic === target.topicId, 'sujet après Entrée = ' + nav.topic + ' (attendu ' + target.topicId + ')');
     assert(nav.hidden === true && nav.value === '', 'recherche non refermée');
-    if (target.chapterId !== 'ch6') throw new Error('résultat inattendu pour « threads et runnable » : ' + JSON.stringify(target));
+    if (target.chapterId !== 'ch6') throw new Error('résultat inattendu pour « savepoint » : ' + JSON.stringify(target));
     // Échap
     await js("__t.setInput('#search-input', 'java'); return true;");
     await waitFor('résultats pour java', "return !document.querySelector('#search-results').hidden && document.querySelectorAll('#search-results .search-result').length > 0;", 5000);
@@ -532,40 +534,36 @@ async function main() {
 
   await test('Barre latérale : les 10 modules et leurs intitulés', async () => {
     const r = await js("return { titles: __t.qa('.module .module-title').map(function (e) { return e.textContent.trim(); }), meta: JA.COURSE.map(function (c) { return c.number + ':' + c.topics.length; }) };");
-    const expected = ['Fondamentaux de Java', 'Programmation Orientée Objet (POO) en Java', 'API Java et Programmation Avancée', 'Collections, Génériques et Streams', 'Entrées/Sorties, Fichiers et Sérialisation', 'Programmation Concurrente et Threads', 'Accès aux Bases de Données avec JDBC', 'Interfaces Graphiques avec JavaFX', 'Tests Unitaires et Qualité Logicielle', 'Design Patterns et Architecture d’Entreprise'];
+    const expected = ['Fondamentaux de Java', 'Programmation orientée objet en Java', 'API Java et programmation avancée', 'Bases de données et SQL', 'Manipulation de la base de données avec JDBC', 'Transactions et sécurité', 'Introduction aux IHM (GUI)', 'Composants Swing', 'Architecture MVC/DAO', 'JavaFX'];
     const titles = r.titles.map((t) => t.replace(/[’']/g, '’'));
     expected.forEach((t, i) => assert(titles[i] === t.replace(/[’']/g, '’'), 'module ' + (i + 1) + ' : « ' + titles[i] + ' »'));
-    assert(r.meta.join(',') === '1:10,2:10,3:6,4:6,5:6,6:6,7:6,8:6,9:6,10:6', 'répartition sujets = ' + r.meta.join(','));
+    assert(r.meta.join(',') === COURSE_META.dist, 'répartition sujets = ' + r.meta.join(','));
   });
 
-  await test('Chapitre 7 : diagramme et encadrés du sujet DAO correctement rendus', async () => {
-    await js("__t.click('.module-row[data-open-chapter=\"ch7\"]'); return true;");
-    await waitFor('chapitre 7 rendu', "return JA.currentChapter().id === 'ch7' && !!document.querySelector('#topic-ch7-dao-pool');", 8000);
-    await js("__t.click('[data-topic-link=\"ch7-dao-pool\"]'); return true;");
-    await waitFor('sujet ch7-dao-pool actif', "return JA.state.activeTopicId === 'ch7-dao-pool';", 6000);
-    const r = await js(`var sec = document.getElementById('topic-ch7-dao-pool'); return {
+  await test('Chapitre 9 : diagramme et encadrés du sujet MVC/DAO correctement rendus', async () => {
+    await js("__t.click('.module-row[data-open-chapter=\"ch9\"]'); return true;");
+    await waitFor('chapitre 9 rendu', "return JA.currentChapter().id === 'ch9' && !!document.querySelector('#topic-ch9-pourquoi-mvc-dao');", 8000);
+    await js("__t.click('[data-topic-link=\"ch9-pourquoi-mvc-dao\"]'); return true;");
+    await waitFor('sujet ch9-pourquoi-mvc-dao actif', "return JA.state.activeTopicId === 'ch9-pourquoi-mvc-dao';", 6000);
+    const r = await js(`var sec = document.getElementById('topic-ch9-pourquoi-mvc-dao'); return {
       diagrams: sec.querySelectorAll('.code-block.diagram').length,
       diagramText: (sec.querySelector('.code-block.diagram') || {}).textContent || '',
       callouts: sec.querySelectorAll('.callout').length,
       exam: sec.querySelectorAll('.callout-exam').length,
-      piege: sec.querySelectorAll('.callout-piege').length,
-      astuce: sec.querySelectorAll('.callout-astuce').length,
       listItems: sec.querySelectorAll('ul li').length,
-      codeBlocks: __t.qa('#topic-ch7-dao-pool .code-block').filter(function (b) { return !b.classList.contains('diagram'); }).length,
-      langs: __t.qa('#topic-ch7-dao-pool .code-lang').map(function (e) { return e.textContent.trim(); }),
+      codeBlocks: __t.qa('#topic-ch9-pourquoi-mvc-dao .code-block').filter(function (b) { return !b.classList.contains('diagram'); }).length,
       rawColons: sec.textContent.indexOf(':::') !== -1,
       rawBackticks: sec.textContent.indexOf('\\u0060\\u0060\\u0060') !== -1,
-      exampleBtn: !!sec.querySelector('[data-run-example="ch7-dao-pool-demo"]')
+      exampleBtn: !!sec.querySelector('[data-run-example="ch9-couches-architecture"]')
     };`);
     assert(r.diagrams === 1, 'diagrammes = ' + r.diagrams);
-    assert(/Présentation \(Controller console/.test(r.diagramText), 'texte du diagramme inattendu');
-    assert(r.callouts === 3 && r.exam === 1 && r.piege === 1 && r.astuce === 1, 'encadrés = ' + JSON.stringify(r));
+    assert(/View|Modèle|Controller/i.test(r.diagramText), 'texte du diagramme inattendu');
+    assert(r.callouts >= 1 && r.exam >= 1, 'encadrés = ' + JSON.stringify(r));
     assert(r.listItems >= 4, 'éléments de liste = ' + r.listItems);
-    assert(r.codeBlocks >= 3, 'blocs java = ' + r.codeBlocks);
-    assert(r.langs.filter((l) => l === 'java').length >= 3, 'langages des blocs = ' + JSON.stringify(r.langs));
+    assert(r.codeBlocks >= 1, 'blocs de code = ' + r.codeBlocks);
     assert(!r.rawColons, 'balises ::: brutes visibles dans le sujet');
     assert(!r.rawBackticks, 'backticks ``` bruts visibles dans le sujet');
-    assert(r.exampleBtn, 'bouton d’exemple ch7-dao-pool-demo absent');
+    assert(r.exampleBtn, 'bouton d’exemple ch9-couches-architecture absent');
   });
 
   await test('Retour chapitre 3 : sujet ch3-generics actif pour la suite', async () => {

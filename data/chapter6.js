@@ -2,1283 +2,785 @@ window.JAVA_ACADEMY_CHAPTERS = window.JAVA_ACADEMY_CHAPTERS || [];
 window.JAVA_ACADEMY_CHAPTERS.push({
   id: 'ch6',
   number: 6,
-  title: 'Programmation Concurrente et Threads',
+  title: 'Transactions et sécurité',
   duration: '4 h 00',
-  description: 'Comprendre et maîtriser l’exécution multi-thread : création de threads, cycle de vie, synchronisation, coopération, pools d’exécution et classes concurrentes de java.util.concurrent, sans oublier de prévenir les interblocages.',
+  description: 'Garantir la cohérence des données (ACID, commit/rollback, Savepoint) et sécuriser les applications JDBC contre les injections SQL (PreparedStatement, liste blanche, BCrypt, audit de code) — aligné sur le CH6, TD4 et l’Examen de Rattrapage.',
   topics: [
     {
-      id: 'ch6-threads',
-      title: 'Threads et Runnable : créer et lancer des threads',
-      content: `## Processus et thread : deux niveaux de concurrence
+      id: 'ch6-transactions-acid',
+      title: 'Transactions SQL, propriétés ACID et mode auto-commit',
+      content: `## L'essentiel
 
-- **Processus** : programme en cours d’exécution, avec son propre espace mémoire (tas, code, données), alloué par le système d’exploitation. Deux processus ne partagent pas leurs variables (communication par IPC, fichiers, sockets).
-- **Thread** (fil d’exécution) : unité d’exécution **à l’intérieur d’un processus**. Un processus Java démarre avec un thread principal (\`main\`) et peut en créer d’autres.
+- Une **transaction** est une **unité logique indivisible** regroupant un ou plusieurs ordres SQL : soit **tout est validé** (\`commit\`), soit **tout est annulé** (\`rollback\`).
+- **Propriétés ACID** :
+  - **A — Atomicité** : tout ou rien (si la 2e requête échoue, la 1re est annulée).
+  - **C — Cohérence** : la base passe d’un état valide à un autre état valide (contraintes respectées).
+  - **I — Isolation** : deux transactions concurrentes ne se perturbent pas de façon incontrôlée.
+  - **D — Durabilité** : après \`commit()\`, les données survivent à une panne grâce au journal d’**InnoDB**.
+- **Par défaut en JDBC**, \`autoCommit\` vaut **\`true\`** : chaque instruction SQL est validée immédiatement. Pour grouper plusieurs opérations, on désactive l’auto-commit avec \`conn.setAutoCommit(false)\`.
 
-\`\`\`diagram
-┌──────────────────── Processus JVM ────────────────────┐
-│  Tas (heap) PARTAGÉ : tous les objets, String pool... │
-│  ┌──────────┐   ┌──────────┐   ┌──────────┐           │
-│  │ Thread 1 │   │ Thread 2 │   │ Thread 3 │  ...      │
-│  │ Pile     │   │ Pile     │   │ Pile     │           │
-│  │ (stack)  │   │ (stack)  │   │ (stack)  │           │
-│  │ propre   │   │ propre   │   │ propre   │           │
-│  └──────────┘   └──────────┘   └──────────┘           │
-└────────────────────────────────────────────────────────┘
-\`\`\`
+## Pourquoi désactiver l’auto-commit ?
 
-| Élément | Processus | Thread |
+| Mode | Comportement | Conséquence si l’opération 2 échoue |
 |---|---|---|
-| Espace mémoire | Isolé | **Partagé** au sein du processus (tas, objets) |
-| Pile d’exécution | Propre | **Propre à chaque thread** (variables locales, appels) |
-| Coût de création | Élevé (nouveau contexte OS) | Faible (mais non nul) |
-| Communication | IPC, sockets, fichiers | Accès direct aux **mêmes objets** |
-| Risques | Isolation | **Conditions de course**, interblocages |
+| \`autoCommit = true\` (défaut) | Chaque requête SQL fait son propre \`commit\` immédiat | L’opération 1 reste en base : **données incohérentes** ! |
+| \`autoCommit = false\` (transaction manuelle) | Les requêtes restent en attente jusqu’à \`commit()\` ou \`rollback()\` | \`rollback()\` annule l’opération 1 : **intégrité préservée** |
 
-:::definition Thread
-Un **thread** est une séquence d’instructions exécutée de façon indépendante par la JVM. Chaque thread possède son propre **program counter** et sa propre **pile d’appels**, mais partage le **tas** et les variables d’instance/statiques avec les autres threads du même processus.
+Trois raisons majeures vues en cours (slide 91) pour gérer manuellement les transactions :
+1. **Maintenir l’intégrité métier** (ex. supprimer les notes d’un étudiant puis l’étudiant ; virement bancaire débit + crédit).
+2. **Améliorer les performances** lors d’insertions massives (un seul \`commit\` à la fin d’un lot).
+3. **Gérer des opérations multi-tables** atomiques.
+
+:::exam Conditions indispensables côté MySQL
+- Les tables doivent utiliser le moteur **\`ENGINE=InnoDB\`** (le moteur \`MyISAM\` ignore les transactions !).
+- Les ordres **DDL** (\`CREATE\`, \`ALTER\`, \`DROP\`) déclenchent un **commit implicite** dans MySQL et terminent la transaction en cours.
+- Toutes les requêtes d’une même transaction doivent s’exécuter sur la **même instance \`Connection\`**.
 :::
 
-Conséquence majeure : deux threads qui accèdent au **même objet mutable** peuvent s’écraser mutuellement (c’est l’objet de la synchronisation). En revanche, les variables **locales** à une méthode sont propres à chaque thread.
-
-## Deux façons de définir une tâche
-
-### 1. Hériter de \`Thread\`
-
-\`\`\`java
-class MonThread extends Thread {
-    @Override
-    public void run() {           // la tâche exécutée par le thread
-        System.out.println("Exécuté par " + getName());
-    }
-}
-MonThread t = new MonThread();
-t.setName("ouvrier-1");
-t.start();                        // démarre un NOUVEAU thread
-\`\`\`
-
-### 2. Implémenter \`Runnable\` (recommandé) ou une expression lambda
-
-\`\`\`java
-Runnable tache = () -> System.out.println("Exécuté par " + Thread.currentThread().getName());
-Thread t = new Thread(tache, "ouvrier-2"); // nom passé au constructeur
-t.start();
-\`\`\`
-
-| Critère | \`extends Thread\` | \`implements Runnable\` / lambda |
-|---|---|---|
-| Héritage | Utilise le seul héritage disponible | **Libre** d’hériter d’une autre classe |
-| Séparation tâche / exécution | Mélangée | **Séparée** (la tâche est réutilisable) |
-| Compatibilité API modernes | Limitée | **Compatible** avec \`ExecutorService\`, \`CompletableFuture\` |
-| Style moderne | Verbeux | **Lambda** concis |
-
-En pratique, on **implémente \`Runnable\`** (ou \`Callable\`) et on confie l’exécution à un \`Thread\` ou à un pool.
-
-## \`start()\` ou \`run()\` : ne pas confondre
-
-| Appel | Effet |
-|---|---|
-| \`t.start()\` | Demande à la JVM de créer un **nouveau thread** qui exécutera \`run()\`. \`start()\` rend la main immédiatement. |
-| \`t.run()\` | **Appel de méthode ordinaire** dans le thread courant : aucun nouveau thread ! |
-
-:::piege Deux pièges classiques
-- Appeler \`run()\` au lieu de \`start()\` : le code s’exécute séquentiellement dans \`main\`, il n’y a aucune concurrence. Le thread \`t\` reste à l’état \`NEW\`.
-- Appeler \`start()\` **deux fois** sur le même objet \`Thread\` lève \`IllegalThreadStateException\` : un thread ne peut être démarré qu’**une seule fois**. Pour relancer la même tâche, créez un nouvel objet \`Thread\` avec le même \`Runnable\`.
-:::
-
-## Thread courant, nommage, ordonnancement
-
-- \`Thread.currentThread()\` renvoie l’objet \`Thread\` en cours d’exécution : utile pour \`getName()\`, \`getId()\`, \`isAlive()\`, \`getState()\`.
-- Le thread principal s’appelle \`"main"\`. Sans nom explicite, les threads s’appellent \`Thread-0\`, \`Thread-1\`… d’où l’importance de **nommer** ses threads (journaux, \`jstack\`, débogage).
-- L’ordonnanceur choisit quel thread s’exécute : l’ordre d’exécution et le nombre d’instructions réalisées avant un changement de contexte sont **non déterministes**. Un programme correct ne doit **jamais** dépendre de l’ordre d’exécution de threads concurrents.
-
-\`\`\`java
-public class Main {
-    public static void main(String[] args) throws InterruptedException {
-        Thread t = new Thread(() -> System.out.println("Dans " + Thread.currentThread().getName()));
-        t.setName("calculateur");   // ou new Thread(tache, "calculateur")
-        t.start();
-        t.join();                   // attend la fin de t
-        System.out.println("Retour dans " + Thread.currentThread().getName());
-    }
-}
-\`\`\`
-
-## Démonstration : calcul parallèle et jointure
-
-\`join()\` bloque le thread appelant jusqu’à la fin du thread cible : c’est le moyen standard de **récupérer des résultats** avant de les afficher. Le programme ci-dessous découpe \`1..200\` en deux moitiés, chaque thread additionne sa plage, puis \`main\` affiche les totaux dans un ordre fixe.
-
-:::astuce Déterminisme
-Ne faites pas imprimer le résultat par les threads si leur ordre d’arrivée n’a pas d’importance : stockez les résultats dans des champs dédiés, attendez avec \`join()\`, puis affichez dans \`main\`. La sortie devient reproductible.
-:::
-
-:::exam À retenir
-- Un thread = pile propre + accès partagé au tas. \`main\` est lui-même un thread (\`"main"\`).
-- \`start()\` crée le thread ; \`run()\` exécute la méthode dans le thread courant.
-- \`extends Thread\` vs \`implements Runnable\` : préférer \`Runnable\`/lambda (séparation tâche/exécution, héritage libre, compatible pools).
-- JDK 21 introduit les **threads virtuels** (\`Thread.ofVirtual()\`, \`Executors.newVirtualThreadPerTaskExecutor()\`) : légers et nombreux, adaptés aux charges **I/O-bound**. Le modèle \`Runnable\` et l’API \`Thread\` restent identiques. Les threads classiques sont dits *plateformes*.
+:::piege Erreur fréquente : deux connexions distinctes
+Appeler \`Connexion.getConnexion()\` à l’intérieur de chaque sous-méthode ouvre une **nouvelle connexion** indépendante : un \`rollback()\` sur la première connexion n’annule pas ce qui a été fait sur la seconde ! Passez la \`Connection\` en paramètre.
 :::`,
       examples: [
         {
-          id: 'ch6-threads-demo',
-          title: 'Deux threads de calcul, jointure et résultats ordonnés',
-          code: `public class Main {
-    static class SommePartielle extends Thread {
-        private final int debut;
-        private final int fin;
-        private long somme;
+          id: 'ch6-acid-demo',
+          title: 'Comparaison autoCommit=true vs transaction atomique sur un virement / transfert',
+          code: `import java.util.LinkedHashMap;
+import java.util.Map;
 
-        SommePartielle(String nom, int debut, int fin) {
-            super(nom);
-            this.debut = debut;
-            this.fin = fin;
+public class Main {
+    static void executerSansTransaction(Map<String, Integer> comptes, String src, String dst, int montant, boolean panne) {
+        comptes.put(src, comptes.get(src) - montant); // validé immédiatement (autoCommit=true)
+        if (panne) {
+            System.out.println("[autoCommit=true] Panne après débit ! État incohérent : " + comptes);
+            return;
         }
-
-        @Override
-        public void run() {
-            long total = 0;
-            for (int i = debut; i <= fin; i++) {
-                total += i;
-            }
-            somme = total;
-        }
-
-        long getSomme() { return somme; }
+        comptes.put(dst, comptes.get(dst) + montant);
     }
 
-    public static void main(String[] args) throws InterruptedException {
-        System.out.println("Thread principal : " + Thread.currentThread().getName());
+    static void executerAvecTransaction(Map<String, Integer> comptes, String src, String dst, int montant, boolean panne) {
+        Map<String, Integer> snapshot = new LinkedHashMap<>(comptes); // journal avant transaction
+        try {
+            comptes.put(src, comptes.get(src) - montant);
+            if (panne) throw new IllegalStateException("Erreur réseau SGBD pendant le crédit");
+            comptes.put(dst, comptes.get(dst) + montant);
+            System.out.println("[Transaction] COMMIT réussi : " + comptes);
+        } catch (RuntimeException e) {
+            comptes.clear();
+            comptes.putAll(snapshot); // ROLLBACK intégral
+            System.out.println("[Transaction] ROLLBACK (" + e.getMessage() + ") -> état intact : " + comptes);
+        }
+    }
 
-        SommePartielle t1 = new SommePartielle("ouvrier-1", 1, 100);
-        SommePartielle t2 = new SommePartielle("ouvrier-2", 101, 200);
-        t1.start();
-        t2.start();
-        t1.join();
-        t2.join();
+    public static void main(String[] args) {
+        Map<String, Integer> c1 = new LinkedHashMap<>();
+        c1.put("Caisse_A", 1000);
+        c1.put("Caisse_B", 500);
+        executerSansTransaction(c1, "Caisse_A", "Caisse_B", 300, true);
 
-        System.out.println("Somme 1..100   = " + t1.getSomme());
-        System.out.println("Somme 101..200 = " + t2.getSomme());
-        System.out.println("Total          = " + (t1.getSomme() + t2.getSomme()));
-
-        Runnable tache = () -> System.out.println("Runnable exécuté par " + Thread.currentThread().getName());
-        Thread t3 = new Thread(tache, "lambda-thread");
-        t3.start();
-        t3.join();
+        Map<String, Integer> c2 = new LinkedHashMap<>();
+        c2.put("Caisse_A", 1000);
+        c2.put("Caisse_B", 500);
+        executerAvecTransaction(c2, "Caisse_A", "Caisse_B", 300, true);
+        executerAvecTransaction(c2, "Caisse_A", "Caisse_B", 300, false);
     }
 }
 `,
-          expected: `Thread principal : main
-Somme 1..100   = 5050
-Somme 101..200 = 15050
-Total          = 20100
-Runnable exécuté par lambda-thread
+          expected: `[autoCommit=true] Panne après débit ! État incohérent : {Caisse_A=700, Caisse_B=500}
+[Transaction] ROLLBACK (Erreur réseau SGBD pendant le crédit) -> état intact : {Caisse_A=1000, Caisse_B=500}
+[Transaction] COMMIT réussi : {Caisse_A=700, Caisse_B=800}
 `,
-          note: 'Les threads écrivent leur total dans un champ privé, puis `main` appelle `join()` : la relation *happens-before* du `join` garantit que les valeurs sont visibles. Aucun ordre d’exécution concurrent n’est affiché, la sortie est donc reproductible.'
+          note: 'Sans transaction (`autoCommit=true`), 300 DH disparaissent en cas de panne entre débit et crédit. Avec une transaction ACID, le `ROLLBACK` restaure la somme constante de 1500 DH.'
         }
       ]
     },
     {
-      id: 'ch6-cycle-vie',
-      title: 'Cycle de vie d’un thread : états, sleep, join et interruption',
-      content: `## Les six états d’un thread
+      id: 'ch6-commit-rollback',
+      title: 'Transactions JDBC : setAutoCommit(false), commit() et rollback()',
+      content: `## L'essentiel
 
-\`Thread.State\` est une énumération de **6 états**, obtenue via \`t.getState()\` :
+- Le **patron officiel JDBC** pour une transaction fiable (slide 94 et TD 4 Q4) comporte **4 étapes** :
+  1. \`cnx.setAutoCommit(false);\` pour ouvrir la transaction.
+  2. Exécuter toutes les requêtes sur la **même \`Connection\`**, puis appeler \`cnx.commit();\` si tout réussit.
+  3. Dans le \`catch (SQLException e)\`, appeler \`cnx.rollback();\` pour tout annuler.
+  4. Dans le \`finally\`, restaurer \`cnx.setAutoCommit(true);\` avant de rendre ou fermer la connexion.
+- **Cas réel du TD 4 (Q4)** :
+  - Suppression atomique d’un étudiant (\`DELETE FROM NOTE WHERE fkEtudiant=?\` puis \`DELETE FROM ETUDIANT WHERE idEtudiant=?\`).
+  - Suppression atomique d’une filière après vérification qu’aucun étudiant n’y est inscrit (\`DELETE NOTE\` via \`JOIN MODULE\`, \`DELETE MODULE\`, \`DELETE FILIERE\`).
 
-\`\`\`diagram
-                    start()
-        NEW ───────────────────▶ RUNNABLE ◀──────────────────┐
-                                  │    ▲                     │
-              attend un verrou    │    │ verrou obtenu       │ réveil / notify /
-              (synchronized)      ▼    │                     │ notifyAll / délai écoulé
-                                BLOCKED┘                     │
-                                  │                          │
-              sleep(ms) / wait(ms)│  wait() / join()         │
-                                  ▼                          │
-                         TIMED_WAITING / WAITING ────────────┘
-                                  │
-        RUNNABLE ── run() terminé / exception ──▶ TERMINATED
-\`\`\`
-
-| État (\`Thread.State\`) | Signification | Comment y entrer | Comment en sortir |
-|---|---|---|---|
-| \`NEW\` | Thread créé, pas encore démarré | \`new Thread(...)\` | \`start()\` |
-| \`RUNNABLE\` | Prêt ou en cours d’exécution (y compris E/S en attente côté JVM) | après \`start()\`, réveil, verrou obtenu | ordonnanceur, fin de \`run()\` |
-| \`BLOCKED\` | Attend un **verrou de moniteur** (\`synchronized\`) | entrée dans un bloc/méthode \`synchronized\` détenu par un autre thread | verrou obtenu |
-| \`WAITING\` | Attend indéfiniment un signal | \`Object.wait()\`, \`join()\` sans délai, \`LockSupport.park()\`, \`Condition.await()\` | \`notify\`/\`notifyAll\` (après réacquisition du verrou), fin du thread joint |
-| \`TIMED_WAITING\` | Attend avec une limite de temps | \`Thread.sleep(ms)\`, \`join(ms)\`, \`wait(ms)\`, \`tryLock(timeout)\` | expiration du délai ou signal |
-| \`TERMINATED\` | \`run()\` terminé (normalement ou par exception) | fin d’exécution | — (définitif) |
-
-\`RUNNABLE\` regroupe « prêt à s’exécuter » et « en cours d’exécution » : la JVM ne distingue pas les deux via \`getState()\`. Un thread bloqué sur une E/S (réseau, disque) est également \`RUNNABLE\`.
-
-## \`sleep\` et \`join\` : attendre
-
-- \`Thread.sleep(long ms)\` (et \`sleep(ms, ns)\`) : endort le **thread courant** dans \`TIMED_WAITING\`. C’est une méthode **statique**. Elle déclare \`InterruptedException\` (exception **vérifiée**).
-- \`t.join()\` : le thread **appelant** attend la fin de \`t\`. \`join(ms)\` attend au plus \`ms\` millisecondes. \`join()\` lève aussi \`InterruptedException\`.
-- Un thread peut s’interrompre lui-même ou interrompre un autre via \`interrupt()\`.
-
-## Interruption : un mécanisme coopératif
-
-\`t.interrupt()\` ne « tue » pas brutalement le thread : elle lève un **drapeau d’interruption**.
-
-- Si \`t\` est dans \`sleep\`, \`wait\`, \`join\` ou \`Condition.await\`, le drapeau est **effacé** et l’appel lève \`InterruptedException\`.
-- Sinon, le drapeau est **positionné** : à \`t\` de le vérifier avec \`Thread.currentThread().isInterrupted()\` ou la méthode statique \`Thread.interrupted()\` (qui **efface** le drapeau).
+## Patron JDBC officiel (TD 4 — GestionEtudiant.supprimer)
 
 \`\`\`java
-// Modèle correct de gestion d'une interruption
-try {
-    while (!Thread.currentThread().isInterrupted() && encoreDuTravail()) {
-        Thread.sleep(100);        // peut lever InterruptedException
-        traiter();
-    }
-} catch (InterruptedException e) {
-    Thread.currentThread().interrupt(); // RESTAURER le drapeau pour l'appelant
-} finally {
-    libererRessources();          // nettoyage
-}
-\`\`\`
-
-| Méthode | Rôle | Effet sur le drapeau |
-|---|---|---|
-| \`interrupt()\` | Demande l’interruption | Positionne le drapeau (ou lève l’exception si le thread est en attente) |
-| \`isInterrupted()\` | Teste le drapeau | Ne modifie pas le drapeau |
-| \`Thread.interrupted()\` | Teste le drapeau **du thread courant** | **Efface** le drapeau |
-
-:::exam Règle d’or de l’interruption
-Dans un \`catch (InterruptedException e)\`, **ne laissez pas le bloc vide** : soit vous propagez (\`throws\`), soit vous **restaurez** l’état avec \`Thread.currentThread().interrupt()\` avant de rendre la main. Sinon, l’appelant ne saura jamais que le thread a été interrompu.
-:::
-
-## Annulation coopérative
-
-Pour arrêter proprement un calcul long, on combine un **drapeau \`volatile\`** décidé par le code métier et l’interruption :
-
-\`\`\`java
-class Calcul implements Runnable {
-    private volatile boolean arrete = false;   // décision applicative
-    void arreter() { arrete = true; }
-    @Override public void run() {
-        while (!arrete && !Thread.currentThread().isInterrupted()) {
-            // une unité de travail
-        }
-    }
-}
-\`\`\`
-
-## Méthodes dépréciées et dangereuses
-
-| Méthode | Statut | Pourquoi c’est dangereux |
-|---|---|---|
-| \`stop()\`, \`stop(Throwable)\` | **Dépréciée** depuis Java 1.2 | Libère brutalement tous les verrous : objet laissé dans un état incohérent |
-| \`suspend()\` / \`resume()\` | **Dépréciées** | Peuvent provoquer un **interblocage** si le thread suspendu détient un verrou attendu |
-| \`destroy()\` | Dépréciée, jamais implémentée | — |
-
-Remplacez-les par l’interruption coopérative ou un drapeau \`volatile\`.
-
-## Démons, priorité et \`yield\`
-
-- **Thread démon** : \`t.setDaemon(true)\` (à appeler **avant** \`start()\`, sinon \`IllegalThreadStateException\`). Un démon ne maintient pas la JVM en vie : quand tous les threads **non démons** sont terminés, la JVM s’arrête et les démons sont abandonnés. Le GC et certains serveurs de minuterie sont des démons. Un thread hérite du statut démon et de la priorité de son parent.
-- **Priorité** : \`setPriority(int)\` entre \`Thread.MIN_PRIORITY\` (1) et \`Thread.MAX_PRIORITY\` (10), défaut \`NORM_PRIORITY\` (5). Ce n’est qu’une **indication** pour l’ordonnanceur : aucune garantie d’ordre, ne fondez jamais votre correction sur la priorité.
-- **\`Thread.yield()\`** : suggère à l’ordonnanceur de céder le processeur au thread de même priorité. Simple indication, non fiable pour la synchronisation.
-
-:::piege \`setDaemon(true)\` après \`start()\`
-Sur un thread déjà démarré, \`setDaemon\` lève \`IllegalThreadStateException\`. De même \`setPriority\` lève \`IllegalArgumentException\` hors de l’intervalle 1–10.
-:::
-
-:::memo Résumé
-- 6 états : \`NEW\`, \`RUNNABLE\`, \`BLOCKED\`, \`WAITING\`, \`TIMED_WAITING\`, \`TERMINATED\`.
-- \`sleep\` → \`TIMED_WAITING\` ; \`join\` → \`WAITING\` (ou \`TIMED_WAITING\` avec délai) ; moniteur occupé → \`BLOCKED\`.
-- \`interrupt()\` est coopératif ; capturer \`InterruptedException\` puis restaurer le drapeau si nécessaire.
-- \`stop/suspend/resume\` : dépréciés et dangereux. Démons : \`setDaemon(true)\` avant \`start()\`.
-:::`,
-      examples: [
-        {
-          id: 'ch6-cycle-vie-demo',
-          title: 'États NEW / TERMINATED et interruption d’un thread endormi',
-          code: `import java.util.concurrent.CountDownLatch;
-
-public class Main {
-    public static void main(String[] args) throws InterruptedException {
-        CountDownLatch feuVert = new CountDownLatch(1);
-        CountDownLatch endormi = new CountDownLatch(1);
-
-        Thread ouvrier = new Thread(() -> {
-            try {
-                feuVert.await();
-                endormi.countDown();
-                System.out.println("  [ouvrier] démarre");
-                System.out.println("  [ouvrier] entre en sommeil");
-                Thread.sleep(10_000);
-                System.out.println("  [ouvrier] réveil normal (jamais atteint ici)");
-            } catch (InterruptedException e) {
-                System.out.println("  [ouvrier] InterruptedException capturée, drapeau = "
-                        + Thread.currentThread().isInterrupted());
-            } finally {
-                System.out.println("  [ouvrier] nettoyage dans finally");
-            }
-        }, "ouvrier");
-
-        System.out.println("Avant start : " + ouvrier.getState() + " / isAlive=" + ouvrier.isAlive());
-        ouvrier.start();
-        System.out.println("Après start : isAlive=" + ouvrier.isAlive());
-
-        feuVert.countDown();
-        endormi.await();
-        ouvrier.interrupt();
-        ouvrier.join();
-
-        System.out.println("Après join : " + ouvrier.getState() + " / isAlive=" + ouvrier.isAlive());
-        System.out.println("Drapeau du thread principal : " + Thread.currentThread().isInterrupted());
-    }
-}
-`,
-          expected: `Avant start : NEW / isAlive=false
-Après start : isAlive=true
-  [ouvrier] démarre
-  [ouvrier] entre en sommeil
-  [ouvrier] InterruptedException capturée, drapeau = false
-  [ouvrier] nettoyage dans finally
-Après join : TERMINATED / isAlive=false
-Drapeau du thread principal : false
-`,
-          note: 'Les deux `CountDownLatch` imposent un ordre d’affichage déterministe. `interrupt()` fait lever `InterruptedException` à `sleep` et **efface** le drapeau : `isInterrupted()` vaut `false` dans le `catch`, d’où l’intérêt de le restaurer si l’on veut propager l’annulation.'
-        }
-      ]
-    },
-    {
-      id: 'ch6-synchronisation',
-      title: 'Conditions de course, synchronized, volatile et ReentrantLock',
-      content: `## Qu’est-ce qu’une condition de course ?
-
-Une **condition de course** (*race condition*) survient lorsque le résultat d’un programme dépend du **timing relatif** de plusieurs threads accédant sans coordination à une ressource partagée, et que certaines exécutions produisent un résultat incorrect.
-
-\`\`\`java
-// compteur PARTAGÉ par deux threads : le résultat n'est pas 20 000 garanti
-compteur++;    // 1) lit compteur   2) calcule +1   3) écrit la nouvelle valeur
-\`\`\`
-
-\`count++\` n’est **pas atomique** : il se décompose en lecture, calcul et écriture. Deux threads peuvent lire la même valeur \`5\`, calculer \`6\` chacun et écrire \`6\` : un incrément est perdu. De même, les champs \`long\` et \`double\` ne sont pas garantis atomiques sans \`volatile\` (accès 64 bits potentiellement non atomique selon la JLS).
-
-## Les trois problèmes de la mémoire partagée
-
-| Problème | Question | Solution |
-|---|---|---|
-| **Atomicité** | Une opération composite est-elle indivisible ? | \`synchronized\`, \`Lock\`, classes \`Atomic*\` |
-| **Visibilité** | Un thread voit-il la dernière écriture d’un autre thread ? | \`volatile\`, \`synchronized\`, \`join\`, \`Lock\`, champs \`final\` |
-| **Ordre (réordonnancement)** | Les instructions sont-elles vues dans l’ordre du code ? | \`volatile\`, \`synchronized\`, relation *happens-before* |
-
-Sans synchronisation, un thread peut lire une valeur **ancienne** conservée dans un registre ou un cache du processeur, même si un autre thread a déjà écrit la nouvelle valeur.
-
-## Le modèle de mémoire Java et *happens-before*
-
-La JVM garantit une relation d’ordre partielle appelée **happens-before** : si une action A *happens-before* B, alors toute écriture faite avant A est **visible** par B. Règles principales :
-
-- Pour un même thread, chaque instruction *happens-before* la suivante (program order).
-- \`unlock\` d’un verrou *happens-before* le \`lock\` ultérieur du **même** verrou.
-- \`start()\` d’un thread *happens-before* toutes les actions de ce thread.
-- Toutes les actions d’un thread *happens-before* le retour d’un \`join()\` réussi sur ce thread.
-- L’écriture d’un champ \`volatile\` *happens-before* toute lecture ultérieure de ce champ.
-
-C’est grâce à \`join()\` que \`main\` voit de façon sûre les résultats calculés par les threads dans les exemples.
-
-## \`synchronized\` : verrou intrinsèque (moniteur)
-
-Chaque objet possède un **moniteur** (verrou intrinsèque) ; chaque classe en possède un pour ses blocs \`static synchronized\`.
-
-\`\`\`java
-class Compteur {
-    private int valeur = 0;
-
-    public synchronized void incrementer() {   // verrou = this
-        valeur++;
-    }
-
-    public void incrementerBloc() {
-        synchronized (this) {                  // même verrou que la méthode synchronized
-            valeur++;
-        }
-    }
-
-    public static synchronized void statique() { /* verrou = Compteur.class */ }
-}
-\`\`\`
-
-- Un seul thread à la fois peut détenir le verrou d’un objet donné : les autres entrent en état \`BLOCKED\`.
-- Le verrou est **réentrant** : un thread qui le détient peut ré-entrer dans un autre bloc \`synchronized\` sur le même objet.
-- Le verrou est **libéré** à la sortie normale **ou** exceptionnelle du bloc.
-- **Piège** : \`synchronized\` sur deux instances différentes ne protège rien pour des données partagées ; les méthodes \`static synchronized\` et \`synchronized\` d’instance utilisent **deux verrous différents**.
-
-| | Méthode \`synchronized\` | Bloc \`synchronized (obj)\` |
-|---|---|---|
-| Granularité | Toute la méthode | Section critique choisie |
-| Verrou | \`this\` (ou \`Classe.class\`) | Objet désigné explicitement |
-| Performance | Bloque aussi les parties non critiques | Meilleure concurrence |
-| Risque | Expose le verrou au code externe | Verrouillage sur un objet dédié possible |
-
-:::astuce Verrou privé
-Pour un bloc \`synchronized\`, mieux vaut verrouiller sur un objet **dédié** \`private final Object verrou = new Object();\` que sur \`this\` ou sur une instance accessible de l’extérieur (qui pourrait la verrouiller à l’insu de votre code).
-:::
-
-## \`volatile\` : visibilité sans atomicité
-
-\`volatile\` garantit que **chaque lecture** se fait en mémoire et que **chaque écriture** est immédiatement visible ; il interdit aussi certains réordonnancements.
-
-\`\`\`java
-private volatile boolean running = true; // parfait pour un drapeau d'arrêt
-\`\`\`
-
-| Opération | \`volatile\` suffit ? |
-|---|---|
-| Écrire/lire un \`boolean\` ou une référence (drapeau) | **Oui** |
-| \`compteur++\` | **Non** : toujours read-modify-write non atomique |
-| Écrire deux champs liés (cohérence d’ensemble) | **Non** : utilisez un verrou ou une classe immuable |
-
-## \`ReentrantLock\` : verrou explicite
-
-\`java.util.concurrent.locks.ReentrantLock\` offre les mêmes garanties que \`synchronized\`, avec plus de contrôle :
-
-\`\`\`java
-private final ReentrantLock verrou = new ReentrantLock(true); // true = équitable
-private int valeur = 0;
-
-public void incrementer() {
-    verrou.lock();
+try (Connection cn = Connexion.getConnexion()) {
+    cn.setAutoCommit(false);                                  // 1. début transaction
     try {
-        valeur++;
+        int idEtudiant;
+        try (PreparedStatement ps = cn.prepareStatement(
+                "SELECT idEtudiant FROM ETUDIANT WHERE apogee=?")) {
+            ps.setString(1, apogee);
+            try (ResultSet r = ps.executeQuery()) {
+                if (!r.next()) throw new SQLException("Étudiant introuvable.");
+                idEtudiant = r.getInt(1);
+            }
+        }
+        try (PreparedStatement ps = cn.prepareStatement("DELETE FROM NOTE WHERE fkEtudiant=?")) {
+            ps.setInt(1, idEtudiant);
+            ps.executeUpdate();
+        }
+        try (PreparedStatement ps = cn.prepareStatement("DELETE FROM ETUDIANT WHERE idEtudiant=?")) {
+            ps.setInt(1, idEtudiant);
+            ps.executeUpdate();
+        }
+        cn.commit();                                          // 2. validation globale
+    } catch (SQLException e) {
+        cn.rollback();                                        // 3. annulation complète
+        throw e;
     } finally {
-        verrou.unlock();     // TOUJOURS dans finally
+        cn.setAutoCommit(true);                               // 4. retour au mode normal
     }
 }
-
-public boolean essayer() {
-    if (verrou.tryLock()) {                 // tentative immédiate
-        try { /* ... */ return true; } finally { verrou.unlock(); }
-    }
-    return false;
-}
-// verrou.tryLock(100, TimeUnit.MILLISECONDS) : attend au plus 100 ms
 \`\`\`
 
-| Fonctionnalité | \`synchronized\` | \`ReentrantLock\` |
-|---|---|---|
-| Libération automatique | Oui (sortie du bloc) | **Non** : \`unlock()\` dans \`finally\` obligatoire |
-| \`tryLock\` (sans attendre) | Non | **Oui** |
-| Attente avec délai | Non | **Oui** (\`tryLock(timeout)\`) |
-| Équité (*fairness*) | Non | Optionnelle (souvent plus lente) |
-| Interruption pendant l’attente | Non | **Oui** (\`lockInterruptibly\`) |
-| Conditions multiples (\`Condition\`) | Une seule attente par moniteur | Plusieurs \`Condition\` (\`await\`/\`signal\`) |
-| Simplicité / lisibilité | **Meilleure** | Plus verbeuse |
+## Diagramme de décision d’une transaction
 
-- **Équité** (\`new ReentrantLock(true)\`) : les threads sont servis dans l’ordre d’arrivée (FIFO), au prix du débit. Par défaut, le verrou est **non équitable**.
-- **\`ReentrantReadWriteLock\`** : deux verrous, un de **lecture** partagé (plusieurs lecteurs simultanés) et un d’**écriture** exclusif ; utile quand les lectures dominent. \`StampedLock\` (Java 8) ajoute des lectures optimistes.
-- \`tryLock\` sans argument ne respecte **pas** l’équité ; \`tryLock(timeout)\` la respecte.
-
-## Immutabilité et conception sans verrou
-
-- Un objet **immuable** (\`final class\`, champs \`private final\`, aucune méthode mutatrice, copie défensive des collections) est **sûr de fait** pour le partage entre threads. Exemples : \`String\`, \`Integer\`, \`LocalDate\`, les *records* composés uniquement de champs immuables.
-- Si un état n’est **jamais partagé** (variable locale à une méthode, objet propre à un thread), aucune synchronisation n’est nécessaire.
-- Les classes **\`AtomicInteger\`, \`AtomicLong\`, \`AtomicReference\`** réalisent les incréments/comparaisons de façon atomique grâce aux instructions CPU **CAS** (*compare-and-swap*), souvent plus rapides qu’un verrou.
-- **\`LongAdder\` / \`DoubleAdder\`** répartissent le compteur sur plusieurs cellules : très efficaces sous forte contention quand on lit rarement la valeur.
-
-\`\`\`java
-private final AtomicInteger compteur = new AtomicInteger();
-compteur.incrementAndGet();                 // ++ atomique
-compteur.compareAndSet(attendu, nouveau);   // CAS
-compteur.addAndGet(5);                      // += 5 atomique
-\`\`\`
-
-:::exam Ce qu’il faut savoir réciter
-- \`count++\` n’est pas atomique (lecture, calcul, écriture).
-- \`synchronized\` assure **atomicité + visibilité** via le moniteur de l’objet ; le verrou est réentrant et libéré en cas d’exception.
-- \`volatile\` assure **visibilité + ordre** mais **pas** l’atomicité de \`++\`.
-- \`ReentrantLock\` : \`unlock()\` dans \`finally\`, \`tryLock\`, équité optionnelle, \`lockInterruptibly\`, plusieurs \`Condition\`.
-- *Happens-before* : \`start()\` → actions du thread ; actions du thread → retour du \`join()\` ; \`unlock\` → \`lock\` suivant ; écriture \`volatile\` → lecture \`volatile\`.
-- Une classe **immuable** ou des données **non partagées** éliminent le besoin de synchronisation.
+:::diagram
+setAutoCommit(false)
+        │
+        ▼
+  Opération 1 ──▶ Opération 2 ──▶ Succès ?
+                                   ├── OUI ──▶ commit()   ──┐
+                                   └── NON ──▶ rollback() ──┴──▶ finally: setAutoCommit(true)
 :::
 
-:::piege \`synchronized\` et attente
-Ne bloquez jamais un thread qui détient un verrou pendant une opération longue (E/S, appel réseau, \`sleep\`) : les autres threads attendent. De plus, un thread en \`wait()\` **libère** le moniteur, mais un thread en \`sleep()\` le **conserve**.
+:::exam À retenir pour l’examen
+- Mémorisez la structure exacte \`setAutoCommit(false)\` / \`try { ... commit(); } catch { rollback(); } finally { setAutoCommit(true); }\` : elle tombe directement au TD 4 Q4 et à l’Examen \`StoreDB\` Q3.
+- Vérifiez la règle métier **avant** la suppression d’une filière : \`SELECT COUNT(*) FROM ETUDIANT WHERE fkFiliere=?\` doit valoir \`0\`, sinon on refuse et on demande de réaffecter les étudiants.
+:::
+
+:::piege Exception dans rollback()
+\`cn.rollback()\` peut lui-même lever \`SQLException\` si la connexion réseau est coupée : protégez-le ou déclarez la méthode \`throws SQLException\` comme dans le patron ci-dessus.
 :::`,
       examples: [
         {
-          id: 'ch6-synchronisation-demo',
-          title: 'synchronized, ReentrantLock et AtomicInteger : 20 000 incréments exacts',
-          code: `import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.locks.ReentrantLock;
-
-public class Main {
-    static class CompteurSynchronise {
-        private int valeur = 0;
-        synchronized void incrementer() { valeur++; }
-        synchronized int valeur() { return valeur; }
-    }
-
-    static class CompteurLock {
-        private final ReentrantLock verrou = new ReentrantLock();
-        private int valeur = 0;
-        void incrementer() {
-            verrou.lock();
-            try {
-                valeur++;
-            } finally {
-                verrou.unlock();
-            }
-        }
-        int valeur() {
-            verrou.lock();
-            try {
-                return valeur;
-            } finally {
-                verrou.unlock();
-            }
-        }
-    }
-
-    static void lancerDeuxThreads(String prefixe, Runnable tache) throws InterruptedException {
-        Thread t1 = new Thread(tache, prefixe + "-1");
-        Thread t2 = new Thread(tache, prefixe + "-2");
-        t1.start();
-        t2.start();
-        t1.join();
-        t2.join();
-    }
-
-    public static void main(String[] args) throws InterruptedException {
-        CompteurSynchronise synchronise = new CompteurSynchronise();
-        lancerDeuxThreads("sync", () -> {
-            for (int i = 0; i < 10_000; i++) synchronise.incrementer();
-        });
-        System.out.println("synchronized   : " + synchronise.valeur());
-
-        CompteurLock avecLock = new CompteurLock();
-        lancerDeuxThreads("lock", () -> {
-            for (int i = 0; i < 10_000; i++) avecLock.incrementer();
-        });
-        System.out.println("ReentrantLock  : " + avecLock.valeur());
-
-        AtomicInteger atomique = new AtomicInteger();
-        lancerDeuxThreads("atomic", () -> {
-            for (int i = 0; i < 10_000; i++) atomique.incrementAndGet();
-        });
-        System.out.println("AtomicInteger  : " + atomique.get());
-
-        long[] sommes = new long[2];
-        Thread t1 = new Thread(() -> {
-            long s = 0;
-            for (int i = 1; i <= 1000; i++) s += i;
-            sommes[0] = s;
-        }, "local-1");
-        Thread t2 = new Thread(() -> {
-            long s = 0;
-            for (int i = 1; i <= 1000; i++) s += i;
-            sommes[1] = s;
-        }, "local-2");
-        t1.start();
-        t2.start();
-        t1.join();
-        t2.join();
-        System.out.println("Sommes locales : " + sommes[0] + " + " + sommes[1] + " = " + (sommes[0] + sommes[1]));
-    }
-}
-`,
-          expected: `synchronized   : 20000
-ReentrantLock  : 20000
-AtomicInteger  : 20000
-Sommes locales : 500500 + 500500 = 1001000
-`,
-          note: 'Deux threads effectuent chacun 10 000 incréments : la section critique (`synchronized` ou `ReentrantLock`) et le CAS d’`AtomicInteger` garantissent exactement 20 000. Les sommes locales utilisent deux cases distinctes du tableau : aucune donnée n’est partagée en écriture, donc aucun verrou n’est nécessaire.'
-        }
-      ]
-    },
-    {
-      id: 'ch6-wait-notify',
-      title: 'Coopération entre threads : wait/notify et BlockingQueue',
-      content: `## Pourquoi \`wait\` / \`notify\` ?
-
-Un thread peut avoir besoin d’**attendre une condition** (tampon non vide, place disponible, ressource prête). Le mauvais réflexe est l’**attente active** (*busy waiting*) : \`while (!condition) { }\` consomme du CPU et peut empêcher l’autre thread de progresser. \`Object.wait()\` libère le verrou et endort le thread jusqu’à ce qu’un autre thread le réveille.
-
-## Le contrat de \`wait\` / \`notify\` / \`notifyAll\`
-
-Ces trois méthodes sont **finales** dans \`Object\` : elles s’appellent **uniquement** en détenant le moniteur de l’objet (\`synchronized\`), sinon \`IllegalMonitorStateException\`.
-
-| Méthode | Rôle | État du thread | Verrou |
-|---|---|---|---|
-| \`wait()\` | Attend un signal | \`WAITING\` | **Libéré** pendant l’attente, **réacquis** au réveil |
-| \`wait(long ms)\` / \`wait(ms, ns)\` | Attend avec délai maximal | \`TIMED_WAITING\` | idem |
-| \`notify()\` | Réveille **un** thread en attente (choix arbitraire) | le réveillé passe en \`BLOCKED\` jusqu’à obtenir le verrou | conservé par l’appelant |
-| \`notifyAll()\` | Réveille **tous** les threads en attente | idem | conservé |
-
-Le schéma **obligatoire** côté consommateur :
-
-\`\`\`java
-synchronized (verrou) {
-    while (!condition) {        // TOUJOURS une boucle while, jamais un if !
-        verrou.wait();          // libère le verrou et attend
-    }
-    // ici la condition est vraie ET nous détenons le verrou
-    faireLeTravail();
-}
-\`\`\`
-
-Et côté producteur :
-
-\`\`\`java
-synchronized (verrou) {
-    modifierEtatQuiRendLaConditionVraie();
-    verrou.notifyAll();         // ou notify() si un seul type d'attente
-}
-\`\`\`
-
-:::piege Les trois erreurs classiques de wait/notify
-- **\`if\` au lieu de \`while\`** : *spurious wakeup* (réveil spontané sans signal, autorisé par la spécification) ou vol du signal par un autre thread → la condition peut être fausse au réveil. La boucle \`while\` re-teste la condition après chaque réveil.
-- **Signal perdu** (*lost wakeup*) : si \`notify()\` est appelé **avant** que l’autre thread n’entre en \`wait()\`, le signal est perdu et le consommateur attend indéfiniment. C’est pourquoi on mémorise la condition dans l’état partagé et on la teste **sous le verrou**.
-- **Oublier \`notifyAll()\`** : avec plusieurs consommateurs/producteurs, \`notify()\` peut réveiller un thread qui ne peut pas progresser (un producteur réveillé alors que le tampon est plein), tous les autres restant endormis → **interblocage**. Préférez \`notifyAll()\` sauf cas très maîtrisé.
-:::
-
-Autres règles :
-- \`wait()\` doit être appelé dans un bloc \`synchronized\` sur **le même objet** que celui sur lequel on appelle \`wait\`.
-- Le réveil après \`notify()\` n’est pas immédiat : le thread réveillé doit **réacquérir le verrou** avant de reprendre \`wait()\`.
-- \`Thread.sleep()\` **ne libère pas** le verrou, contrairement à \`wait()\`.
-
-## Producteur-consommateur sur un tampon borné
-
-Le motif **producteur-consommateur** découple la production de la consommation via un tampon de capacité limitée :
-
-\`\`\`diagram
-[Producteur] ──dépose──▶ ┌──────────────┐ ──retire──▶ [Consommateur]
-                         │ Tampon borné │
-                         │ [ ][ ][ ]    │
-                         └──────────────┘
-Producteur    : attend si tampon PLEIN   (while (taille == capacite) wait())
-Consommateur  : attend si tampon VIDE    (while (taille == 0) wait())
-Chacun notifie l'autre après avoir modifié l'état partagé.
-\`\`\`
-
-Variante \`Lock\` + \`Condition\` (plus lisible avec deux attentes distinctes) :
-
-\`\`\`java
-private final ReentrantLock lock = new ReentrantLock();
-private final Condition nonVide = lock.newCondition();
-private final Condition nonPlein = lock.newCondition();
-// producteur   : while (plein) nonPlein.await(); ... nonVide.signalAll();
-// consommateur : while (vide)  nonVide.await();  ... nonPlein.signalAll();
-\`\`\`
-
-## \`BlockingQueue\` : la solution prête à l’emploi
-
-\`java.util.concurrent.BlockingQueue<E>\` encapsule exactement ce mécanisme, correctement et efficacement. On n’écrit plus \`wait\`/\`notify\` à la main.
-
-| Méthode | File pleine / vide | Comportement |
-|---|---|---|
-| \`add(e)\` / \`remove()\` | Échoue | Lève \`IllegalStateException\` / \`NoSuchElementException\` |
-| \`offer(e)\` / \`poll()\` | Retourne \`false\` / \`null\` | Ne bloque pas |
-| \`offer(e, timeout, unit)\` / \`poll(timeout, unit)\` | Attend un peu | Retourne \`false\` / \`null\` après expiration |
-| **\`put(e)\` / \`take()\`** | **Bloque** | Attend qu’une place / qu’un élément soit disponible ; lève \`InterruptedException\` |
-
-### Implémentations usuelles
-
-| Classe | Particularité | Ordre |
-|---|---|---|
-| \`ArrayBlockingQueue\` | Capacité **fixe** obligatoire, tableau circulaire, **un** verrou | **FIFO** |
-| \`LinkedBlockingQueue\` | Capacité optionnelle (par défaut \`Integer.MAX_VALUE\`), deux verrous (dépôt/retrait) | **FIFO** |
-| \`PriorityBlockingQueue\` | File de priorité **non bornée** | Ordre de \`Comparable\`/\`Comparator\` |
-| \`SynchronousQueue\` | Capacité **zéro** : chaque \`put\` attend un \`take\` (transfert direct) | — |
-| \`DelayQueue\` | Éléments \`Delayed\` disponibles après leur délai (non bornée) | Délai d’expiration |
-
-### Le motif de la « pilule empoisonnée » (*poison pill*)
-
-Pour terminer proprement un ou plusieurs consommateurs qui lisent une file sans fin : le producteur dépose un **objet sentinelle** (une valeur réservée comme \`-1\` ou un objet \`POISON\` typé). À sa réception, le consommateur s’arrête. Autres approches : \`interrupt()\` des consommateurs, ou \`poll(timeout)\` avec drapeau d’arrêt.
-
-## Pourquoi \`java.util.concurrent\` ?
-
-- **Abstractions sûres** : files bloquantes, verrous, variables atomiques, exécuteurs — moins de code artisanal, donc moins de bugs.
-- **Performance** : implémentations optimisées (deux verrous sur \`LinkedBlockingQueue\`, CAS, algorithmes *wait-free* pour \`ConcurrentLinkedQueue\`).
-- **Annulation et délais** : \`offer\`/\`poll\` avec timeout, \`Future.cancel\`, interruptions.
-- **Composants de coordination** : \`CountDownLatch\`, \`CyclicBarrier\`, \`Semaphore\`, \`Phaser\`.
-
-:::exam À retenir
-- \`wait\`/\`notify\`/\`notifyAll\` s’appellent **sous verrou** sur le même objet ; \`wait\` libère le verrou, \`sleep\` non.
-- Toujours tester la condition dans un **\`while\`** (réveil spontané, vol de signal).
-- \`BlockingQueue\` : \`put\`/\`take\` bloquent, \`offer\`/\`poll\` non bloquants, \`add\`/\`remove\` lèvent une exception.
-- \`ArrayBlockingQueue\` = capacité fixe et FIFO ; \`LinkedBlockingQueue\` = capacité optionnelle (non bornée par défaut, attention à la mémoire) ; \`SynchronousQueue\` = capacité zéro ; \`PriorityBlockingQueue\` = tri par priorité ; \`DelayQueue\` = disponibilité différée.
-- Terminer un consommateur : pilule empoisonnée, interruption ou \`poll\` avec délai + drapeau.
-:::`,
-      examples: [
-        {
-          id: 'ch6-wait-notify-demo',
-          title: 'Producteur-consommateur avec wait/notify sur un tampon borné',
-          code: `import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
-
-public class Main {
-    static class Tampon {
-        private final Deque<Integer> file = new ArrayDeque<>();
-        private final int capacite;
-
-        Tampon(int capacite) { this.capacite = capacite; }
-
-        synchronized void deposer(int valeur) throws InterruptedException {
-            while (file.size() == capacite) {
-                wait();                       // tampon plein : libère le verrou
-            }
-            file.addLast(valeur);
-            notifyAll();                      // réveille les consommateurs
-        }
-
-        synchronized int retirer() throws InterruptedException {
-            while (file.isEmpty()) {
-                wait();                       // tampon vide : libère le verrou
-            }
-            int valeur = file.removeFirst();
-            notifyAll();                      // réveille les producteurs
-            return valeur;
-        }
-    }
-
-    public static void main(String[] args) throws InterruptedException {
-        Tampon tampon = new Tampon(2);
-        List<Integer> consommes = new ArrayList<>();
-
-        Thread producteur = new Thread(() -> {
-            try {
-                for (int i = 1; i <= 6; i++) {
-                    tampon.deposer(i * 10);
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }, "producteur");
-
-        Thread consommateur = new Thread(() -> {
-            try {
-                for (int i = 0; i < 6; i++) {
-                    consommes.add(tampon.retirer());
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }, "consommateur");
-
-        producteur.start();
-        consommateur.start();
-        producteur.join();
-        consommateur.join();
-
-        System.out.println("Valeurs consommées : " + consommes);
-        System.out.println("Nombre : " + consommes.size());
-    }
-}
-`,
-          expected: `Valeurs consommées : [10, 20, 30, 40, 50, 60]
-Nombre : 6
-`,
-          note: 'Le tampon de capacité 2 force le producteur à attendre ; la boucle `while` re-teste la condition après chaque réveil. Un seul producteur et un seul consommateur garantissent l’ordre FIFO des valeurs ; la liste est affichée après les deux `join()`.'
-        },
-        {
-          id: 'ch6-blockingqueue-demo',
-          title: 'Producteur-consommateur avec ArrayBlockingQueue et pilule empoisonnée',
+          id: 'ch6-commit-rollback-demo',
+          title: 'Simulation TD 4 Q4 : suppression transactionnelle étudiant/notes et filière/modules',
           code: `import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.BlockingQueue;
+import java.util.Map;
 
 public class Main {
-    private static final int POISON = -1;
+    static class MiniDBFST {
+        Map<Integer, String> filieres = new LinkedHashMap<>();
+        Map<Integer, Integer> etudiantsFiliere = new LinkedHashMap<>(); // idEtud -> fkFiliere
+        Map<Integer, Integer> modulesFiliere = new LinkedHashMap<>();   // idMod -> fkFiliere
+        List<String> notes = new ArrayList<>();                         // "idEtud:idMod"
 
-    public static void main(String[] args) throws InterruptedException {
-        BlockingQueue<Integer> file = new ArrayBlockingQueue<>(3);
-        List<Integer> consommes = new ArrayList<>();
-
-        Thread producteur = new Thread(() -> {
-            try {
-                for (int i = 1; i <= 5; i++) {
-                    file.put(i * i);      // 1, 4, 9, 16, 25
-                }
-                file.put(POISON);         // signal de fin
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+        void supprimerFiliereTransaction(int idFiliere, boolean simulerErreurFin) {
+            long nbEtud = etudiantsFiliere.values().stream().filter(f -> f == idFiliere).count();
+            if (nbEtud > 0) {
+                System.out.println("Refus métier : filière #" + idFiliere + " a encore " + nbEtud + " étudiant(s) inscrit(s).");
+                return;
             }
-        }, "producteur");
-
-        Thread consommateur = new Thread(() -> {
+            // setAutoCommit(false) -> sauvegarde état
+            var snapFil = new LinkedHashMap<>(filieres);
+            var snapMod = new LinkedHashMap<>(modulesFiliere);
+            var snapNot = new ArrayList<>(notes);
             try {
-                while (true) {
-                    int valeur = file.take();
-                    if (valeur == POISON) {
-                        break;
-                    }
-                    consommes.add(valeur);
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                List<Integer> mods = modulesFiliere.entrySet().stream()
+                    .filter(e -> e.getValue() == idFiliere).map(Map.Entry::getKey).toList();
+                notes.removeIf(n -> mods.contains(Integer.parseInt(n.split(":")[1])));
+                mods.forEach(modulesFiliere::remove);
+                if (simulerErreurFin) throw new IllegalStateException("Panne SQL avant DELETE FILIERE");
+                filieres.remove(idFiliere);
+                System.out.println("COMMIT : filière #" + idFiliere + ", ses modules et leurs notes supprimés.");
+            } catch (RuntimeException e) {
+                filieres = snapFil;
+                modulesFiliere = snapMod;
+                notes = snapNot;
+                System.out.println("ROLLBACK (" + e.getMessage() + ") -> filières=" + filieres.keySet()
+                    + ", modules=" + modulesFiliere.keySet() + ", notes=" + notes.size());
             }
-        }, "consommateur");
+        }
+    }
 
-        producteur.start();
-        consommateur.start();
-        producteur.join();
-        consommateur.join();
+    public static void main(String[] args) {
+        MiniDBFST db = new MiniDBFST();
+        db.filieres.put(1, "IIDL");
+        db.filieres.put(2, "Ancienne_Filiere");
+        db.etudiantsFiliere.put(10, 1);
+        db.modulesFiliere.put(100, 2);
+        db.notes.add("10:100");
 
-        System.out.println("Carrés consommés : " + consommes);
-        System.out.println("Taille finale de la file : " + file.size());
+        db.supprimerFiliereTransaction(1, false); // bloquée : étudiant encore inscrit
+        db.supprimerFiliereTransaction(2, true);  // panne -> rollback intégral
+        db.supprimerFiliereTransaction(2, false); // succès -> commit
+        System.out.println("État final -> filières=" + db.filieres + ", modules=" + db.modulesFiliere + ", notes=" + db.notes);
     }
 }
 `,
-          expected: `Carrés consommés : [1, 4, 9, 16, 25]
-Taille finale de la file : 0
+          expected: `Refus métier : filière #1 a encore 1 étudiant(s) inscrit(s).
+ROLLBACK (Panne SQL avant DELETE FILIERE) -> filières=[1, 2], modules=[100], notes=1
+COMMIT : filière #2, ses modules et leurs notes supprimés.
+État final -> filières={1=IIDL}, modules={}, notes=[]
 `,
-          note: '`put` bloque quand la file de capacité 3 est pleine, `take` bloque quand elle est vide. La pilule `POISON` termine la boucle du consommateur sans interruption brutale ; le `join()` garantit que tout est consommé avant l’affichage.'
+          note: 'Fidèle à `GestionFiliere.supprimer()` du TD 4 (Q4) : vérification préalable des étudiants inscrits, puis suppression transactionnelle dans l’ordre `NOTE` → `MODULE` → `FILIERE` avec `rollback()` complet en cas d’échec.'
         }
       ]
     },
     {
-      id: 'ch6-executors',
-      title: 'ExecutorService, Callable, Future et CompletableFuture',
-      content: `## Pourquoi un pool de threads ?
+      id: 'ch6-savepoints',
+      title: 'Points de sauvegarde (Savepoint) et annulation partielle',
+      content: `## L'essentiel
 
-Créer un thread coûte cher : réservation de pile, appels système, ordonnancement. Dans un serveur traitant des milliers de requêtes, créer un thread par requête épuise la mémoire et le CPU en changements de contexte. Un **pool** réutilise un ensemble de threads déjà créés et borne leur nombre.
+- Un **\`Savepoint\`** (\`java.sql.Savepoint\`) pose un **repère intermédiaire** à l’intérieur d’une transaction ouverte (\`autoCommit = false\`).
+- Il permet d’annuler **uniquement** les opérations effectuées **après** le repère, tout en **conservant** celles effectuées avant.
+- **3 méthodes clés sur \`Connection\`** (slides 95–97 du cours) :
+  - \`Savepoint sp = cnx.setSavepoint("nom");\` : crée un point de sauvegarde nommé.
+  - \`cnx.rollback(sp);\` : annule tout ce qui a été exécuté **depuis \`sp\`**, sans annuler ce qui précède \`sp\`.
+  - \`cnx.releaseSavepoint(sp);\` : supprime le repère devenu inutile.
+- Il faut ensuite appeler **\`cnx.commit()\`** pour valider définitivement les opérations conservées.
 
-\`\`\`diagram
-  submit(tâche) ──▶ ┌───────────────────────────────┐
-                    │  File de tâches (bloquante)   │
-                    └───────────┬───────────────────┘
-                ┌───────────────┼───────────────┐
-                ▼               ▼               ▼
-           [Thread 1]      [Thread 2]      [Thread 3]   ← pool fixe de 3 threads
-                │               │               │
-                └──────── résultats dans les Future ──────▶ appelant
-\`\`\`
-
-## \`Executors\` : créer un \`ExecutorService\`
-
-| Fabrique | Pool | Comportement | Risque |
-|---|---|---|---|
-| \`Executors.newFixedThreadPool(n)\` | \`n\` threads | File **non bornée** de tâches | Accumulation mémoire si le producteur est plus rapide |
-| \`Executors.newCachedThreadPool()\` | 0 à \`Integer.MAX_VALUE\` | Réutilise les threads inactifs 60 s, en crée au besoin | Explosion du nombre de threads |
-| \`Executors.newSingleThreadExecutor()\` | 1 thread | Exécution séquentielle, ordre de soumission garanti | Goulot d’étranglement |
-| \`Executors.newScheduledThreadPool(n)\` | \`n\` threads | Tâches différées ou périodiques | — |
-| \`Executors.newWorkStealingPool()\` | parallélisme CPU | Vol de tâches (ForkJoinPool) | — |
-
-\`ExecutorService\` hérite de \`Executor\` (\`execute(Runnable)\` sans retour). \`submit(...)\` renvoie un **\`Future\`** ; \`invokeAll\`, \`invokeAny\`, \`shutdown\`, \`shutdownNow\`, \`awaitTermination\` complètent l’interface.
-
-## \`Callable<V>\` et \`Future<V>\`
-
-- **\`Runnable\`** : \`void run()\`, ne renvoie rien, ne peut lever d’exception vérifiée.
-- **\`Callable<V>\`** : \`V call() throws Exception\` — renvoie une valeur et peut lever n’importe quelle exception.
+## Exemple du cours : inscription conservée malgré l’échec de la note initiale
 
 \`\`\`java
-ExecutorService pool = Executors.newFixedThreadPool(4);
-Future<Integer> f = pool.submit(() -> 6 * 7);      // Callable<Integer>
-int resultat = f.get();                            // bloque jusqu'à la fin (42)
-\`\`\`
-
-| Méthode de \`Future\` | Rôle |
-|---|---|
-| \`get()\` | Attend et renvoie le résultat ; lève \`ExecutionException\` (enveloppe l’exception de la tâche) ou \`InterruptedException\` |
-| \`get(timeout, unit)\` | Idem avec délai maximal (\`TimeoutException\`) |
-| \`isDone()\` | Vrai si terminé (normalement, annulé ou en échec) |
-| \`isCancelled()\` | Vrai si annulé |
-| \`cancel(mayInterrupt)\` | Tente d’annuler ; si \`true\`, interrompt le thread en cours d’exécution |
-
-\`\`\`java
+cnx.setAutoCommit(false);
 try {
-    int v = f.get();
-} catch (ExecutionException e) {
-    Throwable cause = e.getCause();    // l'exception réelle levée par call()
-} catch (InterruptedException e) {
-    Thread.currentThread().interrupt();
-}
-\`\`\`
+    insererInscription(cnx);                           // étape principale (à conserver)
+    Savepoint sp = cnx.setSavepoint("avantNote");      // repère logique
 
-\`invokeAll(List<Callable<T>>)\` soumet toutes les tâches et rend une liste de \`Future\` **dans le même ordre**, une fois toutes terminées. \`invokeAny\` rend le résultat de la première tâche réussie et annule les autres.
-
-## Arrêt propre : \`shutdown\` vs \`shutdownNow\`
-
-| Méthode | Effet |
-|---|---|
-| \`shutdown()\` | N’accepte plus de nouvelles tâches ; exécute les tâches **déjà soumises** ; le pool se termine ensuite |
-| \`shutdownNow()\` | Tente d’**interrompre** les tâches en cours, **retourne** la liste des tâches jamais exécutées |
-| \`awaitTermination(timeout, unit)\` | Attend la fin effective du pool ; renvoie \`true\` si terminé à temps |
-| \`isShutdown()\` / \`isTerminated()\` | États du pool |
-
-\`\`\`java
-ExecutorService pool = Executors.newFixedThreadPool(4);
-try {
-    // soumettre des tâches...
-} finally {
-    pool.shutdown();
     try {
-        if (!pool.awaitTermination(30, TimeUnit.SECONDS)) {
-            pool.shutdownNow();
-        }
-    } catch (InterruptedException e) {
-        pool.shutdownNow();
-        Thread.currentThread().interrupt();
+        insererNoteInitiale(cnx);                      // étape secondaire optionnelle
+    } catch (SQLException e) {
+        cnx.rollback(sp);                              // annule SEULEMENT depuis sp
     }
+
+    cnx.commit();                                      // valide l'inscription conservée !
+} catch (SQLException e) {
+    cnx.rollback();                                    // échec critique -> annulation totale
+    throw e;
+} finally {
+    cnx.setAutoCommit(true);
 }
 \`\`\`
 
-:::memo \`ExecutorService\` et \`try-with-resources\`
-Depuis **Java 19**, \`ExecutorService\` implémente \`AutoCloseable\` : \`try (ExecutorService pool = Executors.newFixedThreadPool(4)) { ... }\` ferme le pool (équivalent de \`shutdown\` + attente). En **Java 17**, cette écriture **ne compile pas** : utilisez \`try/finally\` avec \`shutdown()\` puis \`awaitTermination\`. En Java 21, \`Executors.newVirtualThreadPerTaskExecutor()\` crée un thread virtuel par tâche.
-:::
+## rollback() total vs rollback(Savepoint)
 
-## \`CompletableFuture\` : programmation asynchrone composable
-
-\`CompletableFuture<T>\` implémente \`Future<T>\` et \`CompletionStage<T>\` : on enchaîne les étapes **sans bloquer** avec des fonctions de rappel. Sans exécuteur explicite, les étapes asynchrones s’exécutent sur le **\`ForkJoinPool.commonPool()\`** (parallélisme généralement égal au nombre de cœurs − 1) ; on peut passer un \`Executor\` dédié en second argument.
-
-| Méthode | Signature simplifiée | Rôle |
+| Appel | Effet sur la transaction | État de la transaction après l’appel |
 |---|---|---|
-| \`supplyAsync(Supplier<U>)\` | \`() -> U\` | Lance un calcul asynchrone avec résultat |
-| \`runAsync(Runnable)\` | \`() -> void\` | Lance une action asynchrone sans résultat |
-| \`thenApply(Function<T,U>)\` | \`T -> U\` | Transforme le résultat (comme \`map\`) |
-| \`thenCompose(Function<T, CompletableFuture<U>>)\` | \`T -> CompletableFuture<U>\` | Enchaîne un autre calcul asynchrone (comme \`flatMap\`), évite \`CompletableFuture<CompletableFuture<U>>\` |
-| \`thenCombine(CompletionStage<U>, BiFunction<T,U,V>)\` | \`(T,U) -> V\` | Combine deux résultats indépendants |
-| \`thenAccept(Consumer<T>)\` | \`T -> void\` | Consomme le résultat |
-| \`exceptionally(Function<Throwable,T>)\` | \`Throwable -> T\` | Fournit une valeur de repli en cas d’échec |
-| \`handle(BiFunction<T,Throwable,U>)\` | \`(T, Throwable) -> U\` | Traite succès **et** échec |
-| \`join()\` / \`get()\` | — | Attend le résultat ; \`join\` lève \`CompletionException\` (non vérifiée), \`get\` lève \`ExecutionException\` |
+| \`cnx.rollback()\` | Annule **toutes** les opérations depuis le début | Transaction terminée |
+| \`cnx.rollback(sp)\` | Annule **uniquement** les opérations après \`sp\` | Transaction **toujours active** (nécessite \`commit()\` ou \`rollback()\` final) |
+| \`cnx.releaseSavepoint(sp)\` | Libère le repère (et ceux créés après lui) | Transaction toujours active |
 
-\`\`\`java
-CompletableFuture<Integer> f = CompletableFuture
-        .supplyAsync(() -> 21)
-        .thenApply(n -> n * 2);                       // 42
-int valeur = f.join();
-\`\`\`
-
-:::piege Pièges de \`CompletableFuture\`
-- Sans suffixe \`Async\`, les étapes \`thenApply\` s’exécutent dans le thread qui termine l’étape précédente (ou l’appelant). Si la fonction est longue ou bloquante, elle occupe un thread du \`commonPool\`. Pour les tâches bloquantes (E/S), fournissez un exécuteur dédié : \`supplyAsync(..., executor)\`, \`thenApplyAsync(..., executor)\`.
-- \`CompletableFuture\` ne s’arrête pas avec le pool : le \`commonPool\` est constitué de threads **démons**, la JVM peut donc se terminer avant qu’un calcul oublié n’aboutisse.
-- Une exception dans une étape est enveloppée dans \`CompletionException\` ; utilisez \`getCause()\` ou \`exceptionally\`.
+:::exam Piège d’examen sur Savepoint
+\`cnx.rollback(sp)\` **ne valide pas** la transaction ! Si vous oubliez d’appeler \`cnx.commit()\` après \`cnx.rollback(sp)\`, les opérations antérieures au point de sauvegarde ne seront jamais enregistrées en base.
 :::
 
-:::exam À retenir
-- \`newFixedThreadPool(n)\`, \`newCachedThreadPool\`, \`newSingleThreadExecutor\` ; toujours **fermer** le pool (\`shutdown\`, \`awaitTermination\`, \`shutdownNow\`).
-- \`submit(Callable<V>)\` → \`Future<V>\` ; \`Future.get()\` bloque et enveloppe l’exception dans \`ExecutionException\` (\`getCause()\`).
-- \`invokeAll\` rend les \`Future\` dans l’ordre de soumission.
-- \`try-with-resources\` sur un \`ExecutorService\` : Java 19+ uniquement (pas en Java 17).
-- \`CompletableFuture\` : \`supplyAsync\`, \`thenApply\` (transformation), \`thenCompose\` (enchaînement), \`thenCombine\` (deux sources), \`exceptionally\`, \`join\`.
+:::astuce Attention à la signature JDBC
+En JDBC standard, \`rollback\` prend l’objet **\`Savepoint\`** (\`cnx.rollback(sp)\`), et non une \`String\` (le nom est passé lors de \`cnx.setSavepoint("avantNote")\`).
 :::`,
       examples: [
         {
-          id: 'ch6-executors-demo',
-          title: 'Callable/Future dans un pool fixe et chaînes CompletableFuture',
+          id: 'ch6-savepoint-demo',
+          title: 'Simulation Savepoint : conserver l’inscription et annuler une note invalide',
           code: `import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 public class Main {
-    public static void main(String[] args) throws InterruptedException {
-        ExecutorService pool = Executors.newFixedThreadPool(3);
-        try {
-            List<Future<Integer>> futurs = new ArrayList<>();
-            for (int n = 1; n <= 6; n++) {
-                final int valeur = n;
-                Callable<Integer> tache = () -> {
-                    int somme = 0;
-                    for (int i = 1; i <= valeur; i++) somme += i;
-                    return somme;
-                };
-                futurs.add(pool.submit(tache));
-            }
+    static class MiniTxManager {
+        private final List<String> baseValidee = new ArrayList<>();
+        private List<String> tampon = new ArrayList<>();
+        private int indexSavepoint = -1;
 
-            List<Integer> resultats = new ArrayList<>();
-            for (Future<Integer> f : futurs) {
-                resultats.add(f.get());   // ordre des Future = ordre de soumission
-            }
-            System.out.println("Sommes (ordre de soumission) : " + resultats);
-            Collections.sort(resultats);
-            System.out.println("Sommes triées : " + resultats);
-            System.out.println("Pool fixe de 3 threads, tâches soumises : " + futurs.size());
-        } catch (ExecutionException e) {
-            System.out.println("Échec d'une tâche : " + e.getCause().getMessage());
-        } finally {
-            pool.shutdown();
+        void begin() {
+            tampon = new ArrayList<>(baseValidee);
+            indexSavepoint = -1;
         }
 
-        CompletableFuture<String> chaine = CompletableFuture
-                .supplyAsync(() -> 5)
-                .thenApply(n -> n * 2)
-                .thenApply(n -> "valeur=" + n);
-        System.out.println("thenApply : " + chaine.join());
+        void executer(String action) {
+            tampon.add(action);
+            System.out.println("  SQL en cours : " + action);
+        }
 
-        CompletableFuture<Integer> a = CompletableFuture.supplyAsync(() -> 10);
-        CompletableFuture<Integer> b = CompletableFuture.supplyAsync(() -> 32);
-        System.out.println("thenCombine : " + a.thenCombine(b, Integer::sum).join());
+        void setSavepoint(String nom) {
+            indexSavepoint = tampon.size();
+            System.out.println("  SAVEPOINT '" + nom + "' posé (taille=" + indexSavepoint + ")");
+        }
 
-        String compose = CompletableFuture.supplyAsync(() -> 3)
-                .thenCompose(n -> CompletableFuture.supplyAsync(() -> "trois x 2 = " + (n * 2)))
-                .join();
-        System.out.println("thenCompose : " + compose);
+        void rollbackToSavepoint(String nom) {
+            tampon = new ArrayList<>(tampon.subList(0, indexSavepoint));
+            System.out.println("  ROLLBACK TO SAVEPOINT '" + nom + "' -> opérations annulées après repère");
+        }
 
-        String echec = CompletableFuture.<Integer>supplyAsync(() -> {
-                    throw new IllegalStateException("panne simulée");
-                })
-                .handle((valeur, ex) -> ex == null
-                        ? "succès : " + valeur
-                        : "récupéré : " + ex.getCause().getMessage())
-                .join();
-        System.out.println("exceptionally : " + echec);
+        void commit() {
+            baseValidee.clear();
+            baseValidee.addAll(tampon);
+            System.out.println("  COMMIT final -> base : " + baseValidee);
+        }
+    }
+
+    public static void main(String[] args) {
+        MiniTxManager tx = new MiniTxManager();
+        tx.begin();
+        tx.executer("INSERT INSCRIPTION(etud=E001, mod=Java)");
+        tx.setSavepoint("avantNote");
+
+        try {
+            tx.executer("INSERT NOTE(etud=E001, valeur=25.0)");
+            throw new IllegalArgumentException("Violation CHECK (note > 20)");
+        } catch (IllegalArgumentException e) {
+            System.out.println("  Erreur étape secondaire : " + e.getMessage());
+            tx.rollbackToSavepoint("avantNote");
+        }
+
+        tx.commit();
     }
 }
 `,
-          expected: `Sommes (ordre de soumission) : [1, 3, 6, 10, 15, 21]
-Sommes triées : [1, 3, 6, 10, 15, 21]
-Pool fixe de 3 threads, tâches soumises : 6
-thenApply : valeur=10
-thenCombine : 42
-thenCompose : trois x 2 = 6
-exceptionally : récupéré : panne simulée
+          expected: `  SQL en cours : INSERT INSCRIPTION(etud=E001, mod=Java)
+  SAVEPOINT 'avantNote' posé (taille=1)
+  SQL en cours : INSERT NOTE(etud=E001, valeur=25.0)
+  Erreur étape secondaire : Violation CHECK (note > 20)
+  ROLLBACK TO SAVEPOINT 'avantNote' -> opérations annulées après repère
+  COMMIT final -> base : [INSERT INSCRIPTION(etud=E001, mod=Java)]
 `,
-          note: 'Les `Future` sont lus dans l’ordre de soumission, puis triés explicitement : la sortie ne dépend pas de l’ordre d’achèvement des tâches. `thenApply` transforme, `thenCompose` enchaîne un nouveau `CompletableFuture`, `thenCombine` fusionne deux sources et `handle` traite succès comme échec (ici le repli exploite la cause de l’exception).'
+          note: 'L’annulation partielle `rollback(sp)` efface uniquement l’insertion de la note invalide après `avantNote`, permettant au `commit()` final de sauvegarder l’inscription.'
         }
       ]
     },
     {
-      id: 'ch6-concurrence-utils',
-      title: 'Classes concurrentes et interblocage (deadlock)',
-      content: `## Variables atomiques et CAS
+      id: 'ch6-injection-sql',
+      title: 'Injection SQL : anatomie et types d’attaques',
+      content: `## L'essentiel
 
-Le paquet \`java.util.concurrent.atomic\` fournit des variables dont les opérations sont atomiques. La brique de base est le **CAS** (*compare-and-swap*) : comparer la valeur d’une case mémoire à une valeur attendue et ne la remplacer que si elles sont égales, atomiquement au niveau du processeur.
+- Une **injection SQL (SQLi)** survient lorsqu’une saisie utilisateur est **concaténée** directement dans une chaîne SQL (\`+\` avec \`Statement\`), permettant à l’attaquant d’altérer la structure de la requête.
+- **Cause racine** : le SGBD ne distingue plus le **code SQL** écrit par le développeur des **données** fournies par l’utilisateur.
+- **Les 3 attaques emblématiques du cours (Service Scolarité / APOGEE, FST Tétouan)** :
+  1. **Attaque 1 (compte connu sans mot de passe)** : login = \`admin' -- \` → le commentaire \`-- \` neutralise la vérification du mot de passe.
+  2. **Attaque 2 (connexion Admin sans connaître le login)** : login = \`' OR '1'='1' -- \` ou \`' OR true = true -- \` → la condition \`WHERE\` devient toujours vraie.
+  3. **Attaque 3 (destruction de données)** : \`'; DROP TABLE utilisateur; -- \` → tente d’exécuter une seconde instruction destructrice.
+- Autres variantes OWASP Top 10 : **extraction par \`UNION SELECT\`**, **injection aveugle (*blind*, ex. \`SLEEP(5)\`)**, et **fuite d’informations par messages d’erreur SQL**.
 
-| Classe | Rôle |
-|---|---|
-| \`AtomicInteger\`, \`AtomicLong\` | Entier / long avec opérations atomiques (\`incrementAndGet\`, \`addAndGet\`, \`getAndSet\`, \`compareAndSet\`) |
-| \`AtomicBoolean\` | Drapeau atomique (\`compareAndSet(false, true)\` pour un verrouillage unique) |
-| \`AtomicReference<V>\` | Référence mise à jour atomiquement (\`compareAndSet\`, \`updateAndGet\`, \`accumulateAndGet\`) |
-| \`LongAdder\`, \`DoubleAdder\` | Compteurs segmentés : très rapides en écriture concurrente, \`sum()\` agrège |
-| \`AtomicStampedReference\`, \`AtomicMarkableReference\` | Référence + version pour éviter le problème **ABA** |
-
-\`\`\`java
-AtomicInteger compteur = new AtomicInteger(0);
-boolean modifie = compteur.compareAndSet(0, 1);       // true  → valeur 1
-boolean echec   = compteur.compareAndSet(0, 99);      // false → reste 1
-int nouveau     = compteur.updateAndGet(x -> x * 10); // 10
-\`\`\`
-
-\`AtomicInteger.incrementAndGet()\` est équivalent à une boucle CAS : si un autre thread a modifié la valeur entre-temps, la comparaison échoue et l’opération est retentée. Sous très forte contention, ces échecs répétés coûtent cher d’où \`LongAdder\`.
-
-## Collections concurrentes
-
-| Collection | Caractéristiques |
-|---|---|
-| \`ConcurrentHashMap<K,V>\` | Table de hachage **thread-safe** sans verrou global (verrous par compartiment, lectures sans verrou) ; **refuse \`null\`** (clé et valeur) ; opérations composées atomiques |
-| \`ConcurrentLinkedQueue<E>\` | File FIFO **non bornée**, sans verrou (algorithme de Michael-Scott), \`offer\`/\`poll\`/\`peek\` |
-| \`ConcurrentLinkedDeque<E>\` | Double extrémité non bornée sans verrou |
-| \`CopyOnWriteArrayList<E>\` / \`CopyOnWriteArraySet<E>\` | Toute écriture **copie** le tableau ; parcours sans \`ConcurrentModificationException\`, idéal si lectures ≫ écritures |
-| \`ArrayBlockingQueue\`, \`LinkedBlockingQueue\`, etc. | Files bloquantes (sujet précédent) |
-
-### Méthodes atomiques de \`ConcurrentHashMap\`
+## Anatomie d’un code Java vulnérable
 
 \`\`\`java
-cache.putIfAbsent(cle, valeur);                       // n'écrase pas une clé existante
-cache.computeIfAbsent(cle, k -> new LongAdder());     // crée si absent, atomiquement
-cache.merge(cle, 1, Integer::sum);                    // ajoute / met à jour atomiquement
-cache.compute(cle, (k, v) -> v == null ? 1 : v + 1);
-cache.getOrDefault(cle, 0);
-\`\`\`
-
-### \`Collections.synchronizedXxx\` vs collections concurrentes
-
-\`\`\`java
-List<String> liste = Collections.synchronizedList(new ArrayList<>());
-Map<String, Integer> map = Collections.synchronizedMap(new HashMap<>());
-\`\`\`
-
-| Critère | \`Collections.synchronizedList(...)\` | \`CopyOnWriteArrayList\` / \`ConcurrentHashMap\` |
-|---|---|---|
-| Mécanisme | **Un seul verrou** sur toute la collection | Verrous fins, copies, CAS |
-| Lecture concurrente | Bloquée pendant toute écriture | **Non bloquante** |
-| Itération | **Doit être** entourée de \`synchronized (liste)\` | Itération sur un instantané, sans verrou |
-| Opérations composées (\`if !contains then add\`) | Non atomiques → verrou externe requis | \`putIfAbsent\`, \`computeIfAbsent\` atomiques |
-| \`null\` | Autorisé selon la collection sous-jacente | Refusé par \`ConcurrentHashMap\` |
-| Usage typique | Protéger une collection **opaque** à la concurrence | Accès concurrent fréquent |
-
-:::piege \`synchronizedList\` et l’itération
-Même une liste synchronisée lève \`ConcurrentModificationException\` si un autre thread la modifie pendant un \`for-each\`, car l’itérateur n’est pas synchronisé. Il faut :
-\`\`\`java
-synchronized (liste) {
-    for (String s : liste) { /* ... */ }
+// DANGER : CODE VULNÉRABLE À L'INJECTION SQL !
+String sql = "SELECT * FROM utilisateur "
+           + "WHERE login = '" + login + "' AND mdp = '" + mdp + "'";
+Statement st = cnx.createStatement();
+ResultSet rs = st.executeQuery(sql);
+if (rs.next()) {
+    // Accès accordé à tort !
 }
 \`\`\`
+
+:::diagram
+Saisie hostile :  login = admin' --     (ou mdp = ' OR '1'='1)
+                         │
+                         ▼  concaténation (+)
+Requête générée : SELECT * FROM utilisateur WHERE login = 'admin' -- ' AND mdp = '...'
+                         │                                        ▲
+                         ▼                                  commentaire SQL !
+Exécution SGBD :  test du mot de passe ignoré ──▶ ACCÈS ACCORDÉ SANS MOT DE PASSE
 :::
 
-## Outils de coordination
+## Panorama des 5 types d’attaques (slide 122 du cours)
 
-### \`CountDownLatch\` — attendre N événements (usage unique)
+| Technique | Exemple de saisie malveillante | Conséquence |
+|---|---|---|
+| **Contournement d’authentification** | \`' OR '1'='1\` ou \`admin' -- \` | Accès sans connaître le mot de passe |
+| **Extraction \`UNION\`** | \`' UNION SELECT login, mdp FROM utilisateur -- \` | Fuite de colonnes/tables sensibles |
+| **Injection aveugle (*blind*)** | \`' AND SLEEP(5) -- \` | Déduction bit par bit par temps de réponse |
+| **Destruction (requêtes empilées)** | \`'; DROP TABLE etudiant; -- \` | Suppression de table (bloqué par défaut en JDBC, mais jamais suffisant) |
+| **Fuite par message d’erreur** | \`'\` (simple apostrophe) | Affiche une \`SQLException\` révélant le SGBD et les noms de tables |
 
-Un compteur initialisé à \`n\` ; chaque thread fait \`countDown()\` en terminant ; les threads qui attendent font \`await()\`. Le compteur ne peut **pas** être réinitialisé.
+:::exam Question classique d’examen (Rattrapage 2026 Q3, 4 pts)
+Sachez : (1) définir le principe de l’injection SQL (mélange code/données par concaténation), (2) montrer **3 exemples précis** d’attaques avec la requête SQL résultante, et (3) proposer la protection adaptée (\`PreparedStatement\`, moindre privilège, validation/liste blanche, messages d’erreur génériques).
+:::
 
-\`\`\`java
-CountDownLatch pret = new CountDownLatch(3);
-// dans 3 threads : pret.countDown();
-pret.await();                       // bloque jusqu'à 0
-pret.await(2, TimeUnit.SECONDS);    // avec délai, renvoie false si temps écoulé
-\`\`\`
-
-### \`CyclicBarrier\` — rendez-vous de N threads (réutilisable)
-
-Les threads s’arrêtent à \`await()\` jusqu’à ce que tous les \`n\` soient arrivés, puis repartent ensemble. La barrière est **réinitialisée** après chaque passage (d’où « cyclique »). Un \`Runnable\` optionnel (action de barrière) s’exécute une fois, sur le dernier thread arrivé, avant la libération des autres.
-
-\`\`\`java
-CyclicBarrier barriere = new CyclicBarrier(4, () -> System.out.println("Tous prêts !"));
-barriere.await();   // lève BrokenBarrierException si la barrière est cassée
-\`\`\`
-
-### \`Semaphore\` — limiter l’accès à N permis
-
-Un sémaphore contient un nombre de **permis**. \`acquire()\` en prend un (bloque si 0), \`release()\` en rend un. Usages : limiter les connexions simultanées, le nombre de téléchargements concurrents. Un sémaphore initialisé à 1 se comporte comme un mutex (mais non réentrant et sans notion de propriétaire).
-
-\`\`\`java
-Semaphore connexions = new Semaphore(5);
-connexions.acquire();
-try { utiliserRessource(); } finally { connexions.release(); }
-\`\`\`
-
-### \`Exchanger\` (mention)
-
-\`Exchanger<V>\` permet à **deux** threads de s’échanger un objet à un point de rendez-vous : chacun appelle \`exchange(monObjet)\` et reçoit l’objet de l’autre (bloque jusqu’à ce que le partenaire arrive). Utile pour des pipelines de traitement par paires.
-
-### Comparaison
-
-| Outil | Réutilisable | Nombre de participants | Rôle |
-|---|---|---|---|
-| \`CountDownLatch\` | Non | 1 ou plusieurs attendant N | Attendre N tâches |
-| \`CyclicBarrier\` | **Oui** | Exactement N | Rendez-vous synchronisé périodique |
-| \`Semaphore\` | Oui | Tous ceux qui demandent un permis | Limiter la concurrence |
-| \`Exchanger\` | Oui | Exactement 2 | Échanger une donnée |
-
-## Interblocage (deadlock)
-
-Un **interblocage** se produit quand des threads s’attendent mutuellement en détenant chacun un verrou que l’autre veut acquérir. Les **quatre conditions de Coffman**, toutes nécessaires :
-
-1. **Exclusion mutuelle** : une ressource n’est détenue que par un seul thread à la fois.
-2. **Détention et attente** (*hold and wait*) : un thread détient une ressource et en attend une autre.
-3. **Pas de préemption** : une ressource ne peut être retirée de force à son détenteur.
-4. **Attente circulaire** : il existe un cycle de threads qui attendent chacun une ressource détenue par le suivant.
-
-\`\`\`diagram
-  Thread T1 détient verrou A ──attend──▶ verrou B (détenu par T2)
-       ▲                                            │
-       │                                            ▼
-  Thread T2 détient verrou B ──attend──▶ verrou A (détenu par T1)
-                    cycle = interblocage
-\`\`\`
-
-Interblocage classique (ordre de verrouillage inversé) :
-
-\`\`\`java
-// T1 : synchronized (a) { synchronized (b) { ... } }
-// T2 : synchronized (b) { synchronized (a) { ... } }
-void virer(Compte source, Compte cible, int montant) {
-    synchronized (source) {
-        synchronized (cible) { /* ... */ }
-    }
-}
-// virement(A, B) et virement(B, A) simultanés → deadlock possible
-\`\`\`
-
-### Prévention
-
-- **Ordre global de verrouillage** : tous les threads acquièrent les verrous dans le **même ordre** (ex. par \`id\` croissant du compte). Supprime l’attente circulaire.
-- **\`tryLock\` avec délai** : si le second verrou n’est pas obtenu, relâcher le premier et réessayer (ou abandonner) → casse « détention et attente ».
-- **Éviter les verrous imbriqués** ; ne jamais rappeler du code externe (callback, méthode surchargeable) en détenant un verrou (*open call*).
-- **Immutabilité et absence d’état partagé** ; réduire la durée de détention ; un verrou par ressource logique.
-- **Détection** : \`jstack <pid>\` (ou \`jcmd <pid> Thread.print\`) affiche les piles et signale \`Found one Java-level deadlock\` ; \`ThreadMXBean.findDeadlockedThreads()\` (paquet \`java.lang.management\`) permet une détection programmatique.
-
-:::exam Ce qu’il faut savoir
-- \`compareAndSet(attendu, nouveau)\` : écrit seulement si la valeur courante est égale à \`attendu\`.
-- \`ConcurrentHashMap\` : \`computeIfAbsent\`, \`putIfAbsent\`, \`merge\` atomiques ; pas de \`null\`.
-- \`Collections.synchronizedList\` : un seul verrou, itération à synchroniser manuellement.
-- \`CountDownLatch\` non réutilisable / \`CyclicBarrier\` réutilisable / \`Semaphore\` à permis / \`Exchanger\` pour deux threads.
-- Deadlock = 4 conditions de Coffman ; prévention par **ordre global des verrous**, \`tryLock\` avec délai, pas de verrous imbriqués. \`jstack\` pour diagnostiquer.
+:::piege Pourquoi échapper les apostrophes à la main ne suffit pas
+Remplacer \`'\` par \`''\` (Astuce 1 du cours) oublie d’autres caractères (\`\\\`, encodages, champs numériques sans apostrophes comme \`WHERE id = 1 OR 1=1\`). La seule défense systématique est **\`PreparedStatement\`** (sujet suivant).
 :::`,
       examples: [
         {
-          id: 'ch6-concurrence-utils-demo',
-          title: 'CountDownLatch, AtomicInteger, LongAdder et ConcurrentHashMap',
-          code: `import java.util.Map;
-import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.LongAdder;
+          id: 'ch6-sqli-demo',
+          title: 'Démonstration défensive : requête détournée par concaténation',
+          code: `public class Main {
+    static String construireRequeteVulnerable(String login, String mdp) {
+        return "SELECT * FROM utilisateur WHERE login = '" + login + "' AND mdp = '" + mdp + "'";
+    }
 
-public class Main {
-    public static void main(String[] args) throws InterruptedException {
-        String[] releves = {"rabat", "fes", "rabat", "tanger", "fes", "rabat", "fes", "tanger"};
-        int nbOuvriers = 4;
-        int parOuvrier = releves.length / nbOuvriers;
+    static String diagnostiquerFaille(String sql) {
+        String lower = sql.toLowerCase();
+        if (lower.contains("--")) return "CONTOURNEMENT : commentaire SQL neutralise la fin du WHERE";
+        if (lower.contains("or '1'='1") || lower.contains("or true")) return "CONTOURNEMENT : tautologie rend WHERE toujours vrai";
+        if (lower.contains("drop table")) return "DESTRUCTION : tentative d'injection d'ordre DROP";
+        return "Requête normale";
+    }
 
-        ConcurrentHashMap<String, LongAdder> compteurs = new ConcurrentHashMap<>();
-        AtomicInteger totalTraite = new AtomicInteger();
-        CountDownLatch prets = new CountDownLatch(nbOuvriers);
-        CountDownLatch depart = new CountDownLatch(1);
-        CountDownLatch fini = new CountDownLatch(nbOuvriers);
+    public static void main(String[] args) {
+        String[][] essais = {
+            {"amine", "secret123"},
+            {"admin' -- ", "nimporte"},
+            {"inconnu", "' OR '1'='1"},
+            {"x'; DROP TABLE utilisateur; -- ", ""}
+        };
 
-        ExecutorService pool = Executors.newFixedThreadPool(nbOuvriers);
-        try {
-            for (int w = 0; w < nbOuvriers; w++) {
-                final int debut = w * parOuvrier;
-                final int fin = debut + parOuvrier;
-                pool.submit(() -> {
-                    prets.countDown();
-                    try {
-                        depart.await();
-                        for (int i = debut; i < fin; i++) {
-                            compteurs.computeIfAbsent(releves[i], k -> new LongAdder()).increment();
-                            totalTraite.incrementAndGet();
-                        }
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    } finally {
-                        fini.countDown();
-                    }
-                });
-            }
-
-            prets.await();
-            System.out.println("Ouvriers prêts : " + nbOuvriers);
-            depart.countDown();
-            fini.await();
-        } finally {
-            pool.shutdown();
-            if (!pool.awaitTermination(5, TimeUnit.SECONDS)) {
-                pool.shutdownNow();
-            }
+        for (String[] e : essais) {
+            String sql = construireRequeteVulnerable(e[0], e[1]);
+            System.out.println("SQL généré : " + sql);
+            System.out.println("  -> Analyse : " + diagnostiquerFaille(sql));
         }
-
-        System.out.println("Relevés traités : " + totalTraite.get());
-        Map<String, Long> resume = new TreeMap<>();
-        for (Map.Entry<String, LongAdder> e : compteurs.entrySet()) {
-            resume.put(e.getKey(), e.getValue().sum());
-        }
-        for (Map.Entry<String, Long> e : resume.entrySet()) {
-            System.out.println("  " + e.getKey() + " : " + e.getValue());
-        }
-
-        AtomicInteger compteur = new AtomicInteger(10);
-        boolean ok = compteur.compareAndSet(10, 11);
-        boolean echec = compteur.compareAndSet(10, 99);
-        System.out.println("CAS réussi : " + ok + " -> " + compteur.get() + " ; second CAS : " + echec + " -> " + compteur.get());
     }
 }
 `,
-          expected: `Ouvriers prêts : 4
-Relevés traités : 8
-  fes : 3
-  rabat : 3
-  tanger : 2
-CAS réussi : true -> 11 ; second CAS : false -> 11
+          expected: `SQL généré : SELECT * FROM utilisateur WHERE login = 'amine' AND mdp = 'secret123'
+  -> Analyse : Requête normale
+SQL généré : SELECT * FROM utilisateur WHERE login = 'admin' -- ' AND mdp = 'nimporte'
+  -> Analyse : CONTOURNEMENT : commentaire SQL neutralise la fin du WHERE
+SQL généré : SELECT * FROM utilisateur WHERE login = 'inconnu' AND mdp = '' OR '1'='1'
+  -> Analyse : CONTOURNEMENT : tautologie rend WHERE toujours vrai
+SQL généré : SELECT * FROM utilisateur WHERE login = 'x'; DROP TABLE utilisateur; -- ' AND mdp = ''
+  -> Analyse : CONTOURNEMENT : commentaire SQL neutralise la fin du WHERE
 `,
-          note: 'Les latches orchestrent le départ et la fin ; `computeIfAbsent` + `LongAdder` comptent sans verrou applicatif. Le `TreeMap` trie les clés avant affichage : la sortie ne dépend pas de l’ordre de hachage de `ConcurrentHashMap`. Le second `compareAndSet` échoue car la valeur n’est plus 10.'
+          note: 'On observe directement comment la concaténation `+` laisse l’attaquant injecter `--` ou `OR \'1\'=\'1` dans la grammaire SQL. Étudié dans un but strictement défensif pour justifier `PreparedStatement`.'
+        }
+      ]
+    },
+    {
+      id: 'ch6-preparedstatement-defense',
+      title: 'Défense contre l’injection SQL : PreparedStatement et liste blanche',
+      content: `## L'essentiel
+
+- **Solution de référence absolue** : utiliser **\`PreparedStatement\`** avec des paramètres **\`?\`** pour **toute** donnée provenant d’un utilisateur, d’un formulaire Swing ou d’un fichier.
+- **Pourquoi ça protège ?** Le SGBD compile d’abord la structure SQL avec ses marqueurs \`?\`, puis reçoit les valeurs **séparément comme des données pures** : une chaîne \`admin' -- \` est cherchée littéralement comme nom de login et ne peut jamais modifier la syntaxe SQL.
+- **Limite importante** : un marqueur \`?\` ne peut remplacer qu’une **valeur**, jamais un **nom de table**, un **nom de colonne** ou \`ASC/DESC\`. Pour choisir dynamiquement une table ou une colonne de tri, utilisez une **liste blanche (*whitelist*)** (comme le \`switch\` sur le profil dans \`Authentification.java\` du TD 4).
+- **Défense en profondeur** : combiner \`PreparedStatement\` + liste blanche + validation Java (format, longueur) + compte MySQL au moindre privilège.
+
+## Code sécurisé avec PreparedStatement et liste blanche (TD 4)
+
+\`\`\`java
+// 1. Liste blanche pour le nom de table (jamais concaténé depuis une saisie libre !)
+String table, idCol;
+switch (choixProfil) {
+    case "1" -> { table = "ETUDIANT";       idCol = "idEtudiant"; }
+    case "2" -> { table = "PROFESSEUR";     idCol = "idProfesseur"; }
+    case "3" -> { table = "ADMINISTRATEUR"; idCol = "idAdministrateur"; }
+    default  -> throw new IllegalArgumentException("Profil invalide");
+}
+
+// 2. PreparedStatement pour les données utilisateur
+String sql = "SELECT " + idCol + ", Login, PassWord FROM " + table + " WHERE Login = ?";
+try (Connection cn = Connexion.getConnexion();
+     PreparedStatement ps = cn.prepareStatement(sql)) {
+    ps.setString(1, login);          // traité STRICTEMENT comme une donnée texte
+    try (ResultSet rs = ps.executeQuery()) {
+        // vérification du hash BCrypt ensuite côté Java
+    }
+}
+\`\`\`
+
+## Tableau comparatif des défenses
+
+| Mesure | Protège contre | Remarque |
+|---|---|---|
+| **\`PreparedStatement\` (\`?\`)** | Toutes injections dans les **valeurs** (\`WHERE\`, \`INSERT\`, \`UPDATE\`) | Obligatoire partout, sans exception |
+| **Liste blanche (*whitelist*)** | Injections dans les **identifiants SQL** (table, colonne \`ORDER BY\`) | \`switch\` ou \`Set.of(...)\` fixe |
+| **Validation d’entrées** | Données mal formées (email, note, longueur) | En complément, ne remplace jamais \`PreparedStatement\` |
+| **Moindre privilège MySQL** | Escalade (\`DROP\`, lecture d’autres bases) | Limite les dégâts si une faille existe |
+
+:::exam Règle d’or d’examen
+Même si une entrée est « validée » en Java, ne la concaténez **jamais** dans un \`Statement\`. Et pour \`ORDER BY\` ou un choix de table dynamique, expliquez que \`?\` ne fonctionne pas sur les identifiants SQL et qu’il faut une **liste blanche**.
+:::
+
+:::piege Faux PreparedStatement
+Écrire \`cn.prepareStatement("SELECT * FROM User WHERE Login = '" + login + "'")\` **annule toute protection** ! Le \`PreparedStatement\` n’est sûr que si toutes les valeurs utilisateur passent par \`?\` et \`ps.setXxx(...)\`.
+:::`,
+      examples: [
+        {
+          id: 'ch6-defense-demo',
+          title: 'Simulation : même attaque bloquée par PreparedStatement + liste blanche',
+          code: `import java.util.Map;
+import java.util.Set;
+
+public class Main {
+    private static final Set<String> COLONNES_TRI_AUTORISEES = Set.of("nom", "apogee", "cne");
+
+    static String resoudreTable(String profil) {
+        return switch (profil) {
+            case "1" -> "ETUDIANT";
+            case "2" -> "PROFESSEUR";
+            case "3" -> "ADMINISTRATEUR";
+            default  -> throw new IllegalArgumentException("Profil refusé par liste blanche : " + profil);
+        };
+    }
+
+    static boolean authentifierSecurise(Map<String, String> tableUsers, String loginSaisi, String mdpSaisi) {
+        // Équivalent d'un PreparedStatement WHERE Login = ? : comparaison littérale pure
+        String mdpAttendu = tableUsers.get(loginSaisi);
+        return mdpAttendu != null && mdpAttendu.equals(mdpSaisi);
+    }
+
+    public static void main(String[] args) {
+        Map<String, String> users = Map.of("admin", "hash_fort_admin", "scolarite", "hash_scol");
+
+        System.out.println("Table profil 3 : " + resoudreTable("3"));
+        try {
+            resoudreTable("ETUDIANT; DROP TABLE NOTE");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Liste blanche -> " + e.getMessage());
+        }
+
+        String colTri = "nom; DROP TABLE ETUDIANT";
+        String triEffectif = COLONNES_TRI_AUTORISEES.contains(colTri) ? colTri : "nom";
+        System.out.println("Colonne ORDER BY sécurisée : " + triEffectif);
+
+        System.out.println("Attaque 1 (admin' -- ) : " + authentifierSecurise(users, "admin' -- ", "x"));
+        System.out.println("Attaque 2 (' OR '1'='1) : " + authentifierSecurise(users, "' OR '1'='1", "x"));
+        System.out.println("Connexion légitime     : " + authentifierSecurise(users, "admin", "hash_fort_admin"));
+    }
+}
+`,
+          expected: `Table profil 3 : ADMINISTRATEUR
+Liste blanche -> Profil refusé par liste blanche : ETUDIANT; DROP TABLE NOTE
+Colonne ORDER BY sécurisée : nom
+Attaque 1 (admin' -- ) : false
+Attaque 2 (' OR '1'='1) : false
+Connexion légitime     : true
+`,
+          note: 'Avec `PreparedStatement`, les payloads `admin\' -- ` et `\' OR \'1\'=\'1` sont traités comme de simples chaînes inexistantes dans la table ; la liste blanche bloque les injections sur le nom de table ou la colonne `ORDER BY`.'
+        }
+      ]
+    },
+    {
+      id: 'ch6-auth-bcrypt-audit',
+      title: 'Authentification sécurisée, hachage BCrypt et audit du code JDBC',
+      content: `## L'essentiel
+
+- **Ne jamais stocker un mot de passe en clair**, ni haché avec **MD5** ou **SHA-1** seuls (cassables très vite par tables arc-en-ciel et GPU).
+- **BCrypt** (bibliothèque \`jBCrypt\` utilisée dans le TD 4 Partie 2) applique un **hachage lent et salé** : un **sel aléatoire (*salt*)** unique est généré pour chaque mot de passe et inclus dans le hash final de 60 caractères (\`$2a$10$...\`).
+- **Flux d’authentification sécurisé (TD 4 Q6–Q7)** :
+  1. Récupérer le hash par \`SELECT id, PassWord FROM ... WHERE Login = ?\` (\`PreparedStatement\`).
+  2. Vérifier avec \`BCrypt.checkpw(motDePasseSaisi, hashStocke)\`.
+  3. Afficher un **message générique** (« Login ou mot de passe incorrect ») en cas d’échec (ne pas dire si le login existe).
+  4. En cas de succès, mettre à jour \`ConnectionNbr = ConnectionNbr + 1, DerniereConnexion = NOW()\`.
+- **Audit de code JDBC généré par IA (slide CH6)** : vérifier 6 points avant intégration (PreparedStatement partout, try-with-resources, zéro identifiant en dur, gestion d’erreurs propre, transactions cohérentes, tests hostiles).
+
+## Hachage BCrypt en Java (TD 4 Partie 2)
+
+\`\`\`java
+import org.mindrot.jbcrypt.BCrypt;
+
+// Lors de la création de compte : générer un sel aléatoire et hacher
+String hash = BCrypt.hashpw(motDePasseClair, BCrypt.gensalt(10));
+// Stocker UNIQUEMENT 'hash' dans la colonne PassWord VARCHAR(60)
+
+// Lors de la connexion : comparer le mot de passe saisi au hash lu en base
+if (hash != null && BCrypt.checkpw(motDePasseSaisi, hash)) {
+    // Authentification réussie -> mise à jour DerniereConnexion
+} else {
+    System.out.println("Login ou Password incorrect."); // message générique !
+}
+\`\`\`
+
+## Grille d’audit sécurité d’un code JDBC (notamment généré par IA)
+
+| Point de contrôle | Ce qu’il faut chercher | Correction obligatoire |
+|---|---|---|
+| **1. Requêtes paramétrées** | Concaténation \`+\` avec variable dans SQL | Remplacer par \`PreparedStatement\` et \`?\` |
+| **2. Fermeture ressources** | \`Connection\` / \`Statement\` / \`ResultSet\` non fermés | Envelopper dans \`try-with-resources\` |
+| **3. Secrets** | Mot de passe en dur ou compte \`root\` dans le code | Externaliser (fichier config / env) + compte limité |
+| **4. Gestion d’erreurs** | \`catch\` vide ou fuite de \`SQLException\` brute à l’écran | Message générique à l’utilisateur, détail dans un log |
+| **5. Transactions** | Plusieurs \`DELETE\`/\`INSERT\` sans \`rollback()\` | Même \`Connection\`, \`setAutoCommit(false)\`, \`commit/rollback\` |
+| **6. Tests hostiles** | Jamais testé avec \`'\`, \`' OR '1'='1\`, champ vide | Tester systématiquement les entrées malveillantes |
+
+:::exam Pourquoi deux utilisateurs avec le même mot de passe ont-ils deux hashs BCrypt différents ?
+Parce que \`BCrypt.gensalt()\` génère un **sel aléatoire unique** à chaque hachage : ainsi, deux comptes partageant le même mot de passe produisent des empreintes totalement différentes en base, empêchant les attaques par dictionnaire précalculé.
+:::
+
+:::piege Erreur de comparaison SQL sur BCrypt
+On ne peut **pas** faire \`WHERE Login=? AND PassWord=?\` avec BCrypt ! Comme chaque hash possède son propre sel aléatoire, on lit d’abord la ligne par \`WHERE Login=?\`, puis on appelle \`BCrypt.checkpw(saisi, hashEnBase)\` côté Java.
+:::`,
+      examples: [
+        {
+          id: 'ch6-bcrypt-demo',
+          title: 'Simulation de hachage salé (concept BCrypt) avec SHA-256 + sel déterministe',
+          code: `import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+
+public class Main {
+    static String hacherAvecSel(String motDePasse, String sel) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = md.digest((sel + ":" + motDePasse).getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (int i = 0; i < 8; i++) hex.append(String.format("%02x", bytes[i]));
+            return "$salted$" + sel + "$" + hex;
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static boolean verifier(String motDePasseSaisi, String hashStocke) {
+        String[] parts = hashStocke.split("\\\\$"); // ["", "salted", sel, empreinte]
+        if (parts.length != 4) return false;
+        String sel = parts[2];
+        return hashStocke.equals(hacherAvecSel(motDePasseSaisi, sel));
+    }
+
+    public static void main(String[] args) {
+        // Deux utilisateurs choisissent le MÊME mot de passe mais reçoivent deux sels différents
+        String hashAmine = hacherAvecSel("Java2026!", "saltA91");
+        String hashSara  = hacherAvecSel("Java2026!", "saltZ47");
+
+        System.out.println("Hash Amine : " + hashAmine);
+        System.out.println("Hash Sara  : " + hashSara);
+        System.out.println("Hashs différents malgré même mdp : " + !hashAmine.equals(hashSara));
+        System.out.println("Vérification bon mdp (Amine)     : " + verifier("Java2026!", hashAmine));
+        System.out.println("Vérification mauvais mdp (Amine) : " + verifier("wrong", hashAmine));
+    }
+}
+`,
+          expected: `Hash Amine : $salted$saltA91$ccc79bb19a7ed549
+Hash Sara  : $salted$saltZ47$032403dcf29c82d7
+Hashs différents malgré même mdp : true
+Vérification bon mdp (Amine)     : true
+Vérification mauvais mdp (Amine) : false
+`,
+          note: 'Cette démonstration JDK pure illustre le mécanisme clé de BCrypt : le sel est stocké dans la chaîne de hash (`$algo$sel$empreinte`), garantissant deux empreintes distinctes pour un même mot de passe (en production, utilisez BCrypt ou Argon2).'
+        }
+      ]
+    },
+    {
+      id: 'ch6-td-examen',
+      title: 'TD 4 (Parties 1 & 2) et Examen de Rattrapage 2026 : transactions et contrôle d’accès',
+      content: `## L'essentiel
+
+- **TD 4 — Partie 2 (Q5–Q8)** : authentification multi-profils (\`ETUDIANT\`, \`PROFESSEUR\`, \`ADMINISTRATEUR\`) sur \`DBFSTetouan\` avec \`PreparedStatement\`, hachage \`BCrypt\`, compteur \`ConnectionNbr\` et horodatage \`DerniereConnexion\`.
+- **Examen de Rattrapage 2026 — Gestion des utilisateurs et contrôle d’accès** :
+  - **Tables** : \`User(IDUser, NomComplet, Login, Passwd, Email, Telephone, Adresse)\` et \`Connect(IDConnect, IDUser FK, DateConnect, HeureConnect)\`.
+  - **Q2 (4 pts)** : \`saveuser()\` insère l’utilisateur en base (\`PreparedStatement\` + mot de passe haché) et l’ajoute dans \`User.xls\`.
+  - **Q3 (4 pts)** : expliquer le principe de l’injection SQL + **3 exemples d’attaques** et **3 méthodes de protection**.
+  - **Q4 (4 pts)** : authentification sécurisée puis enregistrement atomique de \`DateConnect\` et \`HeureConnect\` dans la table \`Connect\`.
+  - **Q5 (4 pts)** : suppression transactionnelle d’un utilisateur par \`IDUser\` (supprimer d’abord ses entrées dans \`Connect\`, puis dans \`User\`, après confirmation).
+
+## Corrigé type — Authentification + Journalisation Connect (Rattrapage 2026 Q4)
+
+\`\`\`java
+public boolean authentifierEtJournaliser(String login, String mdpSaisi) throws SQLException {
+    String sqlAuth = "SELECT IDUser, Passwd FROM User WHERE Login = ?";
+    String sqlLog  = "INSERT INTO Connect(IDUser, DateConnect, HeureConnect) VALUES(?, CURDATE(), CURTIME())";
+
+    try (Connection cn = ConnexionBD.getConnection()) {
+        cn.setAutoCommit(false);
+        try (PreparedStatement psAuth = cn.prepareStatement(sqlAuth)) {
+            psAuth.setString(1, login.trim());
+            try (ResultSet rs = psAuth.executeQuery()) {
+                if (!rs.next() || !BCrypt.checkpw(mdpSaisi, rs.getString("Passwd"))) {
+                    cn.rollback();
+                    return false;
+                }
+                int idUser = rs.getInt("IDUser");
+                try (PreparedStatement psLog = cn.prepareStatement(sqlLog)) {
+                    psLog.setInt(1, idUser);
+                    psLog.executeUpdate();
+                }
+                cn.commit();
+                return true;
+            }
+        } catch (SQLException e) {
+            cn.rollback();
+            throw e;
+        } finally {
+            cn.setAutoCommit(true);
+        }
+    }
+}
+\`\`\`
+
+## Synthèse barème Q3 — Les 3 attaques et leurs protections
+
+1. **Contournement par commentaire** (\`admin' -- \`) → **\`PreparedStatement\`** avec paramètre \`?\`.
+2. **Tautologie logique** (\`' OR '1'='1\`) → **\`PreparedStatement\`** + vérification du mot de passe haché (**BCrypt**) côté Java.
+3. **Destruction / escalade** (\`'; DROP TABLE User; -- \`) → **\`PreparedStatement\`** + **moindre privilège MySQL** (compte sans droit \`DROP\`) + **messages d’erreur génériques**.
+
+:::exam Réflexe gagnant pour Q5 (Suppression d’un utilisateur)
+Comme \`Connect.IDUser\` référence \`User(IDUser)\`, supprimer directement dans \`User\` échoue si l’utilisateur s’est déjà connecté (violation FK 1451) ! Dans une transaction (\`setAutoCommit(false)\`), exécutez d’abord \`DELETE FROM Connect WHERE IDUser=?\`, puis \`DELETE FROM User WHERE IDUser=?\`, puis \`commit()\`.
+:::`,
+      examples: [
+        {
+          id: 'ch6-td-examen-demo',
+          title: 'Simulation Examen Rattrapage 2026 : User, Connect, anti-SQLi et suppression transactionnelle',
+          code: `import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class Main {
+    record User(int id, String nom, String login, String hash) {}
+    record ConnexionLog(int idConnect, int idUser, String date, String heure) {}
+
+    static class MiniAuthSystem {
+        private final Map<Integer, User> users = new LinkedHashMap<>();
+        private final List<ConnexionLog> logs = new ArrayList<>();
+        private int seqUser = 1;
+        private int seqLog = 1;
+
+        private static String simHash(String pwd) { return "BCrypt$" + Integer.toHexString(("salt:" + pwd).hashCode()); }
+
+        int saveUser(String nom, String login, String pwdClair) {
+            int id = seqUser++;
+            users.put(id, new User(id, nom, login, simHash(pwdClair)));
+            return id;
+        }
+
+        boolean loginSecurise(String login, String pwdSaisi, String date, String heure) {
+            // PreparedStatement : recherche exacte du login, jamais d'interprétation SQL
+            User trouve = users.values().stream().filter(u -> u.login().equals(login)).findFirst().orElse(null);
+            if (trouve == null || !trouve.hash().equals(simHash(pwdSaisi))) {
+                System.out.println("AUTH REFUSÉE (" + login + ") -> Login ou Password incorrect.");
+                return false;
+            }
+            logs.add(new ConnexionLog(seqLog++, trouve.id(), date, heure));
+            System.out.println("AUTH OK (" + trouve.nom() + ") -> Connect enregistré [" + date + " " + heure + "]");
+            return true;
+        }
+
+        void supprimerUserTransaction(int idUser) {
+            int logsAvant = logs.size();
+            if (!users.containsKey(idUser)) {
+                System.out.println("ROLLBACK : IDUser=" + idUser + " introuvable.");
+                return;
+            }
+            logs.removeIf(l -> l.idUser() == idUser);
+            User supprime = users.remove(idUser);
+            System.out.println("COMMIT DELETE User #" + idUser + " (" + supprime.login() + ") + "
+                + (logsAvant - logs.size()) + " log(s) Connect supprimé(s).");
+        }
+    }
+
+    public static void main(String[] args) {
+        MiniAuthSystem sys = new MiniAuthSystem();
+        int idAdmin = sys.saveUser("Admin APOGEE", "admin", "Fst@2026");
+
+        // Tentatives d'injection SQL bloquées
+        sys.loginSecurise("admin' -- ", "x", "2026-12-21", "09:00:00");
+        sys.loginSecurise("' OR '1'='1", "x", "2026-12-21", "09:01:00");
+
+        // Connexion légitime -> enregistre dans Connect
+        sys.loginSecurise("admin", "Fst@2026", "2026-12-21", "09:05:00");
+
+        // Suppression transactionnelle Connect -> User (Q5)
+        sys.supprimerUserTransaction(idAdmin);
+    }
+}
+`,
+          expected: `AUTH REFUSÉE (admin' -- ) -> Login ou Password incorrect.
+AUTH REFUSÉE (' OR '1'='1) -> Login ou Password incorrect.
+AUTH OK (Admin APOGEE) -> Connect enregistré [2026-12-21 09:05:00]
+COMMIT DELETE User #1 (admin) + 1 log(s) Connect supprimé(s).
+`,
+          note: 'Cette simulation exécutable réunit les questions Q2 (`saveUser`), Q3/Q4 (authentification protégée contre les injections SQL + insertion dans `Connect`) et Q5 (suppression transactionnelle `Connect` puis `User`) de l’Examen de Rattrapage 2026.'
         }
       ]
     }
