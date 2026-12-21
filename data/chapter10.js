@@ -19,7 +19,7 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 
 | Module | Rôle principal | Dépend de |
 |---|---|---|
-| **\`javafx.base\`** | API de base : collections observables (\`ObservableList\`), \`Property\`, \`Binding\`, événements | — |
+| **\`javafx.base\`** | API de base : collections observables (\`ObservableList\`), \`Property\`, \`Binding\`, événements | : |
 | **\`javafx.graphics\`** | \`Application\`, \`Stage\`, \`Scene\`, *Scene Graph*, layouts, CSS, animations, 2D/3D | \`javafx.base\` |
 | **\`javafx.controls\`** | Contrôles UI : \`Button\`, \`Label\`, \`TextField\`, \`ComboBox\`, \`TableView\`, \`Alert\` | \`javafx.graphics\` |
 | **\`javafx.fxml\`** | Langage **FXML** (\`FXMLLoader\`, annotation \`@FXML\`) pour séparer vue XML et contrôleur | \`javafx.graphics\` |
@@ -29,7 +29,7 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 
 ## Configurer un projet JavaFX (2 méthodes du cours)
 
-### 1. Configuration SDK OpenJFX (IntelliJ / ligne de commande — CH10 slides 12–24)
+### 1. Configuration SDK OpenJFX (IntelliJ / ligne de commande : CH10 slides 12–24)
 
 Après installation du JDK, du **JavaFX SDK** (Gluon) et de **Scene Builder**, on ajoute les options JVM (VM Options) :
 
@@ -37,7 +37,7 @@ Après installation du JDK, du **JavaFX SDK** (Gluon) et de **Scene Builder**, o
 --module-path "/path/to/javafx-sdk-21/lib" --add-modules javafx.controls,javafx.fxml
 \`\`\`
 
-### 2. Configuration Maven (projet \`GestionUniversitaire_JavaFX\` — TD5 V3)
+### 2. Configuration Maven (projet \`GestionUniversitaire_JavaFX\` : TD5 V3)
 
 \`\`\`xml
 <properties>
@@ -816,14 +816,14 @@ public class Main {
     },
     {
       id: 'ch10-td-examen',
-      title: 'TD & Examen — GestionUniversitaire en JavaFX et équivalences Swing/JavaFX',
+      title: 'TD & Examen : GestionUniversitaire en JavaFX et équivalences Swing/JavaFX',
       content: `## L'essentiel
 
-- Ce sujet synthétise le projet **\`GestionUniversitaire_JavaFX\`** (TD5 V3 — FS Tétouan) : authentification par profil (\`login.fxml\` → \`admin.fxml\` / \`prof.fxml\` / \`etudiant.fxml\`) et écran CRUD Professeurs (\`gestion-professeur.fxml\` + \`GestionProfesseurController\`).
+- Ce sujet synthétise le projet **\`GestionUniversitaire_JavaFX\`** (TD5 V3 : FS Tétouan) : authentification par profil (\`login.fxml\` → \`admin.fxml\` / \`prof.fxml\` / \`etudiant.fxml\`) et écran CRUD Professeurs (\`gestion-professeur.fxml\` + \`GestionProfesseurController\`).
 - Savoir **traduire mentalement** n’importe quel écran Swing en JavaFX grâce au tableau d’équivalences ci-dessous.
 - L’exemple exécutable simule de bout en bout le routage par profil et le contrôleur CRUD JavaFX de \`GestionUniversitaire\`.
 
-## Exercice 1 — Équivalences Swing ↔ JavaFX (à maîtriser pour l’examen)
+## Exercice 1 : Équivalences Swing ↔ JavaFX (à maîtriser pour l’examen)
 
 | Concept / Besoin | Swing (\`javax.swing\`) | JavaFX (\`javafx.*\`) |
 |---|---|---|
@@ -838,7 +838,7 @@ public class Main {
 | Design séparé + style | Code Java + \`LookAndFeel\` | **FXML** (Scene Builder) + **CSS** (\`-fx-*\`) |
 | Tâche longue en fond | \`SwingWorker\` + \`SwingUtilities.invokeLater\` | \`Task<V>\` + \`Platform.runLater\` |
 
-## Exercice 2 — Extrait commenté de \`GestionProfesseurController.java\` (TD5 V3)
+## Exercice 2 : Extrait commenté de \`GestionProfesseurController.java\` (TD5 V3)
 
 \`\`\`java
 // Extrait du vrai contrôleur JavaFX du projet FS Tétouan

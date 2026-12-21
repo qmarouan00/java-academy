@@ -4,7 +4,7 @@ window.JAVA_ACADEMY_CHAPTERS.push({
   number: 1,
   title: 'Fondamentaux de Java',
   duration: '3 h 30',
-  description: 'Maîtriser la plateforme Java (WORA, JDK/JRE/JVM), la syntaxe de base, les types, opérateurs, structures de contrôle, Scanner, tableaux, méthodes et l’outillage Maven — conforme au CH1 et au TD1.',
+  description: 'Maîtriser la plateforme Java (WORA, JDK/JRE/JVM), la syntaxe de base, les types, opérateurs, structures de contrôle, Scanner, tableaux, méthodes et l’outillage Maven.',
   topics: [
     {
       id: 'ch1-histoire',
@@ -272,7 +272,7 @@ Statut (14.5) : Admis
       content: `## L'essentiel
 
 - **Conditions** : \`if / else if / else\` (expression booléenne obligatoire) et \`switch\` (accepte \`int\`, \`char\`, \`String\`, \`enum\`). La syntaxe fléchée \`case 1 -> ...\` supprime les oublis de \`break\`.
-- **Boucles** : \`for\` (nombre de tours connu), \`while\` (condition testée avant, 0 tour possible), \`do-while\` (testée après, **au moins 1 tour** — idéale pour les menus), \`for-each\` (parcours simplifié).
+- **Boucles** : \`for\` (nombre de tours connu), \`while\` (condition testée avant, 0 tour possible), \`do-while\` (testée après, **au moins 1 tour** : idéale pour les menus), \`for-each\` (parcours simplifié).
 - **Contrôle de flux** : \`break\` quitte la boucle ou le \`switch\` ; \`continue\` passe à l’itération suivante.
 - **Saisie clavier** : \`Scanner sc = new Scanner(System.in)\` avec \`nextLine()\`, \`nextInt()\`, \`nextDouble()\`, \`System.out.printf()\` et \`sc.close()\`.
 
@@ -722,7 +722,7 @@ $ mvn clean package
 3. **Factorielle (Ex. 4)** : calculer \`N! = 1 × 2 × ... × N\` avec \`0! = 1\` et type \`long\` pour éviter le débordement rapide de \`int\` (dès \`13!\`).
 4. **Gestion des notes (Ex. 5 & TP 6)** : stocker les notes dans un tableau (max 30 étudiants), écrire une méthode \`moyenne(double[] notes, int n)\` et une méthode \`trierDecroissant(double[] notes, int n)\`.
 
-## Corrigé type — Calculateur et tri décroissant
+## Corrigé type : Calculateur et tri décroissant
 
 \`\`\`java
 static String calculer(int a, int b, char op) {
@@ -738,7 +738,7 @@ static String calculer(int a, int b, char op) {
 \`\`\`
 
 :::exam Conseils d’examen sur le TD 1
-- Pour la **TVA en \`float\`**, déclarez \`final float TAUX_TVA = 0.20f;\` — sans le \`f\`, \`prixNet * 1.20\` est un \`double\` et provoque une erreur de compilation si vous l’affectez à un \`float\`.
+- Pour la **TVA en \`float\`**, déclarez \`final float TAUX_TVA = 0.20f;\` : sans le \`f\`, \`prixNet * 1.20\` est un \`double\` et provoque une erreur de compilation si vous l’affectez à un \`float\`.
 - Pour la **factorielle**, vérifiez \`n < 0\` (invalide), initialisez \`long res = 1;\` (ainsi la boucle \`for (int i = 2; i <= n; i++)\` retourne naturellement \`1\` pour \`n = 0\` et \`n = 1\`).
 - Pour le **tri décroissant**, un tri par sélection ou à bulles en place est simple à écrire sur papier à l’examen sans rien oublier.
 :::

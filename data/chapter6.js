@@ -4,7 +4,7 @@ window.JAVA_ACADEMY_CHAPTERS.push({
   number: 6,
   title: 'Transactions et sécurité',
   duration: '4 h 00',
-  description: 'Garantir la cohérence des données (ACID, commit/rollback, Savepoint) et sécuriser les applications JDBC contre les injections SQL (PreparedStatement, liste blanche, BCrypt, audit de code) — aligné sur le CH6, TD4 et l’Examen de Rattrapage.',
+  description: 'Garantir la cohérence des données (ACID, commit/rollback, Savepoint) et sécuriser les applications JDBC contre les injections SQL (PreparedStatement, liste blanche, BCrypt, audit de code).',
   topics: [
     {
       id: 'ch6-transactions-acid',
@@ -13,10 +13,10 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 
 - Une **transaction** est une **unité logique indivisible** regroupant un ou plusieurs ordres SQL : soit **tout est validé** (\`commit\`), soit **tout est annulé** (\`rollback\`).
 - **Propriétés ACID** :
-  - **A — Atomicité** : tout ou rien (si la 2e requête échoue, la 1re est annulée).
-  - **C — Cohérence** : la base passe d’un état valide à un autre état valide (contraintes respectées).
-  - **I — Isolation** : deux transactions concurrentes ne se perturbent pas de façon incontrôlée.
-  - **D — Durabilité** : après \`commit()\`, les données survivent à une panne grâce au journal d’**InnoDB**.
+  - **A : Atomicité** : tout ou rien (si la 2e requête échoue, la 1re est annulée).
+  - **C : Cohérence** : la base passe d’un état valide à un autre état valide (contraintes respectées).
+  - **I : Isolation** : deux transactions concurrentes ne se perturbent pas de façon incontrôlée.
+  - **D : Durabilité** : après \`commit()\`, les données survivent à une panne grâce au journal d’**InnoDB**.
 - **Par défaut en JDBC**, \`autoCommit\` vaut **\`true\`** : chaque instruction SQL est validée immédiatement. Pour grouper plusieurs opérations, on désactive l’auto-commit avec \`conn.setAutoCommit(false)\`.
 
 ## Pourquoi désactiver l’auto-commit ?
@@ -107,7 +107,7 @@ public class Main {
   - Suppression atomique d’un étudiant (\`DELETE FROM NOTE WHERE fkEtudiant=?\` puis \`DELETE FROM ETUDIANT WHERE idEtudiant=?\`).
   - Suppression atomique d’une filière après vérification qu’aucun étudiant n’y est inscrit (\`DELETE NOTE\` via \`JOIN MODULE\`, \`DELETE MODULE\`, \`DELETE FILIERE\`).
 
-## Patron JDBC officiel (TD 4 — GestionEtudiant.supprimer)
+## Patron JDBC officiel (TD 4 : GestionEtudiant.supprimer)
 
 \`\`\`java
 try (Connection cn = Connexion.getConnexion()) {
@@ -656,15 +656,15 @@ Vérification mauvais mdp (Amine) : false
       title: 'TD 4 (Parties 1 & 2) et Examen de Rattrapage 2026 : transactions et contrôle d’accès',
       content: `## L'essentiel
 
-- **TD 4 — Partie 2 (Q5–Q8)** : authentification multi-profils (\`ETUDIANT\`, \`PROFESSEUR\`, \`ADMINISTRATEUR\`) sur \`DBFSTetouan\` avec \`PreparedStatement\`, hachage \`BCrypt\`, compteur \`ConnectionNbr\` et horodatage \`DerniereConnexion\`.
-- **Examen de Rattrapage 2026 — Gestion des utilisateurs et contrôle d’accès** :
+- **TD 4 : Partie 2 (Q5–Q8)** : authentification multi-profils (\`ETUDIANT\`, \`PROFESSEUR\`, \`ADMINISTRATEUR\`) sur \`DBFSTetouan\` avec \`PreparedStatement\`, hachage \`BCrypt\`, compteur \`ConnectionNbr\` et horodatage \`DerniereConnexion\`.
+- **Examen de Rattrapage 2026 : Gestion des utilisateurs et contrôle d’accès** :
   - **Tables** : \`User(IDUser, NomComplet, Login, Passwd, Email, Telephone, Adresse)\` et \`Connect(IDConnect, IDUser FK, DateConnect, HeureConnect)\`.
   - **Q2 (4 pts)** : \`saveuser()\` insère l’utilisateur en base (\`PreparedStatement\` + mot de passe haché) et l’ajoute dans \`User.xls\`.
   - **Q3 (4 pts)** : expliquer le principe de l’injection SQL + **3 exemples d’attaques** et **3 méthodes de protection**.
   - **Q4 (4 pts)** : authentification sécurisée puis enregistrement atomique de \`DateConnect\` et \`HeureConnect\` dans la table \`Connect\`.
   - **Q5 (4 pts)** : suppression transactionnelle d’un utilisateur par \`IDUser\` (supprimer d’abord ses entrées dans \`Connect\`, puis dans \`User\`, après confirmation).
 
-## Corrigé type — Authentification + Journalisation Connect (Rattrapage 2026 Q4)
+## Corrigé type : Authentification + Journalisation Connect (Rattrapage 2026 Q4)
 
 \`\`\`java
 public boolean authentifierEtJournaliser(String login, String mdpSaisi) throws SQLException {
@@ -698,7 +698,7 @@ public boolean authentifierEtJournaliser(String login, String mdpSaisi) throws S
 }
 \`\`\`
 
-## Synthèse barème Q3 — Les 3 attaques et leurs protections
+## Synthèse barème Q3 : Les 3 attaques et leurs protections
 
 1. **Contournement par commentaire** (\`admin' -- \`) → **\`PreparedStatement\`** avec paramètre \`?\`.
 2. **Tautologie logique** (\`' OR '1'='1\`) → **\`PreparedStatement\`** + vérification du mot de passe haché (**BCrypt**) côté Java.

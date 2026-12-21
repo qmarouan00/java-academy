@@ -262,7 +262,7 @@ public class Main {
 2. **Testabilité** : les règles métier (calcul de moyenne, vérification note entre 0 et 20) peuvent être testées sans ouvrir de fenêtre graphique.
 3. **Vues multiples** : un même Modèle peut être affiché simultanément dans un tableau, un graphique ou un export Excel.
 
-:::exam À retenir (Examen Normale 2026 — Q9)
+:::exam À retenir (Examen Normale 2026 : Q9)
 Quand l’énoncé demande « *Décrivez comment structurer l’application selon le modèle MVC* », détaillez toujours **les trois couches** (Modèle, Vue, Contrôleur) en donnant **les noms exacts des classes/composants du sujet** (par exemple \`Produit\`/\`Categorie\` pour le Modèle, la fenêtre Swing avec \`jtProduit\` pour la Vue, et le contrôleur gérant \`addproduct()\`, \`loadproduct()\` et \`importproducts()\`).
 :::
 
@@ -357,7 +357,7 @@ public class Main {
 - **Swing** (Java 1.2, \`javax.swing.*\`) dessine tous ses composants **en pur Java** (*lightweight*) : apparence uniforme multi-OS, bibliothèque très riche (\`JTable\`, \`JTree\`, \`JSpinner\`, \`JSlider\`) et **Look & Feel** interchangeable (Metal, Nimbus, Motif, Windows).
 - Swing repose sur le socle AWT pour les **Layout Managers** (\`java.awt.BorderLayout\`, \`GridLayout\`, \`FlowLayout\`) et les **événements** (\`java.awt.event.*\`).
 
-## AWT (Abstract Window Toolkit) — Java 1.0
+## AWT (Abstract Window Toolkit) : Java 1.0
 
 Première bibliothèque graphique standard du JDK, AWT adopte une approche dite **lourde (*heavyweight*)** : chaque composant Java (\`Button\`, \`TextField\`, \`Frame\`) s’appuie sur un composant natif (*peer*) fourni par le système d’exploitation.
 
@@ -370,7 +370,7 @@ Première bibliothèque graphique standard du JDK, AWT adopte une approche dite 
   - Bibliothèque **pauvre** : ne contient que les widgets communs à tous les systèmes.
   - Difficile à personnaliser.
 
-## Swing — Java 1.2
+## Swing : Java 1.2
 
 Intégré depuis le JDK 1.2 dans le package \`javax.swing.*\`, Swing adopte l’approche **légère (*lightweight*)** : ce n’est plus l’OS qui pixelise les boutons et tableaux, mais Java lui-même.
 
@@ -478,7 +478,7 @@ Look & Feel = Nimbus :
 - **SWT** (*Standard Widget Toolkit*, Eclipse Foundation, \`org.eclipse.swt.*\`) utilise des **composants natifs de l’OS** tout en offrant une API riche et très fluide (utilisée par **Eclipse IDE**), au prix de bibliothèques natives par plateforme.
 - Le choix entre AWT, Swing, JavaFX et SWT dépend de la portabilité voulue, du niveau graphique attendu et des contraintes de déploiement.
 
-## JavaFX — La technologie graphique moderne
+## JavaFX : La technologie graphique moderne
 
 Conçu pour remplacer Swing et AWT, **JavaFX** adopte une philosophie proche du développement Web :
 
@@ -488,7 +488,7 @@ Conçu pour remplacer Swing et AWT, **JavaFX** adopte une philosophie proche du 
 - **Richesses multimédia** : animations fluides, accélération matérielle, audio/vidéo, 2D/3D, composant Web (\`WebView\`).
 - **Limite** : depuis **Java 11**, JavaFX n’est plus embarqué dans le JDK ; il faut ajouter le SDK OpenJFX ou les dépendances Maven (\`org.openjfx\`).
 
-## SWT (Standard Widget Toolkit) — L’approche Eclipse
+## SWT (Standard Widget Toolkit) : L’approche Eclipse
 
 Développé par le consortium **Eclipse Foundation** (\`org.eclipse.swt.*\`), **SWT** se distingue par une approche hybride :
 
@@ -552,7 +552,7 @@ Démo fenêtre basique 1 bouton => AWT (composants natifs bas-niveau, démo rapi
     },
     {
       id: 'ch7-td-examen',
-      title: 'TD & Examen — Comparatif GUI et architecture MVC (Normale 2026)',
+      title: 'TD & Examen : Comparatif GUI et architecture MVC (Normale 2026)',
       content: `## L'essentiel
 
 - Ce sujet reprend deux questions authentiques de l’**Examen Normale 2026 (FS Tétouan)** autour du problème *Gestion de Store* (\`StoreDB\`).
@@ -560,7 +560,7 @@ Démo fenêtre basique 1 bouton => AWT (composants natifs bas-niveau, démo rapi
 - **Question 9 (2 pts)** : décrire la structuration de l’application *Gestion de Store* selon le **modèle MVC**.
 - L’exemple exécutable ci-contre simule en pur Java l’architecture MVC de *Gestion de Store* (\`Categorie\`, \`Produit\`, calcul de promotion 0–50 % et rafraîchissement de la vue).
 
-## Exercice 1 — Examen Normale 2026, Q6 : JavaFX vs SWT (2 pts)
+## Exercice 1 : Examen Normale 2026, Q6 : JavaFX vs SWT (2 pts)
 
 > **Énoncé** : Citez les principales caractéristiques de JavaFX et SWT ? Comparez leurs avantages dans le développement d’interfaces graphiques modernes ?
 
@@ -578,7 +578,7 @@ Démo fenêtre basique 1 bouton => AWT (composants natifs bas-niveau, démo rapi
    - **JavaFX** l’emporte pour la **modernité visuelle** (CSS, animations), la **productivité** (FXML/Scene Builder, binding) et la **portabilité** sans dépendre des widgets natifs de chaque OS.
    - **SWT** conserve l’avantage pour les **outils lourds à intégration OS native** (IDE, outils Eclipse) où la réactivité native prime sur la personnalisation CSS.
 
-## Exercice 2 — Examen Normale 2026, Q9 : Architecture MVC de *Gestion de Store* (2 pts)
+## Exercice 2 : Examen Normale 2026, Q9 : Architecture MVC de *Gestion de Store* (2 pts)
 
 > **Énoncé** : Décrivez comment structurer l’application Desktop *Gestion de Store* selon le modèle MVC ?
 

@@ -110,7 +110,7 @@
       }
 
       const isActive = idx === st.chapterIndex;
-      const isOpen = filter !== 'all' || !!st.openChapters[ch.id] || isActive;
+      const isOpen = filter !== 'all' || (st.openChapters[ch.id] !== undefined ? !!st.openChapters[ch.id] : isActive);
       const doneCount = JA.countChapterDone(ch, set);
       const complete = JA.isChapterComplete(ch, set);
 
@@ -207,7 +207,8 @@
     const isExpanded = parts.hasDeep && !JA.state.revisionMode && !!JA.state.expandedTopics[topic.id];
     const deepPanelId = 'deep-' + topic.id;
 
-    let html = '<section class="topic-section' + (checkpoint ? ' is-checkpoint' : '') + (done ? ' is-done' : '') + '" id="topic-' + esc(topic.id) + '" data-topic-id="' + esc(topic.id) + '"' + (checkpoint ? ' data-topic-kind="checkpoint"' : '') + '>';
+    const isActiveTopic = topic.id === JA.state.activeTopicId;
+    let html = '<section class="topic-section' + (checkpoint ? ' is-checkpoint' : '') + (done ? ' is-done' : '') + (isActiveTopic ? ' is-active-topic' : '') + '" id="topic-' + esc(topic.id) + '" data-topic-id="' + esc(topic.id) + '"' + (checkpoint ? ' data-topic-kind="checkpoint"' : '') + '>';
     html += '<div class="topic-head">';
     html += '<div class="topic-head-main">';
     if (checkpoint) {
@@ -246,8 +247,36 @@
     topic.examples.forEach(function (ex) {
       html += exampleCardHtml(ex);
     });
+
+    // Navigation entre sujets (affichée en mode Focus : 1 sujet à la fois)
+    const prevTopic = ch.topics[ti - 1];
+    const nextTopic = ch.topics[ti + 1];
+    html += '<nav class="topic-step-nav" aria-label="Navigation entre sujets">';
+    if (prevTopic) {
+      html += '<button type="button" class="topic-step-btn" data-topic-pill="' + esc(prevTopic.id) + '">' + JA.icon('arrowLeft', 14) + '<span class="topic-step-copy"><small>Sujet précédent</small><span>' + ch.number + '.' + ti + ' ' + esc(prevTopic.title) + '</span></span></button>';
+    } else {
+      html += '<span></span>';
+    }
+    if (nextTopic) {
+      html += '<button type="button" class="topic-step-btn primary" data-topic-pill="' + esc(nextTopic.id) + '"><span class="topic-step-copy"><small>Sujet suivant</small><span>' + ch.number + '.' + (ti + 2) + ' ' + esc(nextTopic.title) + '</span></span>' + JA.icon('arrowRight', 14) + '</button>';
+    } else {
+      const nextCh = JA.COURSE[ch._index + 1];
+      if (nextCh) {
+        html += '<button type="button" class="topic-step-btn primary" data-goto-chapter="' + esc(nextCh.id) + '"><span class="topic-step-copy"><small>Chapitre suivant</small><span>' + esc(nextCh.title) + '</span></span>' + JA.icon('arrowRight', 14) + '</button>';
+      }
+    }
+    html += '</nav>';
+
     html += '</section>';
     return html;
+  }
+
+  function focusToggleHtml() {
+    const active = JA.state.focusMode !== false;
+    return '<button id="btn-focus-mode" class="revision-toggle-btn' + (active ? ' is-active' : '') + '" type="button" data-focus-toggle aria-pressed="' + (active ? 'true' : 'false') + '" title="Mode focus : affiche un sujet à la fois pour réduire la surcharge visuelle">' +
+      '<span class="revision-dot" aria-hidden="true"></span>' +
+      '<span>' + (active ? '1 sujet à la fois' : 'Tout le chapitre') + '</span>' +
+      '</button>';
   }
 
   function revisionToggleHtml() {
@@ -299,6 +328,7 @@
 
     updateBreadcrumb(ch);
     lesson.classList.toggle('is-revision-mode', !!JA.state.revisionMode);
+    lesson.classList.toggle('is-focus-mode', JA.state.focusMode !== false);
 
     const prog = JA.getProgress();
     const doneSet = prog.set;
@@ -322,6 +352,7 @@
     html += '<h1 class="lesson-title">Chapitre ' + ch.number + ' · ' + esc(ch.title) + '</h1>';
     html += '<p class="lesson-summary">' + md.renderInline(ch.description || '') + '</p>';
     html += '<div class="lesson-header-actions">';
+    html += focusToggleHtml();
     html += revisionToggleHtml();
     html += chapterToggleHtml(allDone);
     html += '</div>';
@@ -579,6 +610,9 @@
     JA.$$('[data-topic-pill]', JA.$('#lesson')).forEach(function (el) {
       el.classList.toggle('is-active', el.dataset.topicPill === topicId);
     });
+    JA.$$('.topic-section', JA.$('#lesson')).forEach(function (sec) {
+      sec.classList.toggle('is-active-topic', sec.dataset.topicId === topicId);
+    });
     JA.$$('.topic-link', JA.$('#sidebar-list')).forEach(function (el) {
       const active = el.dataset.topicLink === topicId && el.dataset.topicChapter === ch.id;
       el.classList.toggle('is-active', active);
@@ -596,22 +630,41 @@
     }
   };
 
+  JA.setFocusMode = function (enabled) {
+    JA.state.focusMode = !!enabled;
+    JA.saveState();
+    const lesson = JA.$('#lesson');
+    if (lesson) lesson.classList.toggle('is-focus-mode', JA.state.focusMode);
+    const btn = JA.$('#btn-focus-mode');
+    if (btn) {
+      btn.classList.toggle('is-active', JA.state.focusMode);
+      btn.setAttribute('aria-pressed', String(JA.state.focusMode));
+      const sp = btn.querySelector('span:last-child');
+      if (sp) sp.textContent = JA.state.focusMode ? '1 sujet à la fois' : 'Tout le chapitre';
+    }
+    if (JA.updateReadProgress) JA.updateReadProgress();
+    JA.toast(JA.state.focusMode ? 'Mode focus : 1 sujet à la fois' : 'Affichage complet du chapitre');
+  };
+
   JA.scrollToTopic = function (topicId, opts) {
     opts = opts || {};
+    JA.setActiveTopic(topicId, { scrollSidebar: false });
     const el = document.getElementById('topic-' + topicId);
     if (!el) return;
     const scroller = JA.$('#course-scroll');
     if (!scroller) return;
-    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 24;
+    const top = JA.state.focusMode !== false
+      ? Math.max(0, el.offsetTop - 20)
+      : Math.max(0, el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 24);
     JA.runtime.spySuppressUntil = performance.now() + 800;
-    scroller.scrollTo({ top: Math.max(0, top), behavior: opts.instant ? 'auto' : 'smooth' });
-    JA.setActiveTopic(topicId, { scrollSidebar: false });
+    scroller.scrollTo({ top: top, behavior: opts.instant ? 'auto' : 'smooth' });
     if (opts.flash) {
       el.classList.remove('flash');
       void el.offsetWidth;
       el.classList.add('flash');
       setTimeout(function () { el.classList.remove('flash'); }, 1100);
     }
+    if (JA.updateReadProgress) JA.updateReadProgress();
   };
 
   JA.navigateTo = function (chapterId, topicId, opts) {
@@ -658,7 +711,8 @@
     if (idx === -1) return;
     const ch = JA.COURSE[idx];
     if (idx === JA.state.chapterIndex) {
-      JA.state.openChapters[ch.id] = !JA.state.openChapters[ch.id];
+      const currentlyOpen = JA.state.openChapters[ch.id] !== undefined ? !!JA.state.openChapters[ch.id] : true;
+      JA.state.openChapters[ch.id] = !currentlyOpen;
       JA.renderSidebar();
       JA.saveSoon();
       return;
@@ -737,6 +791,12 @@
         return;
       }
 
+      const focusBtn = event.target.closest('[data-focus-toggle]');
+      if (focusBtn) {
+        JA.setFocusMode(!(JA.state.focusMode !== false));
+        return;
+      }
+
       const pill = event.target.closest('[data-topic-pill]');
       if (pill) {
         JA.scrollToTopic(pill.dataset.topicPill, { flash: false });
@@ -804,6 +864,7 @@
         requestAnimationFrame(function () {
           ticking = false;
           JA.updateReadProgress();
+          if (JA.state.focusMode !== false) return;
           if (performance.now() < JA.runtime.spySuppressUntil) return;
           const sections = JA.$$('.topic-section', lesson);
           if (!sections.length) return;
