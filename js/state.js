@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Java Academy — État, constantes, données du cours et utilitaires partagés
+   Java Academy — État, constantes, modèles de projet, données du cours
    ========================================================================== */
 (function (JA) {
   'use strict';
@@ -25,6 +25,37 @@
     return String(text == null ? '' : text).replace(/\r\n?/g, '\n');
   };
 
+  JA.baseName = function (filePath) {
+    const parts = String(filePath || '').split('/');
+    return parts[parts.length - 1] || '';
+  };
+
+  JA.dirName = function (filePath) {
+    const parts = String(filePath || '').split('/');
+    if (parts.length <= 1) return '';
+    return parts.slice(0, -1).join('/');
+  };
+
+  JA.cleanPath = function (raw) {
+    if (typeof raw !== 'string') return '';
+    const parts = raw.replace(/\\/g, '/').trim().replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i] === '.' || parts[i] === '..' || !/^[A-Za-z0-9._-]+$/.test(parts[i])) return '';
+    }
+    return parts.join('/');
+  };
+
+  JA.collectParentFolders = function (paths) {
+    const set = new Set();
+    (paths || []).forEach(function (p) {
+      const parts = String(p || '').split('/');
+      for (let i = 1; i < parts.length; i++) {
+        set.add(parts.slice(0, i).join('/'));
+      }
+    });
+    return Array.from(set).sort();
+  };
+
   JA.debounce = function (fn, wait) {
     let timer = null;
     return function () {
@@ -41,7 +72,7 @@
         await navigator.clipboard.writeText(text);
         return true;
       }
-    } catch (_e) { /* fallback ci-dessous */ }
+    } catch (_e) { /* fallback */ }
     try {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -69,6 +100,15 @@
     }, duration || 2400);
   };
 
+  /* --------------------------- Palettes de thèmes -------------------------- */
+  JA.PALETTES = {
+    obsidian: { theme: 'dark', label: 'Obsidian' },
+    roast: { theme: 'dark', label: 'Roast' },
+    forest: { theme: 'dark', label: 'Forest' },
+    daylight: { theme: 'light', label: 'Daylight' },
+    cahier: { theme: 'light', label: 'Cahier' }
+  };
+
   /* --------------------------- Playground par défaut ----------------------- */
   JA.DEFAULT_MAIN = `import java.util.Scanner;
 
@@ -81,20 +121,19 @@ public class Main {
 
         System.out.println(DatabaseUtils.repeter("=", 42));
         System.out.println("Bonjour, " + prenom + " !");
-        System.out.println("Bienvenue dans le playground Java Academy.");
+        System.out.println("Bienvenue dans le studio Java Academy.");
         System.out.println(DatabaseUtils.repeter("=", 42));
     }
 }
 `;
 
   JA.DEFAULT_EXTRA = `/**
- * Fichier utilitaire : il est fusionné avec Main.java lors de l'exécution.
- * Une seule classe public par programme : DatabaseUtils reste package-private.
+ * Classe utilitaire du projet (dans le même dossier src/).
  */
-class DatabaseUtils {
+public class DatabaseUtils {
 
     /** Répète un texte un certain nombre de fois. */
-    static String repeter(String texte, int fois) {
+    public static String repeter(String texte, int fois) {
         return texte.repeat(Math.max(0, fois));
     }
 }
@@ -104,22 +143,158 @@ class DatabaseUtils {
   JA.DEFAULT_EXPECTED =
     'Entrez votre prénom : ' + '='.repeat(42) + '\n' +
     'Bonjour, Yassine !\n' +
-    'Bienvenue dans le playground Java Academy.\n' +
+    'Bienvenue dans le studio Java Academy.\n' +
     '='.repeat(42) + '\n';
 
   JA.makeDefaultBaseline = function () {
     const files = {
-      'Main.java': JA.DEFAULT_MAIN,
-      'DatabaseUtils.java': JA.DEFAULT_EXTRA
+      'src/Main.java': JA.DEFAULT_MAIN,
+      'src/DatabaseUtils.java': JA.DEFAULT_EXTRA
     };
     return {
       exampleId: 'demo',
-      title: 'Démo · Scanner & DatabaseUtils.java',
+      projectName: 'java-demo',
+      title: 'Démo · Scanner & DatabaseUtils',
       files: Object.assign({}, files),
-      order: ['Main.java', 'DatabaseUtils.java'],
+      order: ['src/Main.java', 'src/DatabaseUtils.java'],
+      folders: ['src'],
       stdin: JA.DEFAULT_STDIN,
       expected: JA.DEFAULT_EXPECTED
     };
+  };
+
+  /* --------------------------- Modèles de projet --------------------------- */
+  JA.PROJECT_TEMPLATES = {
+    blank: {
+      projectName: 'mon-projet-java',
+      title: 'Projet minimal',
+      folders: ['src'],
+      order: ['src/Main.java'],
+      files: {
+        'src/Main.java':
+`public class Main {
+    public static void main(String[] args) {
+        System.out.println("Bonjour depuis mon projet Java.");
+    }
+}
+`
+      },
+      stdin: '',
+      expected: ''
+    },
+    poo: {
+      projectName: 'gestion-etudiants',
+      title: 'Projet POO · models & services',
+      folders: ['src', 'src/models', 'src/services'],
+      order: ['src/Main.java', 'src/models/Etudiant.java', 'src/services/ClasseService.java'],
+      files: {
+        'src/Main.java':
+`import models.Etudiant;
+import services.ClasseService;
+
+public class Main {
+    public static void main(String[] args) {
+        ClasseService service = new ClasseService();
+        service.ajouter(new Etudiant("Amina", 16.5));
+        service.ajouter(new Etudiant("Yassine", 14.0));
+        service.ajouter(new Etudiant("Lina", 18.0));
+
+        service.afficherTous();
+        System.out.printf("Moyenne de la classe : %.2f / 20%n", service.moyenne());
+    }
+}
+`,
+        'src/models/Etudiant.java':
+`package models;
+
+public class Etudiant {
+    private final String nom;
+    private final double note;
+
+    public Etudiant(String nom, double note) {
+        this.nom = nom;
+        this.note = note;
+    }
+
+    public String getNom() {
+        return nom;
+    }
+
+    public double getNote() {
+        return note;
+    }
+
+    @Override
+    public String toString() {
+        return nom + " (" + note + "/20)";
+    }
+}
+`,
+        'src/services/ClasseService.java':
+`package services;
+
+import java.util.ArrayList;
+import java.util.List;
+import models.Etudiant;
+
+public class ClasseService {
+    private final List<Etudiant> etudiants = new ArrayList<>();
+
+    public void ajouter(Etudiant e) {
+        etudiants.add(e);
+    }
+
+    public double moyenne() {
+        if (etudiants.isEmpty()) return 0.0;
+        double somme = 0.0;
+        for (Etudiant e : etudiants) {
+            somme += e.getNote();
+        }
+        return somme / etudiants.size();
+    }
+
+    public void afficherTous() {
+        for (Etudiant e : etudiants) {
+            System.out.println("- " + e);
+        }
+    }
+}
+`
+      },
+      stdin: '',
+      expected: ''
+    },
+    io: {
+      projectName: 'lecture-fichiers',
+      title: 'Projet Fichiers · NIO.2',
+      folders: ['src', 'data'],
+      order: ['src/Main.java', 'data/notes.txt'],
+      files: {
+        'src/Main.java':
+`import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        List<String> lignes = Files.readAllLines(Path.of("data/notes.txt"));
+        System.out.println("Lignes lues : " + lignes.size());
+        for (String ligne : lignes) {
+            System.out.println("  > " + ligne);
+        }
+    }
+}
+`,
+        'data/notes.txt':
+`Java 17 LTS
+Collections et Streams
+Programmation Orientee Objet
+`
+      },
+      stdin: '',
+      expected: ''
+    }
   };
 
   JA.DEFAULT_SETTINGS = {
@@ -131,13 +306,29 @@ class DatabaseUtils {
   JA.TINY_PROGRAM = 'public class Main {\n    public static void main(String[] args) {\n        System.out.print("ok");\n    }\n}\n';
 
   const STORAGE_KEY = 'java-academy:state:v1';
+  const ONBOARDING_KEY = 'java-academy:onboarding-dismissed:v1';
   JA.STORAGE_KEY = STORAGE_KEY;
+  JA.ONBOARDING_KEY = ONBOARDING_KEY;
+
+  JA.isOnboardingDismissed = function () {
+    try {
+      return localStorage.getItem(ONBOARDING_KEY) === '1';
+    } catch (_e) {
+      return true;
+    }
+  };
+
+  JA.dismissOnboarding = function () {
+    try {
+      localStorage.setItem(ONBOARDING_KEY, '1');
+    } catch (_e) { /* stockage indisponible */ }
+  };
 
   /* ------------------------- Normalisation du cours ------------------------ */
   JA.pillarFor = function (number) {
-    if (number <= 3) return { id: 'core', label: 'Pillar 1 · Core Java & POO' };
-    if (number <= 6) return { id: 'advanced', label: 'Pillar 2 · Java avancé & données' };
-    return { id: 'enterprise', label: 'Pillar 3 · Java entreprise & applications' };
+    if (number <= 3) return { id: 'core', label: 'Pilier 1 · Core Java et POO' };
+    if (number <= 6) return { id: 'advanced', label: 'Pilier 2 · Java avancé et données' };
+    return { id: 'enterprise', label: 'Pilier 3 · Java entreprise et applications' };
   };
 
   JA.COURSE = (Array.isArray(window.JAVA_ACADEMY_CHAPTERS) ? window.JAVA_ACADEMY_CHAPTERS.slice() : [])
@@ -190,13 +381,26 @@ class DatabaseUtils {
     activeTopicId: null,
     completed: [],
     theme: 'dark',
+    palette: 'obsidian',
     settings: Object.assign({}, JA.DEFAULT_SETTINGS),
-    sidebarCollapsed: false,
+    sidebarCollapsed: true,
+    explorerOpen: true,
+    consoleHeight: 200,
+    consoleCollapsed: false,
+    stdinOpen: false,
     openChapters: {},
     courseWidth: null,
+    revisionMode: false,
+    expandedTopics: {},
+    projectName: 'java-demo',
     codeByFile: {},
-    filesOrder: ['Main.java'],
-    activeTab: 'Main.java',
+    filesOrder: ['src/Main.java'],
+    openTabs: ['src/Main.java'],
+    folders: ['src'],
+    expandedFolders: { src: true },
+    selectedFolder: 'src',
+    activeTab: 'src/Main.java',
+    mainClass: '',
     stdin: '',
     baseline: null,
     mobileView: 'course',
@@ -205,6 +409,7 @@ class DatabaseUtils {
 
   JA.runtime = {
     localAvailable: false,
+    localMultiFile: false,
     localJavaVersion: null,
     localHealthError: null,
     lastOutputText: '',
@@ -214,7 +419,10 @@ class DatabaseUtils {
     saveTimer: null,
     spySuppressUntil: 0,
     toastTimer: null,
-    dragState: null
+    dragState: null,
+    consoleDrag: null,
+    editor: null,
+    inlineFormMode: null
   };
 
   JA.loadState = function () {
@@ -235,38 +443,59 @@ class DatabaseUtils {
       ? Array.from(new Set(s.completed.filter(function (x) { return typeof x === 'string' && validTopicIds.has(x); })))
       : [];
 
-    st.theme = s.theme === 'light' ? 'light' : 'dark';
+    if (s.palette && JA.PALETTES[s.palette]) {
+      st.palette = s.palette;
+      st.theme = JA.PALETTES[s.palette].theme;
+    } else {
+      st.theme = s.theme === 'light' ? 'light' : 'dark';
+      st.palette = st.theme === 'light' ? 'daylight' : 'obsidian';
+    }
 
     st.settings = Object.assign({}, JA.DEFAULT_SETTINGS, (s.settings && typeof s.settings === 'object') ? s.settings : {});
     if (['auto', 'local', 'judge0', 'piston', 'offline'].indexOf(st.settings.provider) === -1) st.settings.provider = 'auto';
     if (typeof st.settings.pistonUrl !== 'string') st.settings.pistonUrl = JA.DEFAULT_SETTINGS.pistonUrl;
     if (typeof st.settings.pistonVersion !== 'string') st.settings.pistonVersion = JA.DEFAULT_SETTINGS.pistonVersion;
 
-    st.sidebarCollapsed = !!s.sidebarCollapsed;
+    st.sidebarCollapsed = typeof s.sidebarCollapsed === 'boolean' ? s.sidebarCollapsed : true;
+    st.explorerOpen = typeof s.explorerOpen === 'boolean' ? s.explorerOpen : true;
+    st.consoleHeight = (typeof s.consoleHeight === 'number' && s.consoleHeight >= 110 && s.consoleHeight <= 520) ? s.consoleHeight : 200;
+    st.consoleCollapsed = !!s.consoleCollapsed;
+    st.stdinOpen = !!s.stdinOpen;
     st.openChapters = (s.openChapters && typeof s.openChapters === 'object') ? s.openChapters : {};
     st.courseWidth = (typeof s.courseWidth === 'number' && s.courseWidth >= 0.25 && s.courseWidth <= 0.75) ? s.courseWidth : null;
+    st.revisionMode = !!s.revisionMode;
+    st.expandedTopics = {};
+    if (s.expandedTopics && typeof s.expandedTopics === 'object') {
+      Object.keys(s.expandedTopics).forEach(function (k) {
+        if (s.expandedTopics[k] === true && validTopicIds.has(k)) st.expandedTopics[k] = true;
+      });
+    }
 
-    // --- Exemple de référence (pour Réinitialiser et la sortie attendue) ---
+    // --- Baseline ---
     let baseline = null;
-    if (s.baseline && s.baseline.files && typeof s.baseline.files['Main.java'] === 'string' && Array.isArray(s.baseline.order) && s.baseline.order.indexOf('Main.java') !== -1) {
-      baseline = {
-        exampleId: s.baseline.exampleId || null,
-        title: typeof s.baseline.title === 'string' ? s.baseline.title : 'Exemple',
-        files: {},
-        order: s.baseline.order.filter(function (n) { return typeof n === 'string' && typeof s.baseline.files[n] === 'string'; }),
-        stdin: typeof s.baseline.stdin === 'string' ? s.baseline.stdin : '',
-        expected: typeof s.baseline.expected === 'string' ? s.baseline.expected : ''
-      };
-      baseline.order.forEach(function (n) { baseline.files[n] = s.baseline.files[n]; });
-      if (baseline.order.indexOf('Main.java') === -1) baseline = null;
+    if (s.baseline && s.baseline.files && Array.isArray(s.baseline.order) && s.baseline.order.length) {
+      const validOrder = s.baseline.order.filter(function (n) { return typeof n === 'string' && typeof s.baseline.files[n] === 'string'; });
+      if (validOrder.length) {
+        baseline = {
+          exampleId: s.baseline.exampleId || null,
+          projectName: typeof s.baseline.projectName === 'string' ? s.baseline.projectName : 'java-demo',
+          title: typeof s.baseline.title === 'string' ? s.baseline.title : 'Exemple',
+          files: {},
+          order: validOrder,
+          folders: Array.isArray(s.baseline.folders) ? s.baseline.folders.slice() : JA.collectParentFolders(validOrder),
+          stdin: typeof s.baseline.stdin === 'string' ? s.baseline.stdin : '',
+          expected: typeof s.baseline.expected === 'string' ? s.baseline.expected : ''
+        };
+        validOrder.forEach(function (n) { baseline.files[n] = s.baseline.files[n]; });
+      }
     }
     if (!baseline) baseline = JA.makeDefaultBaseline();
     st.baseline = baseline;
 
-    // --- Fichiers courants du playground ---
+    // --- Fichiers et dossiers du projet ---
     const code = {};
     const order = [];
-    if (s.codeByFile && typeof s.codeByFile === 'object' && Array.isArray(s.filesOrder) && s.filesOrder.indexOf('Main.java') !== -1) {
+    if (s.codeByFile && typeof s.codeByFile === 'object' && Array.isArray(s.filesOrder) && s.filesOrder.length) {
       const seen = new Set();
       s.filesOrder.forEach(function (n) {
         if (typeof n === 'string' && !seen.has(n) && typeof s.codeByFile[n] === 'string') {
@@ -281,8 +510,41 @@ class DatabaseUtils {
     }
     st.filesOrder = order;
     st.codeByFile = code;
+    st.projectName = typeof s.projectName === 'string' && s.projectName.trim() ? s.projectName.trim() : (baseline.projectName || 'java-demo');
+
+    const folderSet = new Set(JA.collectParentFolders(order));
+    if (Array.isArray(s.folders)) {
+      s.folders.forEach(function (f) {
+        const clean = JA.cleanPath(f);
+        if (clean) {
+          folderSet.add(clean);
+          JA.collectParentFolders([clean]).forEach(function (p) { folderSet.add(p); });
+        }
+      });
+    }
+    st.folders = Array.from(folderSet).sort();
+
+    st.expandedFolders = (s.expandedFolders && typeof s.expandedFolders === 'object') ? Object.assign({}, s.expandedFolders) : {};
+    st.folders.forEach(function (f) {
+      if (typeof st.expandedFolders[f] !== 'boolean') st.expandedFolders[f] = true;
+    });
+
+    st.selectedFolder = (typeof s.selectedFolder === 'string' && (s.selectedFolder === '' || folderSet.has(s.selectedFolder)))
+      ? s.selectedFolder
+      : (folderSet.has('src') ? 'src' : '');
+
+    // Onglets ouverts
+    let openTabs = Array.isArray(s.openTabs)
+      ? s.openTabs.filter(function (t) { return order.indexOf(t) !== -1; })
+      : order.slice(0, 6);
+    if (!openTabs.length && order.length) openTabs = [order[0]];
+    st.openTabs = openTabs;
+
+    st.activeTab = (typeof s.activeTab === 'string' && order.indexOf(s.activeTab) !== -1) ? s.activeTab : openTabs[0];
+    if (st.openTabs.indexOf(st.activeTab) === -1 && st.activeTab) st.openTabs.unshift(st.activeTab);
+
+    st.mainClass = typeof s.mainClass === 'string' ? s.mainClass : '';
     st.stdin = typeof s.stdin === 'string' ? s.stdin : baseline.stdin;
-    st.activeTab = (s.activeTab === 'console' || order.indexOf(s.activeTab) !== -1) ? s.activeTab : 'Main.java';
 
     // --- Chapitre et sujet actifs ---
     const ch = JA.COURSE[st.chapterIndex];
@@ -303,19 +565,32 @@ class DatabaseUtils {
       activeTopicId: st.activeTopicId,
       completed: st.completed,
       theme: st.theme,
+      palette: st.palette,
       settings: st.settings,
       sidebarCollapsed: st.sidebarCollapsed,
+      explorerOpen: st.explorerOpen,
+      consoleHeight: st.consoleHeight,
+      consoleCollapsed: st.consoleCollapsed,
+      stdinOpen: st.stdinOpen,
       openChapters: st.openChapters,
       courseWidth: st.courseWidth,
+      revisionMode: st.revisionMode,
+      expandedTopics: st.expandedTopics,
+      projectName: st.projectName,
       codeByFile: st.codeByFile,
       filesOrder: st.filesOrder,
+      openTabs: st.openTabs,
+      folders: st.folders,
+      expandedFolders: st.expandedFolders,
+      selectedFolder: st.selectedFolder,
       activeTab: st.activeTab,
+      mainClass: st.mainClass,
       stdin: st.stdin,
       baseline: st.baseline
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (_e) { /* stockage indisponible (navigation privée, etc.) */ }
+    } catch (_e) { /* stockage indisponible */ }
   };
 
   JA.saveSoon = function () {

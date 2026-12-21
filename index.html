@@ -1,168 +1,277 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="dark">
+<html lang="fr" data-theme="dark" data-palette="obsidian">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Java Academy — cours interactif de Java pour la préparation aux examens universitaires : 10 modules, leçons structurées et playground Java exécutable.">
-  <title>Java Academy · Cours &amp; Playground Java</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="description" content="Java Academy — cours interactif de Java et studio projet multi-fichiers pour la préparation aux examens universitaires.">
+  <title>Java Academy · Cours &amp; Studio Java</title>
+  <link rel="preload" href="vendor/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f89820'/%3E%3Ctext x='32' y='43' font-size='30' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%230b1020'%3E%7B%7D%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='43' font-size='28' font-family='monospace' font-weight='600' text-anchor='middle' fill='%23ffffff'%3E%7B%7D%3C/text%3E%3C/svg%3E">
 </head>
 <body>
-  <div id="app" class="app">
-    <!-- ======================= TOP BAR ======================= -->
+  <div id="app" class="app sidebar-collapsed">
+    <!-- ======================= TOP BAR (48px) ======================= -->
     <header class="topbar">
-      <button id="btn-sidebar" class="icon-btn" type="button" aria-label="Afficher le menu des modules" title="Menu des modules">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-      </button>
+      <div class="topbar-left">
+        <button id="btn-sidebar" class="icon-btn" type="button" aria-label="Afficher le programme" title="Programme des modules (Ctrl+B)">
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
 
-      <a class="brand" href="#/" id="brand-link" aria-label="Java Academy, accueil">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M11 10l-4 6 4 6M21 10l4 6-4 6M17.5 9l-3 14" stroke="#1a1206" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><defs><linearGradient id="g" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#ffb347"/><stop offset="1" stop-color="#f05a28"/></linearGradient></defs></svg>
-        </span>
-        <span class="brand-text">
-          <strong>Java Academy</strong>
-          <small>Cours &amp; playground pour examens</small>
-        </span>
-      </a>
-
-      <div class="search-wrap" id="search-wrap">
-        <span class="search-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="17" height="17"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </span>
-        <input id="search-input" type="search" placeholder="Rechercher un sujet, une notion, un exemple…" autocomplete="off" spellcheck="false" aria-label="Rechercher dans le cours">
-        <kbd class="search-kbd">/</kbd>
-        <div id="search-results" class="search-results" hidden role="listbox"></div>
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+          <a class="brand-name" href="#/" id="brand-link">Java Academy</a>
+          <svg class="icon breadcrumb-sep" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          <span id="breadcrumb-chapter" class="breadcrumb-current">1. Fondamentaux de Java</span>
+        </nav>
       </div>
 
-      <div class="topbar-actions">
-        <div class="progress-pill" id="progress-pill" title="Progression globale du cours">
-          <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
-            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border-strong)" stroke-width="4"/>
-            <circle id="progress-ring" cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="94.25" transform="rotate(-90 18 18)"/>
-          </svg>
-          <span class="progress-label"><strong id="progress-percent">0%</strong><small id="progress-fraction">0/0</small></span>
+      <div class="topbar-right">
+        <div class="search-wrap" id="search-wrap">
+          <svg class="icon search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="search-input" type="search" placeholder="Rechercher" autocomplete="off" spellcheck="false" aria-label="Rechercher dans le cours">
+          <kbd class="search-kbd">/</kbd>
+          <div id="search-results" class="search-results" hidden role="listbox"></div>
         </div>
-        <button id="btn-theme" class="icon-btn" type="button" aria-label="Basculer le thème clair / sombre" title="Thème clair / sombre">
-          <svg class="icon-sun" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 019.5 4a8.3 8.3 0 1010.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+
+        <div class="progress-compact" id="progress-pill" title="Progression globale du cours">
+          <span id="progress-fraction">0/68</span>
+          <span id="progress-percent" class="sr-only">0%</span>
+          <div class="progress-track" aria-hidden="true"><div id="progress-bar-fill"></div></div>
+        </div>
+
+        <div class="popover-anchor">
+          <button id="btn-palette" class="icon-btn" type="button" aria-label="Choisir une palette" title="Thème et palette" aria-haspopup="true" aria-expanded="false">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".75" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".75" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".75" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".75" fill="currentColor" stroke="none"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/></svg>
+          </button>
+
+          <div id="palette-popover" class="popover theme-popover" hidden role="menu" aria-label="Palette du site">
+            <div class="popover-title">Apparence</div>
+            <div class="theme-group-label">Sombre</div>
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" data-palette-id="obsidian">
+              <span class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#161b26"></span><span style="background:#4f8ef7"></span></span>
+              <span class="theme-name">Obsidian</span>
+              <svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="roast">
+              <span class="theme-swatches" aria-hidden="true"><span style="background:#100d0b"></span><span style="background:#1f1915"></span><span style="background:#e09145"></span></span>
+              <span class="theme-name">Roast</span>
+              <svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="forest">
+              <span class="theme-swatches" aria-hidden="true"><span style="background:#0c1110"></span><span style="background:#17211e"></span><span style="background:#4cc38a"></span></span>
+              <span class="theme-name">Forest</span>
+              <svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
+
+            <div class="theme-group-label">Clair</div>
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="daylight">
+              <span class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span>
+              <span class="theme-name">Daylight</span>
+              <svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
+            <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="cahier">
+              <span class="theme-swatches" aria-hidden="true"><span style="background:#f7f3eb"></span><span style="background:#eee7d9"></span><span style="background:#a65317"></span></span>
+              <span class="theme-name">Cahier</span>
+              <svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-theme" class="icon-btn" type="button" aria-label="Passer en thème clair" title="Passer en thème clair">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         </button>
+
         <button id="btn-settings" class="icon-btn" type="button" aria-label="Paramètres d'exécution" title="Paramètres d'exécution">
-          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.9l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/></svg>
         </button>
       </div>
     </header>
 
     <div class="workspace">
-      <!-- ======================= SIDEBAR ======================= -->
-      <aside id="sidebar" class="sidebar" aria-label="Modules du cours">
+      <!-- ======================= COLLAPSIBLE SIDEBAR ======================= -->
+      <div id="sidebar-scrim" class="scrim" hidden></div>
+      <aside id="sidebar" class="sidebar" aria-label="Programme du cours">
         <div class="sidebar-head">
-          <div>
-            <span class="eyebrow">Parcours complet</span>
-            <h2>Les 10 modules</h2>
+          <span class="sidebar-label">Programme</span>
+          <div class="sidebar-head-actions">
+            <button id="btn-reset-progress" class="text-btn" type="button" title="Réinitialiser la progression">Réinitialiser</button>
+            <button id="btn-sidebar-close" class="icon-btn small" type="button" aria-label="Fermer le programme">
+              <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
           </div>
-          <button id="btn-sidebar-close" class="icon-btn sidebar-close" type="button" aria-label="Fermer le menu">
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
         </div>
-        <div class="sidebar-progress">
-          <div class="sidebar-progress-top">
-            <span>Progression globale</span>
-            <strong id="sidebar-progress-text">0 %</strong>
-          </div>
-          <div class="bar"><span id="sidebar-progress-bar" style="width:0%"></span></div>
-        </div>
+
         <nav id="sidebar-list" class="sidebar-list"></nav>
+
         <div class="sidebar-foot">
           <span id="sidebar-stats">68 sujets · 10 modules</span>
-          <button id="btn-reset-progress" class="link-btn" type="button">Réinitialiser la progression</button>
+          <span id="sidebar-progress-text" class="sidebar-foot-pct">0 %</span>
         </div>
       </aside>
-      <div id="sidebar-scrim" class="scrim" hidden></div>
 
-      <!-- ======================= MAIN ======================= -->
+      <!-- ======================= MAIN WORKSPACE ======================= -->
       <main class="main" id="main">
-        <!-- ---------- COURSE PANE ---------- -->
+        <!-- ---------- LEFT PANE: EDITORIAL COURSE ---------- -->
         <section id="course-pane" class="pane course-pane" aria-label="Cours">
           <div id="course-scroll" class="course-scroll">
             <article id="lesson" class="lesson"></article>
           </div>
         </section>
 
-        <!-- ---------- RESIZER ---------- -->
-        <div id="resizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionner les panneaux" title="Glisser pour redimensionner"></div>
+        <!-- ---------- VERTICAL RESIZER ---------- -->
+        <div id="resizer" class="resizer resizer-v" role="separator" aria-orientation="vertical" aria-label="Redimensionner les panneaux" title="Glisser pour redimensionner (double-clic pour réinitialiser)"></div>
 
-        <!-- ---------- PLAYGROUND PANE ---------- -->
-        <section id="playground-pane" class="pane playground-pane" aria-label="Playground Java">
+        <!-- ---------- RIGHT PANE: JAVA PROJECT STUDIO ---------- -->
+        <section id="playground-pane" class="pane playground-pane" aria-label="Studio Java">
+          <!-- Studio Header (44px) -->
           <div class="pg-toolbar">
-            <div class="file-tabs" id="file-tabs" role="tablist" aria-label="Fichiers et console"></div>
-            <div class="pg-actions">
-              <button id="btn-reset" class="btn btn-ghost" type="button" title="Restaurer le code initial de l'exemple">
-                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 101.7-8.3L4 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Réinitialiser</span>
+            <div class="pg-toolbar-left">
+              <button id="btn-explorer-toggle" class="icon-btn small" type="button" title="Afficher ou masquer l'explorateur de projet (Ctrl+E)" aria-label="Explorateur de projet" aria-pressed="true">
+                <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z"/><path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z"/><path d="M3 5a2 2 0 0 0 2 2h3"/><path d="M3 3v13a2 2 0 0 0 2 2h3"/></svg>
               </button>
-              <button id="btn-run" class="btn btn-run" type="button" title="Compiler et exécuter (Ctrl + Entrée)">
-                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor"/></svg>
+              <div class="file-tabs" id="file-tabs" role="tablist" aria-label="Fichiers ouverts"></div>
+            </div>
+
+            <div class="pg-actions">
+              <select id="main-class-select" class="main-class-select" title="Classe principale à exécuter" aria-label="Classe principale" hidden></select>
+
+              <button id="btn-reset" class="icon-btn small" type="button" title="Restaurer l'exemple initial" aria-label="Restaurer le code initial">
+                <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+
+              <button id="btn-editor-fullscreen" class="icon-btn small" type="button" title="Agrandir le studio" aria-label="Agrandir le studio">
+                <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>
+              </button>
+
+              <button id="btn-run" class="run-btn" type="button" title="Compiler et exécuter (Ctrl+Entrée)">
+                <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 <span id="btn-run-label">Exécuter</span>
-                <kbd>Ctrl ↵</kbd>
+                <kbd>⌃↵</kbd>
               </button>
             </div>
           </div>
 
+          <!-- Studio Workbench: Project Explorer + Editor -->
           <div class="pg-body" id="pg-body">
-            <div id="editor-view" class="editor-view">
-              <div class="editor-meta">
-                <span class="editor-file"><span class="dot dot-java"></span><span id="editor-file-label">Main.java</span><span id="editor-dirty" class="dirty-flag" hidden>● modifié</span></span>
-                <span class="editor-meta-right">
-                  <span id="editor-example-label" class="example-chip" hidden></span>
-                  <button id="btn-editor-fullscreen" class="icon-btn icon-btn-sm" type="button" title="Agrandir l'éditeur" aria-label="Agrandir l'éditeur">
-                    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="workbench" id="workbench">
+              <!-- Project Explorer Sidebar -->
+              <aside id="project-explorer" class="project-explorer" aria-label="Explorateur de projet">
+                <div class="explorer-head">
+                  <span id="project-name" class="explorer-title" title="Nom du projet">Projet</span>
+                  <div class="explorer-actions">
+                    <button id="btn-new-file" class="icon-btn xs" type="button" title="Nouveau fichier" aria-label="Nouveau fichier">
+                      <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2Z"/><polyline points="14 2 14 8 20 8"/><path d="M12 12v6m-3-3h6"/></svg>
+                    </button>
+                    <button id="btn-new-folder" class="icon-btn xs" type="button" title="Nouveau dossier / package" aria-label="Nouveau dossier">
+                      <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v6m-3-3h6"/><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+                    </button>
+                    <div class="popover-anchor">
+                      <button id="btn-project-menu" class="icon-btn xs" type="button" title="Actions du projet" aria-label="Actions du projet" aria-haspopup="true" aria-expanded="false">
+                        <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>
+                      </button>
+                      <div id="project-popover" class="popover project-popover" hidden role="menu">
+                        <div class="popover-title">Modèles de projet</div>
+                        <button type="button" class="menu-item" data-template="blank">Projet minimal (src/Main.java)</button>
+                        <button type="button" class="menu-item" data-template="poo">Projet POO (models + services)</button>
+                        <button type="button" class="menu-item" data-template="io">Projet Fichiers (src + data)</button>
+                        <div class="popover-divider"></div>
+                        <button type="button" class="menu-item" id="btn-open-folder">Ouvrir un dossier local…</button>
+                        <button type="button" class="menu-item" id="btn-export-project">Exporter le projet (.json)</button>
+                        <button type="button" class="menu-item" id="btn-import-json">Importer un projet (.json)</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Inline creation / rename prompt inside explorer -->
+                <form id="tree-inline-form" class="tree-inline-form" hidden>
+                  <span id="tree-inline-prefix" class="tree-inline-prefix"></span>
+                  <input id="tree-inline-input" type="text" autocomplete="off" spellcheck="false" placeholder="Nom..." aria-label="Nom du fichier ou dossier">
+                  <button type="submit" class="icon-btn xs" title="Valider" aria-label="Valider">
+                    <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                   </button>
-                </span>
-              </div>
-              <div class="editor-shell" id="editor-shell">
-                <div class="editor-gutter" id="editor-gutter" aria-hidden="true">1</div>
-                <textarea id="code-editor" class="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="Éditeur de code Java"></textarea>
+                  <button type="button" id="tree-inline-cancel" class="icon-btn xs" title="Annuler" aria-label="Annuler">
+                    <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                </form>
+
+                <div id="file-tree" class="file-tree" role="tree" aria-label="Arborescence du projet"></div>
+
+                <input id="local-folder-input" type="file" webkitdirectory multiple hidden>
+                <input id="import-json-input" type="file" accept=".json,application/json" hidden>
+              </aside>
+
+              <!-- Editor Column -->
+              <div id="editor-view" class="editor-view">
+                <div class="editor-meta">
+                  <div class="editor-breadcrumb" id="editor-breadcrumb">
+                    <span id="editor-file-label">Main.java</span>
+                    <span id="editor-dirty" class="dirty-flag" hidden>modifié</span>
+                  </div>
+                  <span id="editor-example-label" class="example-label" hidden></span>
+                </div>
+
+                <div class="editor-shell" id="editor-shell">
+                  <div id="monaco-container" class="monaco-container"></div>
+                  <div id="fallback-editor-wrap" class="fallback-editor-wrap hidden">
+                    <div class="editor-gutter" id="editor-gutter" aria-hidden="true">1</div>
+                    <textarea id="code-editor" class="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="Éditeur de code Java"></textarea>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div id="console-view" class="console-view" hidden>
+            <!-- Horizontal Resizer between Editor & Console -->
+            <div id="console-resizer" class="resizer resizer-h" role="separator" aria-orientation="horizontal" title="Glisser pour redimensionner la console (double-clic pour réinitialiser)"></div>
+
+            <!-- Split Bottom Console -->
+            <div id="console-view" class="console-view">
               <div class="console-toolbar">
-                <div class="console-title">
-                  <span class="console-lights" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span>Console d'exécution</span>
-                </div>
+                <button id="btn-console-toggle" class="console-toggle" type="button" title="Réduire ou agrandir la console">
+                  <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                  <span>Sortie</span>
+                  <span id="console-timing" class="console-meta"></span>
+                </button>
+
                 <div class="console-tools">
-                  <button id="btn-copy-output" class="mini-btn" type="button">Copier la sortie</button>
+                  <button id="btn-toggle-stdin" class="mini-btn" type="button" aria-expanded="false" title="Entrée standard (System.in / Scanner)">
+                    <span class="stdin-full">Entrée stdin</span>
+                    <span class="stdin-short">stdin</span>
+                    <span id="stdin-indicator" class="stdin-dot" hidden></span>
+                  </button>
+                  <button id="btn-copy-output" class="mini-btn" type="button">Copier</button>
                   <button id="btn-clear-output" class="mini-btn" type="button">Effacer</button>
-                  <button id="btn-back-to-code" class="mini-btn mini-btn-accent" type="button">‹ Retour au code</button>
+                  <button id="btn-back-to-code" class="mini-btn" type="button" title="Revenir à l'éditeur">Éditeur</button>
+                  <button id="btn-console-chevron" class="icon-btn xs" type="button" aria-label="Réduire ou agrandir la console">
+                    <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
                 </div>
               </div>
-              <div class="stdin-panel">
-                <label for="stdin-input">
-                  <span class="stdin-label">Entrée standard <code>System.in</code> <small>(simulation Scanner — une valeur par ligne)</small></span>
+
+              <div id="stdin-panel" class="stdin-panel" hidden>
+                <label for="stdin-input" class="stdin-label">
+                  <span>System.in</span>
+                  <small>Une valeur par ligne pour Scanner</small>
                 </label>
-                <textarea id="stdin-input" class="stdin-input" spellcheck="false" placeholder="Exemple :&#10;42&#10;Alice" aria-label="Entrée standard pour Scanner"></textarea>
+                <textarea id="stdin-input" class="stdin-input" rows="2" spellcheck="false" placeholder="Yassine" aria-label="Entrée standard pour Scanner"></textarea>
               </div>
+
               <div id="output-area" class="output-area" aria-live="polite">
                 <div class="output-empty">
-                  <div class="output-empty-icon">▶</div>
-                  <div>
-                    <strong>Prêt à exécuter</strong>
-                    <p>Cliquez sur <em>Exécuter</em> (ou <kbd>Ctrl</kbd> + <kbd>Entrée</kbd>) pour compiler et lancer <code>Main.java</code>.</p>
-                  </div>
+                  <span>Exécuter pour compiler et lancer avec javac</span>
                 </div>
               </div>
             </div>
           </div>
 
           <footer class="pg-statusbar">
-            <span id="pg-provider-status" class="provider-status"><i class="status-dot"></i><span id="pg-provider-text">Détection du moteur d'exécution…</span></span>
+            <span id="pg-provider-status" class="provider-status"><i class="status-dot"></i><span id="pg-provider-text">Détection du moteur…</span></span>
             <span class="pg-status-right">
               <span id="pg-cursor">Ln 1, Col 1</span>
+              <span class="status-sep">·</span>
+              <span id="pg-file-count">2 fichiers</span>
               <span class="status-sep">·</span>
               <span>Java 17+</span>
             </span>
@@ -174,12 +283,12 @@
     <!-- Mobile bottom navigation -->
     <nav class="mobile-nav" aria-label="Navigation mobile">
       <button type="button" id="mobile-tab-course" class="mobile-tab is-active">
-        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5v-15zM4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 18.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         <span>Cours</span>
       </button>
       <button type="button" id="mobile-tab-playground" class="mobile-tab">
-        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>Playground</span>
+        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Studio</span>
       </button>
     </nav>
 
@@ -187,33 +296,30 @@
     <div id="settings-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="modal-card">
         <div class="modal-head">
-          <div>
-            <span class="eyebrow">Configuration</span>
-            <h3 id="settings-title">Moteur d'exécution Java</h3>
-          </div>
-          <button id="btn-settings-close" class="icon-btn" type="button" aria-label="Fermer">
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <h3 id="settings-title">Moteur d'exécution Java</h3>
+          <button id="btn-settings-close" class="icon-btn small" type="button" aria-label="Fermer">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
         <div class="modal-body">
-          <p class="modal-intro">Le playground essaie les moteurs dans l'ordre indiqué. En mode <strong>Auto</strong>, il privilégie votre serveur local (JDK installé), puis Judge0 CE, puis un serveur Piston compatible.</p>
+          <p class="modal-intro">En mode automatique, le studio utilise votre serveur local (JDK + compilation multi-fichiers et packages), puis Judge0 CE en secours.</p>
           <label class="field">
             <span>Fournisseur</span>
             <select id="setting-provider">
               <option value="auto">Automatique (recommandé)</option>
               <option value="local">Serveur local uniquement (/api/run)</option>
               <option value="judge0">Judge0 CE public</option>
-              <option value="piston">Piston (instance auto-hébergée / compatible)</option>
-              <option value="offline">Hors ligne (sortie de référence uniquement)</option>
+              <option value="piston">Piston (instance auto-hébergée)</option>
+              <option value="offline">Hors ligne (sortie de référence)</option>
             </select>
           </label>
           <label class="field">
-            <span>URL de base Piston</span>
+            <span>URL Piston</span>
             <input id="setting-piston-url" type="url" placeholder="http://localhost:2000/api/v2" spellcheck="false">
-            <small>L'API publique <code>emkc.org</code> est restreinte depuis février 2026 : hébergez Piston ou utilisez un endpoint compatible.</small>
+            <small>L'API publique emkc.org est restreinte : renseignez une instance locale ou compatible.</small>
           </label>
           <label class="field">
-            <span>Version Java demandée à Piston</span>
+            <span>Version Java (Piston)</span>
             <input id="setting-piston-version" type="text" placeholder="15.0.2" spellcheck="false">
           </label>
           <div class="settings-status" id="settings-status"></div>
@@ -229,6 +335,7 @@
   </div>
 
   <!-- ======================= SCRIPTS ======================= -->
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
   <script src="js/markdown.js"></script>
   <script src="data/chapter1.js"></script>
   <script src="data/chapter2.js"></script>
@@ -240,7 +347,9 @@
   <script src="data/chapter8.js"></script>
   <script src="data/chapter9.js"></script>
   <script src="data/chapter10.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/editor.js"></script>
   <script src="js/course.js"></script>
   <script src="js/search.js"></script>
   <script src="js/playground.js"></script>

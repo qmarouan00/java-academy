@@ -1,11 +1,9 @@
 /* ==========================================================================
-   Java Academy — Exécution Java : fusion des fichiers, fournisseurs
-   (serveur local, Judge0 CE, Piston), paramètres et repli hors ligne.
+   Java Academy — Exécution Java : projet multi-fichiers natif (serveur local)
+   et fusion de secours pour Judge0 CE / Piston / mode hors ligne.
    ========================================================================== */
 (function (JA) {
   'use strict';
-
-  const esc = JA.escapeHtml;
 
   /* ------------------------------ Fournisseurs ----------------------------- */
   function providerLabel(p) {
@@ -31,13 +29,13 @@
       return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
     } catch (err) {
       if (err && err.name === 'AbortError') throw new Error('délai de connexion dépassé (' + Math.round(timeoutMs / 1000) + ' s)');
-      throw new Error('connexion impossible (service injoignable, en panne ou réseau indisponible)');
+      throw new Error('connexion impossible (service injoignable ou réseau indisponible)');
     } finally {
       clearTimeout(timer);
     }
   }
 
-  /* ---------------------- Fusion des fichiers Java ------------------------- */
+  /* ---------------------- Fusion des fichiers (fallback) ------------------- */
   function stripJavaHeader(code) {
     const imports = [];
     const body = [];
@@ -56,50 +54,72 @@
     return code.replace(/^public(\s+(?:(?:abstract|final|sealed|non-sealed)\s+)*(?:class|interface|enum|record)\b)/gm, '$1');
   }
 
-  /**
-   * Fusionne Main.java et les fichiers associés en une seule unité de
-   * compilation : imports regroupés en tête, classes secondaires rendues
-   * package-private (une seule classe public par fichier Java).
-   */
   function mergeSources(files) {
-    const list = (Array.isArray(files) ? files : []).filter(function (f) { return f && typeof f.content === 'string'; });
-    if (!list.length) return '';
-    let mainIdx = list.findIndex(function (f) { return f.name === 'Main.java'; });
+    const javaOnly = (Array.isArray(files) ? files : []).filter(function (f) {
+      return f && typeof f.content === 'string' && (!f.path || f.path.endsWith('.java')) && (!f.name || f.name.endsWith('.java'));
+    });
+    if (!javaOnly.length) return '';
+
+    let mainIdx = javaOnly.findIndex(function (f) {
+      const p = f.path || f.name || '';
+      return /(^|\/)(Main|App)\.java$/.test(p) || /\bpublic\s+static\s+void\s+main\s*\(/.test(f.content);
+    });
     if (mainIdx === -1) mainIdx = 0;
-    const main = list[mainIdx];
-    const ordered = [main].concat(list.filter(function (_f, i) { return i !== mainIdx; }));
+
+    const main = javaOnly[mainIdx];
+    const ordered = [main].concat(javaOnly.filter(function (_f, i) { return i !== mainIdx; }));
     const imports = [];
     const bodies = [];
+    const localPackages = new Set();
+
+    ordered.forEach(function (file) {
+      const m = String(file.content).match(/^\s*package\s+([\w.]+)\s*;/m);
+      if (m) localPackages.add(m[1]);
+    });
 
     ordered.forEach(function (file, index) {
       const header = stripJavaHeader(file.content);
       header.imports.forEach(function (imp) {
-        if (imports.indexOf(imp) === -1) imports.push(imp);
+        // Ignore les imports pointant vers des packages internes lors d'une fusion cloud
+        const pkgImp = imp.replace(/^import\s+(?:static\s+)?/, '').replace(/;\s*$/, '');
+        const isInternal = Array.from(localPackages).some(function (lp) {
+          return pkgImp === lp + '.*' || pkgImp.startsWith(lp + '.');
+        });
+        if (!isInternal && imports.indexOf(imp) === -1) imports.push(imp);
       });
       let body = header.body.trim();
       if (index > 0) body = stripTopLevelPublic(body);
-      bodies.push('// ===== ' + (file.name || 'Fichier') + ' =====\n' + body);
+      bodies.push('// ===== ' + (file.path || file.name || 'Fichier') + ' =====\n' + body);
     });
 
     return (imports.length ? imports.join('\n') + '\n\n' : '') + bodies.join('\n\n') + '\n';
   }
   JA.mergeSources = mergeSources;
 
-  function getExecutionFiles() {
+  function getProjectFiles() {
     const st = JA.state;
-    return st.filesOrder.map(function (name) {
-      return { name: name, content: st.codeByFile[name] != null ? st.codeByFile[name] : '' };
+    return st.filesOrder.map(function (filePath) {
+      return {
+        path: filePath,
+        name: JA.baseName(filePath),
+        content: st.codeByFile[filePath] != null ? st.codeByFile[filePath] : ''
+      };
     });
   }
 
   /* --------------------------- Exécution : local --------------------------- */
-  async function runViaLocal(source, stdin) {
+  async function runViaLocal(files, stdin) {
     let res;
     try {
       res = await fetchWithTimeout('/api/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: source, stdin: stdin || '' })
+        body: JSON.stringify({
+          files: files.map(function (f) { return { path: f.path, content: f.content }; }),
+          mainClass: JA.state.mainClass || '',
+          activeFile: JA.state.activeTab || '',
+          stdin: stdin || ''
+        })
       }, 28000);
     } catch (err) {
       throw new Error(err.message || 'serveur local injoignable');
@@ -111,6 +131,7 @@
     return {
       provider: 'local',
       runner: data.runner || 'JDK local',
+      mainClass: data.mainClass || '',
       stdout: data.stdout || '',
       stderr: data.stderr || '',
       compileOutput: data.compileOutput || '',
@@ -145,14 +166,13 @@
     if (!res.ok) {
       let msg = (data && (data.error || data.message)) || ('réponse HTTP ' + res.status);
       if (typeof msg !== 'string') msg = JSON.stringify(msg);
-      if (res.status === 429) msg = 'limite de requêtes atteinte (HTTP 429), réessayez dans quelques secondes';
+      if (res.status === 429) msg = 'limite de requêtes atteinte (HTTP 429)';
       throw new Error(msg);
     }
     if (!data || !data.status) throw new Error('réponse inattendue du service');
     const statusId = Number(data.status.id);
-    const description = data.status.description || '';
     if (statusId === 13) throw new Error('erreur interne du service');
-    if (statusId === 1 || statusId === 2) throw new Error('exécution non terminée côté service');
+    if (statusId === 1 || statusId === 2) throw new Error('exécution non terminée');
 
     const compileOutput = data.compile_output || '';
     const stdout = data.stdout || '';
@@ -179,8 +199,7 @@
       exitCode: exitCode,
       timedOut: timedOut,
       signal: null,
-      timeMs: timeMs,
-      note: description
+      timeMs: timeMs
     };
   }
 
@@ -243,7 +262,6 @@
     if (s.provider === 'offline') return [];
     if (s.provider === 'auto') {
       const chain = [];
-      // Toujours tenter le serveur local d'abord en mode Auto (échec instantané s'il est absent).
       if (JA.runtime.localAvailable || /^https?:$/.test(location.protocol)) chain.push('local');
       chain.push('judge0');
       const url = String(s.pistonUrl || '');
@@ -253,7 +271,7 @@
     return [s.provider];
   }
 
-  async function executeJava(source, stdin) {
+  async function executeJava(files, mergedSource, stdin) {
     const chain = providerChain();
     const attempts = [];
     if (!chain.length) {
@@ -264,9 +282,9 @@
     for (let i = 0; i < chain.length; i++) {
       const p = chain[i];
       try {
-        if (p === 'local') return await runViaLocal(source, stdin);
-        if (p === 'judge0') return await runViaJudge0(source, stdin);
-        if (p === 'piston') return await runViaPiston(source, stdin);
+        if (p === 'local') return await runViaLocal(files, stdin);
+        if (p === 'judge0') return await runViaJudge0(mergedSource, stdin);
+        if (p === 'piston') return await runViaPiston(mergedSource, stdin);
       } catch (err) {
         attempts.push({ provider: p, message: err && err.message ? err.message : String(err) });
       }
@@ -276,13 +294,13 @@
     throw error;
   }
 
-  function baselineUnchanged(source, stdin) {
+  function baselineUnchanged(mergedSource, stdin) {
     const b = JA.state.baseline;
     if (!b || b.expected == null || b.expected === '') return false;
     if ((b.stdin || '') !== (stdin || '')) return false;
-    const files = b.order.map(function (name) { return { name: name, content: b.files[name] || '' }; });
+    const files = b.order.map(function (p) { return { path: p, content: b.files[p] || '' }; });
     try {
-      return mergeSources(files) === source;
+      return mergeSources(files) === mergedSource;
     } catch (_e) {
       return false;
     }
@@ -304,26 +322,24 @@
       btn.disabled = running;
       btn.classList.toggle('is-running', running);
     }
-    if (label) label.textContent = running ? 'Exécution…' : 'Exécuter';
+    if (label) label.textContent = running ? 'Compilation…' : 'Exécuter';
   }
 
   /* ------------------------------ Lancer le code --------------------------- */
   JA.runCode = async function () {
     if (JA.state.running) return;
     JA.syncEditorToState();
-    const files = getExecutionFiles();
-    const main = files.find(function (f) { return f.name === 'Main.java'; });
-    if (!main || !main.content.trim()) {
-      JA.setActiveTab('Main.java');
-      JA.toast('Ajoutez du code dans Main.java avant d’exécuter.');
+    const files = getProjectFiles();
+    const hasJava = files.some(function (f) { return f.path.endsWith('.java') && f.content.trim(); });
+    if (!hasJava) {
+      JA.toast('Ajoutez du code Java dans un fichier .java avant d’exécuter.');
       return;
     }
 
-    const source = mergeSources(files);
+    const mergedSource = mergeSources(files);
     const stdin = JA.state.stdin || '';
 
     if (JA.switchMobileView) JA.switchMobileView('playground');
-    if (JA.state.activeTab !== 'console') JA.setActiveTab('console');
     setRunning(true);
     JA.renderRunning(providerChain());
     JA.runtime.lastOutputText = '';
@@ -332,7 +348,7 @@
     let result = null;
     let error = null;
     try {
-      result = await executeJava(source, stdin);
+      result = await executeJava(files, mergedSource, stdin);
     } catch (err) {
       error = err;
     }
@@ -342,7 +358,7 @@
       if (result.timeMs == null) result.timeMs = elapsed;
       JA.renderResult(result, { expectedMatch: expectedMatch(result) });
       updateProviderStatus(result, false);
-    } else if (baselineUnchanged(source, stdin)) {
+    } else if (baselineUnchanged(mergedSource, stdin)) {
       JA.renderReferenceOutput(error);
       updateProviderStatus(null, true);
     } else {
@@ -369,7 +385,7 @@
         text = 'Serveur local · ' + (lastResult.runner || JA.runtime.localJavaVersion || 'JDK');
       } else if (lastResult.provider === 'judge0') {
         cls = 'is-ready';
-        text = 'Judge0 CE (cloud) · opérationnel';
+        text = 'Judge0 CE · prêt';
       } else if (lastResult.provider === 'piston') {
         cls = 'is-ready';
         text = 'Piston · ' + (lastResult.runner || 'Java');
@@ -377,43 +393,40 @@
     } else if (failed) {
       if (pref === 'offline') {
         cls = 'is-warn';
-        text = 'Mode hors ligne · sorties de référence uniquement';
+        text = 'Mode hors ligne';
       } else if (pref === 'local') {
         cls = 'is-error';
-        text = 'Serveur local indisponible · lancez node server.js';
+        text = 'Serveur local indisponible';
       } else if (pref === 'piston') {
         cls = 'is-warn';
         text = 'Piston inaccessible · ' + shortHost(JA.state.settings.pistonUrl);
-      } else if (pref === 'auto' || pref === 'judge0') {
-        cls = 'is-error';
-        text = pref === 'judge0' ? 'Judge0 CE inaccessible' : 'Moteurs en ligne inaccessibles · mode hors ligne';
       } else {
         cls = 'is-error';
-        text = 'Moteur d’exécution indisponible';
+        text = 'Moteurs indisponibles';
       }
     } else if (pref === 'offline') {
       cls = 'is-warn';
-      text = 'Mode hors ligne · sorties de référence uniquement';
+      text = 'Mode hors ligne';
     } else if (pref === 'local') {
       if (JA.runtime.localAvailable) {
         cls = 'is-local';
         text = 'Serveur local · ' + (JA.runtime.localJavaVersion || 'JDK prêt');
       } else {
         cls = 'is-error';
-        text = 'Serveur local indisponible · lancez node server.js';
+        text = 'Serveur local indisponible';
       }
     } else if (pref === 'judge0') {
       cls = 'is-ready';
-      text = 'Judge0 CE (cloud) · JDK 17';
+      text = 'Judge0 CE · JDK 17';
     } else if (pref === 'piston') {
       cls = 'is-warn';
       text = 'Piston · ' + shortHost(JA.state.settings.pistonUrl);
     } else if (JA.runtime.localAvailable) {
       cls = 'is-local';
-      text = 'Serveur local prêt · ' + (JA.runtime.localJavaVersion || 'JDK');
+      text = 'Serveur local · ' + (JA.runtime.localJavaVersion || 'JDK');
     } else {
       cls = 'is-ready';
-      text = 'Judge0 CE (cloud) · prêt';
+      text = 'Judge0 CE · prêt';
     }
 
     el.className = 'provider-status' + (cls ? ' ' + cls : '');
@@ -423,6 +436,7 @@
 
   JA.probeLocal = async function () {
     JA.runtime.localAvailable = false;
+    JA.runtime.localMultiFile = false;
     JA.runtime.localJavaVersion = null;
     JA.runtime.localHealthError = null;
     if (!/^https?:$/.test(location.protocol)) return false;
@@ -432,6 +446,7 @@
       const data = await res.json();
       if (data && data.service === 'java-academy-local' && data.local === true) {
         JA.runtime.localAvailable = true;
+        JA.runtime.localMultiFile = !!data.multiFile;
         JA.runtime.localJavaVersion = data.java || 'JDK local';
         return true;
       }
@@ -452,7 +467,7 @@
     const status = JA.$('#settings-status');
     if (status) {
       status.className = 'settings-status';
-      status.textContent = 'Les paramètres sont enregistrés dans ce navigateur. Utilisez « Tester la connexion » pour vérifier le moteur sélectionné.';
+      status.textContent = 'Paramètres enregistrés localement. Cliquez sur Tester la connexion pour vérifier le moteur.';
     }
   }
 
@@ -482,10 +497,10 @@
       status.className = 'settings-status' + (cls ? ' ' + cls : '');
     }
 
-    setStatus('Test de connexion en cours…', '');
+    setStatus('Test en cours…', '');
     try {
       if (provider === 'offline') {
-        setStatus('Mode hors ligne : aucune connexion nécessaire. Les exemples non modifiés afficheront leur sortie de référence.', 'ok');
+        setStatus('Mode hors ligne : les exemples non modifiés affichent leur sortie de référence.', 'ok');
         return;
       }
 
@@ -493,7 +508,7 @@
       if (provider === 'auto' || provider === 'local') {
         const okLocal = await JA.probeLocal();
         if (okLocal) {
-          setStatus('Serveur local opérationnel · ' + JA.runtime.localJavaVersion + '. Les exécutions seront locales et rapides.', 'ok');
+          setStatus('Serveur local opérationnel · ' + JA.runtime.localJavaVersion + '.', 'ok');
           updateProviderStatus();
           return;
         }
@@ -508,7 +523,7 @@
       let result;
       if (provider === 'piston') {
         if (!cfg.pistonUrl) {
-          setStatus('Renseignez l’URL de base de votre instance Piston.', 'err');
+          setStatus('Renseignez l’URL de votre instance Piston.', 'err');
           return;
         }
         result = await runViaPiston(JA.TINY_PROGRAM, '', cfg);
@@ -517,12 +532,12 @@
       }
 
       if (result && String(result.stdout || '').indexOf('ok') !== -1) {
-        setStatus(localPrefix + (provider === 'piston' ? 'Piston' : 'Judge0 CE') + ' opérationnel · réponse reçue' + (result.timeMs != null ? ' en ' + JA.formatTime(result.timeMs) : '') + '.', 'ok');
+        setStatus(localPrefix + (provider === 'piston' ? 'Piston' : 'Judge0 CE') + ' opérationnel' + (result.timeMs != null ? ' (' + JA.formatTime(result.timeMs) + ')' : '') + '.', 'ok');
       } else {
-        setStatus('Le service a répondu mais le mini-programme de test n’a pas renvoyé « ok ». Vérifiez la configuration.', 'err');
+        setStatus('Réponse inattendue du service.', 'err');
       }
     } catch (err) {
-      setStatus('Échec du test : ' + (err && err.message ? err.message : String(err)), 'err');
+      setStatus('Échec : ' + (err && err.message ? err.message : String(err)), 'err');
     }
   }
 
@@ -531,7 +546,7 @@
     const pistonUrl = JA.$('#setting-piston-url').value.trim() || JA.DEFAULT_SETTINGS.pistonUrl;
     const pistonVersion = JA.$('#setting-piston-version').value.trim() || JA.DEFAULT_SETTINGS.pistonVersion;
     if (provider === 'piston' && !/^https?:\/\//i.test(pistonUrl)) {
-      JA.toast('URL Piston invalide : elle doit commencer par http:// ou https://');
+      JA.toast('URL Piston invalide.');
       return;
     }
     JA.state.settings = { provider: provider, pistonUrl: pistonUrl, pistonVersion: pistonVersion };
@@ -541,7 +556,7 @@
     if (provider === 'auto' || provider === 'local') {
       JA.probeLocal().then(function () { updateProviderStatus(); });
     }
-    JA.toast('Paramètres d’exécution enregistrés.');
+    JA.toast('Paramètres enregistrés.');
   }
 
   JA.openSettings = openSettings;

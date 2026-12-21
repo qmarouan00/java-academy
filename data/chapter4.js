@@ -2,946 +2,849 @@ window.JAVA_ACADEMY_CHAPTERS = window.JAVA_ACADEMY_CHAPTERS || [];
 window.JAVA_ACADEMY_CHAPTERS.push({
   id: 'ch4',
   number: 4,
-  title: 'Collections, Génériques et Streams',
-  duration: '4 h 00',
-  description: 'Approfondir les génériques et l’effacement de type, choisir la bonne collection, maîtriser Map, trier des objets, écrire des lambdas et construire des pipelines Stream avec Optional.',
+  title: 'Bases de données et SQL',
+  duration: '3 h 30',
+  description: 'Maîtriser le serveur de base de données MySQL, les langages SQL (LDD/LMD), le moteur InnoDB, l’intégrité des données, les jointures, les privilèges et le schéma DBFSTetouan — aligné sur le CH4, TD3 et TD4.',
   topics: [
     {
-      id: 'ch4-generics-avances',
-      title: 'Génériques avancés : bornes, wildcards et effacement de type',
-      content: `## Du générique simple au générique borné
+      id: 'ch4-serveur-sgbd',
+      title: 'Serveur de base de données, architecture client-serveur et MySQL',
+      content: `## L'essentiel
 
-Un **paramètre de type** (\`<T>\`) rend une classe ou une méthode réutilisable tout en conservant la **vérification des types à la compilation**. Le compilateur insère les casts nécessaires : aucun coût à l’exécution, mais aucune information de type générique n’est conservée dans le bytecode.
+- Un **serveur de base de données** (SGBDR comme **MySQL** ou **MariaDB**) centralise le stockage, le partage concurrent, la cohérence, l’intégrité, la sécurité et la sauvegarde des données.
+- Le service serveur **\`mysqld\`** écoute par défaut sur le **port TCP 3306** (localement \`localhost:3306\` ou sur une machine distante ex. \`10.18.1.1:3306\`).
+- Les clients (application Java/JDBC, client CLI \`mysql\`, MySQL Workbench, phpMyAdmin, DBeaver) dialoguent avec le serveur en **SQL**.
+- Commandes d’exploration indispensables en CLI : \`SHOW DATABASES;\`, \`USE nom_base;\`, \`SHOW TABLES;\`, \`DESCRIBE table;\`, \`SHOW CREATE TABLE table\\G\`.
 
-\`\`\`java
-public class Boite<T> {                 // classe générique
-    private T contenu;
-    public void deposer(T valeur) { contenu = valeur; }
-    public T recuperer() { return contenu; }
-}
+## Rôle du serveur de base de données dans une architecture distribuée
 
-static <T> T premier(List<T> liste) {   // méthode générique
-    return liste.isEmpty() ? null : liste.get(0);
-}
-\`\`\`
-
-### Bornes : restreindre ce que T peut être
-
-Une **borne** (\`extends\`) limite les types acceptés et autorise l’appel des méthodes de la borne :
-
-\`\`\`java
-static <T extends Number & Comparable<T>> T maximum(List<T> valeurs) {
-    T max = valeurs.get(0);
-    for (T v : valeurs) if (v.compareTo(max) > 0) max = v;
-    return max;
-}
-\`\`\`
-
-- Une **seule classe** peut figurer dans la borne, et elle doit être **en premier** : \`<T extends Number & Comparable<T>>\`.
-- Les interfaces suivantes sont séparées par \`&\`.
-- \`<T extends Comparable<T>>\` est le schéma classique pour trier des éléments.
-- \`<T extends Number>\` permet d’appeler \`doubleValue()\`, \`intValue()\`, etc.
-
-## Wildcards : ? extends, ? super, ?
-
-| Syntaxe | Signification | Lecture | Écriture | Règle |
-|---|---|---|---|---|
-| \`List<? extends Number>\` | liste de \`Number\` ou d’un sous-type | oui, en \`Number\` | **non** (sauf \`null\`) | Producteur |
-| \`List<? super Integer>\` | liste d’\`Integer\` ou d’un super-type | seulement \`Object\` | oui, des \`Integer\` | Consommateur |
-| \`List<?>\` | n’importe quelle liste | \`Object\` uniquement | non | lecture seule |
-
-**PECS** : **P**roducer **E**xtends, **C**onsumer **S**uper. Une méthode qui **lit** une collection accepte \`? extends T\` ; une méthode qui **écrit** dedans accepte \`? super T\`.
-
-\`\`\`java
-static <T> void copier(List<? super T> dest, List<? extends T> src) {
-    for (T element : src) dest.add(element);   // src lu, dest écrit
-}
-\`\`\`
-
-\`copier\` accepte par exemple \`copier(List<Number>, List<Integer>)\` ou \`copier(List<Object>, List<String>)\`.
-
-### Héritage et invariance
-
-\`List<String>\` **n’est pas** un sous-type de \`List<Object>\` : les génériques sont **invariants**. C’est précisément le rôle des wildcards que de rétablir une forme de covariance (\`? extends\`) ou de contravariance (\`? super\`). Une classe générique peut elle-même hériter : \`class Dictionnaire<K, V> extends AbstractMap<K, V>\`, ou implémenter \`Comparable<MaClasse>\`.
-
-## Effacement de type (type erasure)
-
-\`\`\`diagram
-Code source                 Bytecode après effacement
-List<String>          ──▶   List
-List<Integer>         ──▶   List
-<T extends Number>    ──▶   Number
-T (non borné)         ──▶   Object
-\`\`\`
-
-Conséquences directes :
-
-- \`new T()\`, \`new T[10]\` et \`T.class\` sont **interdits** ;
-- \`x instanceof List<String>\` ne compile pas (seul \`instanceof List<?>\` est permis) ;
-- deux méthodes \`m(List<String>)\` et \`m(List<Integer>)\` ont la **même signature** après effacement : surcharge impossible ;
-- les types primitifs ne peuvent pas être paramètres : \`List<int>\` est illégal, on utilise \`List<Integer>\` (autoboxing) ;
-- des **méthodes bridge** synthétiques sont générées par le compilateur pour préserver le polymorphisme lors d’une redéfinition covariante.
-
-:::exam À retenir
-- \`<? extends T>\` : **lecture** ; \`<? super T>\` : **écriture** (PECS).
-- Une borne multiple ne contient qu’**une classe**, placée en tête.
-- Les génériques sont **effacés** à l’exécution : pas de \`new T()\`, pas de \`instanceof\` paramétré, pas de tableau générique.
-- \`List<String>\` et \`List<Integer>\` sont **incompatibles** : l’invariance est la règle par défaut.
+:::diagram
+┌──────────────────┐   SQL (TCP 3306)   ┌───────────────────────────┐
+│ Application Java │ ─────────────────▶ │     Serveur MySQL         │
+│ (JDBC / Swing)   │ ◀───────────────── │        (mysqld)           │
+└──────────────────┘     ResultSet      │                           │
+┌──────────────────┐   SQL (TCP 3306)   │  • DBFSTetouan            │
+│ Client CLI / Web │ ─────────────────▶ │  • StoreDB                │
+│ (Workbench, PHP) │ ◀───────────────── │  • Utilisateurs & Droits  │
+└──────────────────┘                    └───────────────────────────┘
 :::
 
-:::piege Raw types et heap pollution
-Utiliser un type brut (\`List liste = new ArrayList()\`) ou mélanger raw type et générique déclenche un avertissement **unchecked** et peut provoquer une **heap pollution** : la liste contient un objet d’un type inattendu, et le \`ClassCastException\` surgit plus tard, loin de la cause. N’utilisez les raw types que pour interagir avec du code ancien, et annotez les méthodes varargs génériques sûres avec \`@SafeVarargs\`.
+Un serveur SGBDR assure 7 missions clés vues en cours :
+1. **Stockage centralisé** et **partage simultané** entre plusieurs applications ou postes.
+2. **Gestion des transactions** et **intégrité** des données.
+3. **Sécurité** (comptes, mots de passe, privilèges par base/table).
+4. **Optimisation des performances** (index, plans d’exécution).
+5. **Réplication et sauvegarde** pour survivre aux pannes.
+
+## Connexion et commandes de base du client MySQL
+
+\`\`\`sql
+-- Connexion en ligne de commande (-h hôte, -P port, -u user, -p demande le mot de passe)
+-- mysql -h localhost -P 3306 -u root -p
+
+SELECT VERSION();
+SHOW DATABASES;
+USE DBFSTetouan;
+SHOW TABLES;
+DESCRIBE ETUDIANT;
+SHOW CREATE TABLE ETUDIANT;
+\`\`\`
+
+:::exam À retenir pour l’examen
+- **MySQL** est un SGBDR open source écoutant sur le **port 3306** ; passer d’un serveur local à un serveur distant ne change que l’**hôte dans l’URL JDBC**.
+- Ne saisissez jamais le mot de passe directement après \`-p\` dans le terminal (\`-pmotdepasse\`) : il resterait dans l’historique du shell. Utilisez \`-p\` seul puis saisissez-le au prompt.
+- Tester ses requêtes dans le client \`mysql\` ou phpMyAdmin avant de les intégrer en JDBC fait gagner un temps précieux.
+:::
+
+:::astuce Outils de TP
+En environnement local de TP, **MySQL Installer**, **XAMPP** ou **WAMP** démarrent \`mysqld\` et offrent **phpMyAdmin** ou **MySQL Workbench** pour inspecter facilement les tables de \`DBFSTetouan\`.
 :::`,
       examples: [
         {
-          id: 'ch4-generics-bornes',
-          title: 'Borne multiple et wildcards : maximum, moyenne et copie PECS',
-          code: `import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-
-public class Main {
-    static <T extends Number & Comparable<T>> T maximum(List<T> valeurs) {
-        T meilleur = valeurs.get(0);
-        for (T v : valeurs) {
-            if (v.compareTo(meilleur) > 0) {
-                meilleur = v;
-            }
-        }
-        return meilleur;
-    }
-
-    static <T extends Number> double moyenne(List<T> valeurs) {
-        double somme = 0;
-        for (T v : valeurs) {
-            somme += v.doubleValue();
-        }
-        return valeurs.isEmpty() ? 0 : somme / valeurs.size();
-    }
-
-    static <T> void copier(List<? super T> dest, List<? extends T> src) {
-        for (T element : src) {
-            dest.add(element);
-        }
-    }
-
-    public static void main(String[] args) {
-        List<Integer> entiers = List.of(12, 45, 7, 30);
-        List<Double> reels = List.of(2.5, 9.1, 4.8);
-
-        System.out.println("Max entiers : " + maximum(entiers));
-        System.out.println("Max réels : " + maximum(reels));
-        System.out.printf(Locale.ROOT, "Moyenne entiers : %.2f%n", moyenne(entiers));
-        System.out.printf(Locale.ROOT, "Moyenne réels : %.2f%n", moyenne(reels));
-
-        List<Number> destination = new ArrayList<>();
-        copier(destination, entiers);
-        copier(destination, reels);
-        System.out.println("Copie : " + destination);
-        System.out.println("Taille : " + destination.size());
-
-        List<Object> objets = new ArrayList<>();
-        copier(objets, List.of("Java", "Generics"));
-        System.out.println("Objets : " + objets);
-    }
-}
-`,
-          expected: `Max entiers : 45
-Max réels : 9.1
-Moyenne entiers : 23.50
-Moyenne réels : 5.47
-Copie : [12, 45, 7, 30, 2.5, 9.1, 4.8]
-Taille : 7
-Objets : [Java, Generics]
-`,
-          note: '`maximum` exige `T extends Number & Comparable<T>` : on peut donc appeler à la fois `compareTo` et `doubleValue`. `copier` applique PECS : la source est un producteur (`? extends T`), la destination un consommateur (`? super T`).'
-        }
-      ]
-    },
-    {
-      id: 'ch4-list-set-queue',
-      title: 'Listes, ensembles et files : ArrayList, LinkedList, HashSet, TreeSet, ArrayDeque',
-      content: `## La hiérarchie des collections
-
-\`\`\`diagram
-                    Iterable
-                       │
-                  Collection                     Map (clé → valeur, à part)
-        ┌──────────────┼──────────────┐              ├── HashMap
-        ▼              ▼              ▼              ├── LinkedHashMap
-      List            Set           Queue            └── TreeMap
-  (ordre, doublons) (uniques)    (FIFO / Deque)
-        │              │              │
-  ArrayList       HashSet        ArrayDeque
-  LinkedList      LinkedHashSet  LinkedList
-                  TreeSet        PriorityQueue
-\`\`\`
-
-\`List\` conserve un **ordre** et accepte les **doublons** ; \`Set\` interdit les doublons ; \`Queue\` et \`Deque\` gèrent une file ou une pile. \`Map\` ne fait pas partie de \`Collection\`.
-
-## Comparatif de complexité
-
-| Opération | \`ArrayList\` | \`LinkedList\` | \`HashSet\` | \`TreeSet\` | \`ArrayDeque\` |
-|---|---|---|---|---|---|
-| \`get(i)\` | **O(1)** | O(n) | — | — | — |
-| \`add\` en fin | O(1) amorti | O(1) | O(1) moyen | O(log n) | O(1) amorti |
-| \`add\` au début | O(n) | **O(1)** | — | — | **O(1)** |
-| \`remove(i)\` | O(n) | O(n) | — | — | — |
-| \`contains\` | O(n) | O(n) | **O(1) moyen** | O(log n) | O(n) |
-| Ordre d’itération | index | insertion | **non garanti** | **trié** | FIFO ou LIFO |
-
-\`ArrayList\` est un tableau redimensionnable : idéal pour l’accès par indice et le parcours. \`LinkedList\` est une liste doublement chaînée : intéressante pour insérer/supprimer aux extrémités, mais lente en accès aléatoire (et gourmande en mémoire). En pratique, on préfère souvent \`ArrayDeque\` à \`LinkedList\` comme file ou pile.
-
-## Set : l’unicité avant tout
-
-- \`HashSet\` : hachage, ordre **non garanti**, \`add\`/\`contains\` en O(1) moyen.
-- \`LinkedHashSet\` : ordre d’**insertion** conservé.
-- \`TreeSet\` : **trié** selon l’ordre naturel (\`Comparable\`) ou un \`Comparator\` fourni au constructeur ; opérations en O(log n). \`TreeSet\` refuse \`null\`.
-
-L’unicité repose sur \`equals()\` et \`hashCode()\` pour \`HashSet\`, sur \`compareTo\`/\`compare\` pour \`TreeSet\`. Deux objets « égaux » mais avec un \`hashCode\` différent créent deux entrées distinctes.
-
-## Queue et Deque : files et piles
-
-\`ArrayDeque\` implémente \`Deque\` et sert aussi bien de **file FIFO** que de **pile LIFO** :
-
-| Besoin | Méthode | Comportement si vide |
-|---|---|---|
-| Ajouter en queue | \`offer(e)\` / \`add(e)\` | \`false\` / exception |
-| Retirer en tête | \`poll()\` / \`remove()\` | \`null\` / exception |
-| Consulter la tête | \`peek()\` / \`element()\` | \`null\` / exception |
-| Empiler | \`push(e)\` | ajoute en tête |
-| Dépiler | \`pop()\` | retire en tête, exception si vide |
-
-Les variantes \`offer/poll/peek\` renvoient une valeur sentinelle ; les variantes \`add/remove/element\` lèvent une exception. \`ArrayDeque\` n’accepte **pas** \`null\`.
-
-## Choisir la bonne structure
-
-| Besoin | Structure recommandée |
-|---|---|
-| Liste ordonnée avec accès par indice | \`ArrayList\` |
-| File FIFO ou pile LIFO | \`ArrayDeque\` |
-| Unicité rapide, ordre indifférent | \`HashSet\` |
-| Unicité avec ordre d’insertion | \`LinkedHashSet\` |
-| Unicité triée, requêtes par plage | \`TreeSet\` |
-| File de priorité | \`PriorityQueue\` |
-
-:::exam À retenir
-- \`ArrayList\` : accès **O(1)**, insertion au milieu **O(n)**.
-- \`HashSet\` : \`contains\` en **O(1) moyen**, ordre **non garanti** ; \`TreeSet\` : **O(log n)**, trié.
-- \`ArrayDeque\` est la structure de référence pour une **file** ou une **pile** (plus rapide que \`LinkedList\`).
-- \`List.of(...)\` crée une liste **immuable** : \`add\`, \`set\` et \`remove\` lèvent \`UnsupportedOperationException\`.
-- Un itérateur invalide après modification structurelle lève \`ConcurrentModificationException\`.
-:::
-
-:::piege remove ambigu et modification pendant le parcours
-Sur une \`List<Integer>\`, \`list.remove(2)\` supprime l’élément d’**indice 2**, pas la valeur 2 : utilisez \`list.remove(Integer.valueOf(2))\`. Et ne modifiez **jamais** une collection pendant un \`for-each\` : cela lève \`ConcurrentModificationException\`. Passez par \`Iterator.remove()\` ou \`removeIf(...)\`.
-:::`,
-      examples: [
-        {
-          id: 'ch4-list-set-deque',
-          title: 'ArrayList, TreeSet et ArrayDeque : opérations et parcours',
-          code: `import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
-
-public class Main {
-    public static void main(String[] args) {
-        List<String> liste = new ArrayList<>(List.of("B", "A", "C"));
-        liste.add("D");
-        liste.add(1, "A");
-        System.out.println("Liste : " + liste + " taille=" + liste.size());
-        System.out.println("Index de C : " + liste.indexOf("C"));
-        liste.remove("A");
-        System.out.println("Après remove(A) : " + liste);
-
-        Set<String> ensemble = new TreeSet<>(List.of("Zèbre", "Avion", "Moto", "Avion"));
-        System.out.println("TreeSet : " + ensemble + " taille=" + ensemble.size());
-
-        Deque<Integer> file = new ArrayDeque<>();
-        file.offer(10);
-        file.offer(20);
-        file.offer(30);
-        System.out.println("File : " + file);
-        System.out.println("poll=" + file.poll() + " peek=" + file.peek() + " reste=" + file);
-        file.push(5);
-        file.push(1);
-        System.out.println("Pile : " + file + " pop=" + file.pop());
-
-        Iterator<String> it = liste.iterator();
-        StringBuilder sb = new StringBuilder();
-        while (it.hasNext()) {
-            if (sb.length() > 0) {
-                sb.append("-");
-            }
-            sb.append(it.next());
-        }
-        System.out.println("Parcours : " + sb);
-    }
-}
-`,
-          expected: `Liste : [B, A, A, C, D] taille=5
-Index de C : 3
-Après remove(A) : [B, A, C, D]
-TreeSet : [Avion, Moto, Zèbre] taille=3
-File : [10, 20, 30]
-poll=10 peek=20 reste=[20, 30]
-Pile : [1, 5, 20, 30] pop=1
-Parcours : B-A-C-D
-`,
-          note: '`remove("A")` supprime la **première** occurrence seulement. `TreeSet` élimine le doublon « Avion » et trie. `ArrayDeque` se comporte en file avec `offer/poll`, puis en pile avec `push/pop` (ajout et retrait en tête).'
-        }
-      ]
-    },
-    {
-      id: 'ch4-map',
-      title: 'Map en profondeur : HashMap, LinkedHashMap, TreeMap et contrat equals/hashCode',
-      content: `## Une Map associe des clés uniques à des valeurs
-
-\`Map<K, V>\` n’hérite **pas** de \`Collection\` : c’est une structure à part, vue comme un ensemble d’entrées \`Map.Entry<K, V>\`. Les clés sont **uniques** ; \`put\` sur une clé existante **remplace** la valeur et renvoie l’ancienne.
-
-\`\`\`diagram
-put("clé", valeur)
-      │
-      ▼
- hashCode("clé") ──▶ index du bucket ──▶ liste / arbre d'entrées
-                                              │
-                                    equals(clé, cléExistante) ?
-                                       oui → remplace la valeur
-                                       non → ajoute une entrée
-\`\`\`
-
-## HashMap : hachage, buckets et tree bins
-
-\`HashMap\` calcule \`hashCode()\`, le mélange (*spread*) puis choisit un **bucket** dans un tableau interne. En cas de collision, les entrées sont chaînées ; depuis **Java 8**, si un bucket dépasse **8** entrées (et que la table a au moins **64** cases), la liste est convertie en **arbre rouge-noir** (*tree bin*), ce qui ramène la recherche de O(n) à O(log n) dans ce bucket. Le facteur de charge par défaut est **0,75** : au-delà, la table **double** de taille et les entrées sont redistribuées.
-
-## Trois implémentations, trois ordres
-
-| Implémentation | Ordre d’itération | Complexité | \`null\` | Usage |
-|---|---|---|---|---|
-| \`HashMap\` | **non garanti** | O(1) moyen | 1 clé \`null\`, valeurs \`null\` | cas général, performance |
-| \`LinkedHashMap\` | **insertion** (ou accès) | O(1) moyen | idem | sortie reproductible, cache LRU |
-| \`TreeMap\` | **trié par clés** | O(log n) | **pas de clé \`null\`**, valeurs \`null\` | parcours ordonné, plages |
-
-\`LinkedHashMap\` conserve l’ordre d’insertion ; son constructeur \`(capacity, loadFactor, accessOrder=true)\` permet un ordre d’**accès**, base d’un cache LRU. \`TreeMap\` s’appuie sur \`Comparable\` ou un \`Comparator\`.
-
-## Méthodes essentielles
-
-| Méthode | Effet |
-|---|---|
-| \`put(k, v)\` | insère ou remplace, renvoie l’ancienne valeur |
-| \`get(k)\` | valeur ou \`null\` |
-| \`getOrDefault(k, d)\` | valeur ou \`d\` |
-| \`putIfAbsent(k, v)\` | insère seulement si absente ou \`null\` |
-| \`computeIfAbsent(k, f)\` | calcule et insère si absente |
-| \`compute(k, f)\` | recalcule à partir de la valeur courante (ou \`null\`) |
-| \`merge(k, v, f)\` | insère \`v\` ou fusionne avec l’ancienne valeur |
-| \`remove(k)\`, \`containsKey\`, \`containsValue\` | suppression et tests |
-| \`keySet()\`, \`values()\`, \`entrySet()\` | vues de parcours |
-
-\`\`\`java
-stock.merge(produit, 1, Integer::sum);                 // compteur
-stock.computeIfAbsent(client, k -> new ArrayList<>()).add(commande);
-stock.compute(prix, (k, v) -> v == null ? 0 : v + 10);
-\`\`\`
-
-## Parcours
-
-\`\`\`java
-for (Map.Entry<String, Integer> e : map.entrySet()) {
-    System.out.println(e.getKey() + " → " + e.getValue());
-}
-map.forEach((cle, valeur) -> System.out.println(cle + "=" + valeur));
-\`\`\`
-
-\`entrySet()\` est le parcours le plus efficace lorsqu’on a besoin de la clé **et** de la valeur. \`keySet()\` et \`values()\` sont des **vues** : les modifier modifie la map.
-
-## Le contrat equals / hashCode
-
-Pour qu’une clé personnalisée fonctionne dans \`HashMap\`/\`HashSet\` :
-
-1. \`equals\` doit être **réflexive**, **symétrique**, **transitive**, **cohérente** et renvoyer \`false\` pour \`null\`.
-2. \`hashCode\` doit renvoyer la **même valeur** pour deux objets égaux.
-3. Si \`equals\` est redéfini, \`hashCode\` **doit** l’être aussi.
-
-Sans redéfinition, deux objets distincts possèdent deux hachages distincts : \`get(new Cle(1, 2))\` ne retrouve pas l’entrée insérée avec un autre objet de mêmes valeurs.
-
-:::exam À retenir
-- \`HashMap\` : ordre **non garanti** ; \`LinkedHashMap\` : ordre d’**insertion** ; \`TreeMap\` : ordre **trié**.
-- \`TreeMap\` n’accepte **pas** de clé \`null\` ; \`HashMap\` accepte une clé \`null\`.
-- \`put\` renvoie l’**ancienne** valeur (ou \`null\`).
-- \`computeIfAbsent\` est idéal pour initialiser une liste ; \`merge\` pour compter.
-- \`equals\` **et** \`hashCode\` doivent être cohérents pour toute clé de \`HashMap\`/\`HashSet\`.
-:::
-
-:::piege Modifier une clé après insertion
-Si une clé mutable change après avoir été insérée, son \`hashCode\` change : l’entrée devient **introuvable** dans le bucket d’origine. Utilisez des clés **immuables** (\`String\`, \`Integer\`, \`record\`) ou ne modifiez jamais les champs participant à \`equals\`/\`hashCode\`.
-:::`,
-      examples: [
-        {
-          id: 'ch4-map-demo',
-          title: 'Clé sans puis avec equals/hashCode, et opérations compute/merge',
+          id: 'ch4-serveur-demo',
+          title: 'Simulation d’un client CLI connecté au serveur MySQL (port 3306)',
           code: `import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
 
 public class Main {
-    static class PointSans {
-        final int x, y;
-        PointSans(int x, int y) { this.x = x; this.y = y; }
-    }
+    static class MiniServeurMySQL {
+        private final String hote;
+        private final int port;
+        private final Map<String, Map<String, List<String>>> bases = new LinkedHashMap<>();
+        private String baseCourante;
 
-    static class PointAvec {
-        final int x, y;
-        PointAvec(int x, int y) { this.x = x; this.y = y; }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof PointAvec)) return false;
-            PointAvec p = (PointAvec) o;
-            return x == p.x && y == p.y;
+        MiniServeurMySQL(String hote, int port) {
+            this.hote = hote;
+            this.port = port;
         }
 
-        @Override
-        public int hashCode() { return Objects.hash(x, y); }
+        void ajouterBase(String nom, Map<String, List<String>> tables) {
+            bases.put(nom, tables);
+        }
 
-        @Override
-        public String toString() { return "(" + x + "," + y + ")"; }
+        void executerCommande(String cmd) {
+            System.out.println("mysql> " + cmd);
+            if (cmd.equals("SHOW DATABASES;")) {
+                System.out.println("  Bases : " + bases.keySet());
+            } else if (cmd.startsWith("USE ")) {
+                baseCourante = cmd.substring(4, cmd.length() - 1).trim();
+                System.out.println("  Database changed -> " + baseCourante);
+            } else if (cmd.equals("SHOW TABLES;")) {
+                System.out.println("  Tables (" + baseCourante + ") : " + bases.get(baseCourante).keySet());
+            } else if (cmd.startsWith("DESCRIBE ")) {
+                String table = cmd.substring(9, cmd.length() - 1).trim();
+                System.out.println("  Colonnes de " + table + " : " + bases.get(baseCourante).get(table));
+            }
+        }
+
+        String infoConnexion() {
+            return "Connecté à mysqld://" + hote + ":" + port;
+        }
     }
 
     public static void main(String[] args) {
-        Map<PointSans, String> sans = new LinkedHashMap<>();
-        sans.put(new PointSans(1, 2), "origine");
-        System.out.println("Sans equals/hashCode :");
-        System.out.println("  taille = " + sans.size());
-        System.out.println("  recherche (1,2) = " + sans.get(new PointSans(1, 2)));
-        System.out.println("  containsKey = " + sans.containsKey(new PointSans(1, 2)));
+        MiniServeurMySQL srv = new MiniServeurMySQL("localhost", 3306);
+        Map<String, List<String>> tablesFst = new LinkedHashMap<>();
+        tablesFst.put("DEPARTEMENT", List.of("idDepartement PK", "nomdep NOT NULL"));
+        tablesFst.put("FILIERE", List.of("idFiliere PK", "nom NOT NULL", "fkDepartement FK"));
+        tablesFst.put("ETUDIANT", List.of("idEtudiant PK", "nom", "prenom", "cne UNIQUE", "apogee UNIQUE", "fkFiliere FK"));
+        srv.ajouterBase("DBFSTetouan", tablesFst);
+        srv.ajouterBase("StoreDB", Map.of("Categorie", List.of("IdCat PK", "NomCat")));
 
-        Map<PointAvec, String> avec = new LinkedHashMap<>();
-        avec.put(new PointAvec(1, 2), "origine");
-        avec.put(new PointAvec(1, 2), "duplicata");
-        System.out.println("Avec equals/hashCode :");
-        System.out.println("  taille = " + avec.size());
-        System.out.println("  recherche (1,2) = " + avec.get(new PointAvec(1, 2)));
-        System.out.println("  contenu = " + avec);
-
-        Map<String, Integer> stock = new LinkedHashMap<>();
-        stock.put("clavier", 5);
-        stock.put("souris", 3);
-        stock.computeIfAbsent("ecran", k -> 0);
-        stock.merge("clavier", 4, Integer::sum);
-        stock.putIfAbsent("souris", 99);
-        stock.compute("souris", (k, v) -> v == null ? 0 : v + 2);
-        System.out.println("Stock : " + stock);
-        System.out.println("Total : " + stock.values().stream().mapToInt(Integer::intValue).sum());
-        System.out.println("Clés triées : " + new TreeMap<>(stock).keySet());
-        for (Map.Entry<String, Integer> e : stock.entrySet()) {
-            System.out.println("  " + e.getKey() + " -> " + e.getValue());
-        }
+        System.out.println(srv.infoConnexion());
+        srv.executerCommande("SHOW DATABASES;");
+        srv.executerCommande("USE DBFSTetouan;");
+        srv.executerCommande("SHOW TABLES;");
+        srv.executerCommande("DESCRIBE ETUDIANT;");
     }
 }
 `,
-          expected: `Sans equals/hashCode :
-  taille = 1
-  recherche (1,2) = null
-  containsKey = false
-Avec equals/hashCode :
-  taille = 1
-  recherche (1,2) = duplicata
-  contenu = {(1,2)=duplicata}
-Stock : {clavier=9, souris=5, ecran=0}
-Total : 14
-Clés triées : [clavier, ecran, souris]
-  clavier -> 9
-  souris -> 5
-  ecran -> 0
+          expected: `Connecté à mysqld://localhost:3306
+mysql> SHOW DATABASES;
+  Bases : [DBFSTetouan, StoreDB]
+mysql> USE DBFSTetouan;
+  Database changed -> DBFSTetouan
+mysql> SHOW TABLES;
+  Tables (DBFSTetouan) : [DEPARTEMENT, FILIERE, ETUDIANT]
+mysql> DESCRIBE ETUDIANT;
+  Colonnes de ETUDIANT : [idEtudiant PK, nom, prenom, cne UNIQUE, apogee UNIQUE, fkFiliere FK]
 `,
-          note: 'Sans `equals`/`hashCode`, la seconde recherche utilise un objet différent : elle échoue (`null`, `false`). Avec le contrat respecté, le second `put` **remplace** la valeur et la recherche aboutit. `merge` additionne, `computeIfAbsent` initialise, `compute` transforme la valeur existante.'
+          note: 'Cette simulation pure Java reproduit la session CLI `mysql` sur le port 3306 et les commandes d’inspection `SHOW DATABASES`, `USE`, `SHOW TABLES` et `DESCRIBE`.'
         }
       ]
     },
     {
-      id: 'ch4-comparable-comparator',
-      title: 'Trier des objets : Comparable, Comparator et références de méthodes',
-      content: `## Deux façons d’ordonner des objets
+      id: 'ch4-ddl-creation',
+      title: 'Langage LDD (DDL), encodage utf8mb4 et moteur InnoDB',
+      content: `## L'essentiel
 
-\`\`\`java
-public interface Comparable<T> { int compareTo(T autre); }   // ordre NATUREL, dans la classe
-public interface Comparator<T> { int compare(T a, T b); }    // ordre EXTERNE, objet séparé
+- Le **LDD / DDL** (*Data Definition Language*) définit la **structure** de la base : \`CREATE DATABASE\`, \`CREATE TABLE\`, \`ALTER TABLE\`, \`DROP TABLE\`, \`DROP DATABASE\`.
+- Encodage recommandé : **\`CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci\`** (gère tous les accents français, l’arabe et Unicode complet ; \`_ci\` = tri insensible à la casse).
+- Utilisez \`IF NOT EXISTS\` / \`IF EXISTS\` pour rendre vos scripts SQL **rejouables** sans erreur.
+- **Moteur de stockage** : déclarez toujours **\`ENGINE=InnoDB\`**, seul moteur MySQL standard qui applique réellement les **clés étrangères** et les **transactions (commit/rollback)** — contrairement à **MyISAM**.
+
+## Création de base et de tables en SQL (LDD)
+
+\`\`\`sql
+CREATE DATABASE IF NOT EXISTS DBFSTetouan
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE DBFSTetouan;
+
+CREATE TABLE IF NOT EXISTS ETUDIANT (
+    idEtudiant INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nom        VARCHAR(100) NOT NULL,
+    prenom     VARCHAR(100) NOT NULL,
+    email      VARCHAR(150) UNIQUE,
+    cne        VARCHAR(30)  NOT NULL UNIQUE,
+    apogee     VARCHAR(30)  NOT NULL UNIQUE
+) ENGINE=InnoDB;
+
+-- Modifier une table existante (exemple TD 4 Partie 2)
+ALTER TABLE ETUDIANT
+    ADD COLUMN Login VARCHAR(50) NULL UNIQUE,
+    ADD COLUMN PassWord VARCHAR(60) NULL;
+
+-- Supprimer une table ou une base (irréversible !)
+DROP TABLE IF EXISTS ETUDIANT_TEST;
 \`\`\`
 
-\`Comparable\` est implémenté **par la classe elle-même** : il n’existe qu’un seul ordre naturel. \`Comparator\` est un objet à part : on peut en définir autant que nécessaire (par nom, par note, par âge…) sans toucher à la classe.
+## Moteurs de stockage : InnoDB vs MyISAM
 
-## Le contrat de compareTo
+| Critère | **InnoDB** (obligatoire) | **MyISAM** (à éviter) |
+|---|---|---|
+| Transactions (\`commit\` / \`rollback\`) | **Oui** | Non |
+| Clés étrangères (\`FOREIGN KEY\`) | **Appliquées** | Ignorées silencieusement |
+| Verrouillage | **Par ligne** (bonne concurrence) | Par table entière |
+| Reprise après panne | Robuste (journal de transactions) | Fragile |
+| Moteur par défaut (MySQL 5.5+) | **Oui** | Non |
 
-\`a.compareTo(b)\` doit renvoyer :
-
-- un entier **négatif** si \`a < b\` ;
-- **zéro** si \`a\` et \`b\` sont équivalents pour l’ordre ;
-- un entier **positif** si \`a > b\`.
-
-Le contrat exige l’**antisymétrie** (\`sgn(a.compareTo(b)) == -sgn(b.compareTo(a))\`), la **transitivité**, et une **cohérence avec equals** fortement recommandée : idéalement \`a.compareTo(b) == 0\` si et seulement si \`a.equals(b)\`. Sinon, \`TreeSet\`/\`TreeMap\` considèrent deux éléments comme doublons alors que \`equals\` les distingue.
-
-\`\`\`java
-@Override
-public int compareTo(Etudiant autre) {
-    return this.nom.compareTo(autre.nom);   // jamais this.note - autre.note !
-}
-\`\`\`
-
-## Comparator : les fabriques statiques
-
-| Méthode | Rôle |
-|---|---|
-| \`Comparator.comparing(f)\` | compare selon une clé \`Comparable\` |
-| \`Comparator.comparingInt(f)\` | clé \`int\` (aussi \`comparingLong\`, \`comparingDouble\`) |
-| \`thenComparing(f)\` | critère secondaire en cas d’égalité |
-| \`reversed()\` | inverse l’ordre courant |
-| \`naturalOrder()\` / \`reverseOrder()\` | ordre naturel croissant / décroissant |
-| \`nullsFirst(c)\` / \`nullsLast(c)\` | place les \`null\` en tête / en queue |
-| \`comparing(f, c)\` | clé + comparateur de clé |
-
-\`\`\`java
-Comparator<Etudiant> parNote = Comparator
-        .comparingInt(Etudiant::note)
-        .reversed()
-        .thenComparing(Etudiant::nom);
-\`\`\`
-
-Attention à l’ordre des appels : \`comparingInt(...).reversed().thenComparing(...)\` inverse **seulement** le premier critère ; \`thenComparing(...).reversed()\` inverserait **tout** le comparateur.
-
-## Trier une liste
-
-\`\`\`java
-liste.sort(Comparator.naturalOrder());       // Java 8+, modifie la liste en place
-Collections.sort(liste);                      // équivalent historique
-Collections.sort(liste, Comparator.reverseOrder());
-liste.sort(null);                             // ordre naturel
-\`\`\`
-
-\`List.sort\` et \`Collections.sort\` trient **en place** (le tableau sous-jacent) et renvoient \`void\`. Pour un stream : \`stream.sorted()\` ou \`stream.sorted(comparator)\` produit un **nouveau** stream trié. \`Arrays.sort\` trie un tableau.
-
-## record et ordre naturel
-
-Un \`record\` peut implémenter \`Comparable\` et fournir ses accesseurs sans préfixe \`get\` :
-
-\`\`\`java
-record Etudiant(String nom, int note) implements Comparable<Etudiant> {
-    @Override public int compareTo(Etudiant autre) {
-        return nom.compareTo(autre.nom);
-    }
-}
-\`\`\`
-
-:::exam À retenir
-- \`Comparable\` = **un** ordre naturel, méthode \`compareTo\` ; \`Comparator\` = ordres externes, méthode \`compare\`.
-- Le signe du résultat compte, pas sa valeur absolue.
-- \`thenComparing\` ne s’applique qu’en cas d’**égalité** du critère précédent.
-- \`reversed()\` s’applique à tout le comparateur construit **jusqu’ici**.
-- \`TreeSet\` et \`TreeMap\` utilisent \`compareTo\`/\`compare\`, pas \`equals\`, pour détecter les doublons.
+:::exam Pièges d’examen sur le LDD et InnoDB
+- Les ordres **DDL** (\`CREATE\`, \`ALTER\`, \`DROP\`) provoquent un **commit implicite** dans MySQL : on ne peut pas annuler un \`DROP TABLE\` avec \`rollback()\`.
+- En MyISAM, écrire une \`FOREIGN KEY\` dans \`CREATE TABLE\` ne provoque pas d’erreur de syntaxe, mais la contrainte est **ignorée** ! D’où l’importance d’**\`ENGINE=InnoDB\`**.
+- \`utf8mb4\` doit toujours être préféré à l’ancien \`utf8\` (alias \`utf8mb3\`) de MySQL.
 :::
 
-:::piege Soustraction et comparateurs incohérents
-\`return a - b;\` déborde pour de grands \`int\` (\`Integer.MIN_VALUE - 1\`) et peut inverser le résultat. Utilisez \`Integer.compare(a, b)\` ou \`Comparator.comparingInt\`. Un comparateur qui renvoie \`0\` pour des objets non égaux fera disparaître des éléments d’un \`TreeSet\`.
+:::piege Confusion DELETE vs DROP
+\`DELETE FROM ETUDIANT\` supprime les **lignes** (LMD, annulable par \`rollback\`) mais conserve la table ; \`DROP TABLE ETUDIANT\` détruit la **structure et les données** définitivement (LDD).
 :::`,
       examples: [
         {
-          id: 'ch4-tri-etudiants',
-          title: 'Trier des étudiants par nom, note puis âge',
+          id: 'ch4-ddl-demo',
+          title: 'Simulateur LDD : CREATE, ALTER, DROP et comparaison InnoDB / MyISAM',
+          code: `import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class Main {
+    static class TableSchema {
+        final String nom;
+        final String moteur;
+        final List<String> colonnes = new ArrayList<>();
+
+        TableSchema(String nom, String moteur, List<String> cols) {
+            this.nom = nom;
+            this.moteur = moteur;
+            this.colonnes.addAll(cols);
+        }
+
+        boolean supporteFK() { return "InnoDB".equalsIgnoreCase(moteur); }
+        boolean supporteTransactions() { return "InnoDB".equalsIgnoreCase(moteur); }
+    }
+
+    public static void main(String[] args) {
+        Map<String, TableSchema> catalogue = new LinkedHashMap<>();
+
+        // CREATE TABLE
+        TableSchema etud = new TableSchema("ETUDIANT", "InnoDB",
+            List.of("idEtudiant INT PK AUTO_INCREMENT", "nom VARCHAR(100) NOT NULL", "cne VARCHAR(30) UNIQUE"));
+        catalogue.put(etud.nom, etud);
+
+        TableSchema legacy = new TableSchema("LOG_ARCHIVE", "MyISAM", List.of("id INT PK", "msg TEXT"));
+        catalogue.put(legacy.nom, legacy);
+
+        // ALTER TABLE (TD 4 Partie 2)
+        catalogue.get("ETUDIANT").colonnes.add("Login VARCHAR(50) UNIQUE");
+        catalogue.get("ETUDIANT").colonnes.add("PassWord VARCHAR(60)");
+
+        for (TableSchema t : catalogue.values()) {
+            System.out.println("TABLE " + t.nom + " [ENGINE=" + t.moteur + "]"
+                + " | FK=" + t.supporteFK() + " | ACID=" + t.supporteTransactions());
+            System.out.println("  Colonnes : " + t.colonnes);
+        }
+
+        // DROP TABLE IF EXISTS
+        catalogue.remove("LOG_ARCHIVE");
+        System.out.println("Tables restantes après DROP : " + catalogue.keySet());
+    }
+}
+`,
+          expected: `TABLE ETUDIANT [ENGINE=InnoDB] | FK=true | ACID=true
+  Colonnes : [idEtudiant INT PK AUTO_INCREMENT, nom VARCHAR(100) NOT NULL, cne VARCHAR(30) UNIQUE, Login VARCHAR(50) UNIQUE, PassWord VARCHAR(60)]
+TABLE LOG_ARCHIVE [ENGINE=MyISAM] | FK=false | ACID=false
+  Colonnes : [id INT PK, msg TEXT]
+Tables restantes après DROP : [ETUDIANT]
+`,
+          note: 'Cette simulation illustre l’évolution LDD d’une table (`CREATE`, `ALTER` comme au TD 4 Partie 2, `DROP`) et la différence fonctionnelle critique entre `InnoDB` et `MyISAM`.'
+        }
+      ]
+    },
+    {
+      id: 'ch4-integrite-contraintes',
+      title: 'Intégrité des données et contraintes SQL (PK, FK, UNIQUE, CHECK)',
+      content: `## L'essentiel
+
+- Le SGBD est le **dernier rempart** de la qualité des données : plusieurs clients (Java, scripts, web) peuvent accéder à la base, donc les règles essentielles doivent être déclarées dans le schéma SQL.
+- **4 types d’intégrité** :
+  1. **Entité** : \`PRIMARY KEY\`, \`UNIQUE\`, \`NOT NULL\` (aucun doublon de CNE ou d’APOGEE).
+  2. **Domaine** : types SQL, \`CHECK (valeur BETWEEN 0 AND 20)\`, \`DEFAULT\`, \`NOT NULL\`.
+  3. **Référentielle** : \`FOREIGN KEY ... REFERENCES ...\` avec \`ON DELETE\` / \`ON UPDATE\`.
+  4. **Métier** : règles complexes assurées par transactions (CH6) et couche service.
+- **Actions référentielles** : \`RESTRICT\` (défaut, refuse de supprimer un parent référencé), \`CASCADE\` (supprime les enfants), \`SET NULL\` (met la FK à \`NULL\`).
+
+## Déclarer les contraintes dans le schéma
+
+\`\`\`sql
+CREATE TABLE EVALUATION (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    id_etudiant INT NOT NULL,
+    id_module   INT NOT NULL,
+    valeur      DECIMAL(4,2) NOT NULL,
+    annee       CHAR(9) NOT NULL DEFAULT '2026-2027',
+    CONSTRAINT uq_eval UNIQUE (id_etudiant, id_module, annee),
+    CONSTRAINT ck_note CHECK (valeur BETWEEN 0 AND 20),
+    CONSTRAINT fk_eval_etud FOREIGN KEY (id_etudiant)
+        REFERENCES ETUDIANT(idEtudiant)
+        ON DELETE CASCADE
+        ON UPDATE RESTRICT,
+    CONSTRAINT fk_eval_mod FOREIGN KEY (id_module)
+        REFERENCES MODULE(idModule)
+        ON DELETE RESTRICT
+) ENGINE=InnoDB;
+\`\`\`
+
+## Tableau des 4 intégrités et complémentarité SGBD / Java
+
+| Type d’intégrité | Mécanismes SQL | Exemple gestion universitaire |
+|---|---|---|
+| **Entité** | \`PRIMARY KEY\`, \`UNIQUE\`, \`NOT NULL\` | Deux étudiants n’ont jamais le même \`cne\` (erreur MySQL 1062) |
+| **Domaine** | Types, \`CHECK\`, \`DEFAULT\`, \`NOT NULL\` | Note comprise entre \`0\` et \`20\` |
+| **Référentielle** | \`FOREIGN KEY\`, \`ON DELETE / ON UPDATE\` | Une note référence un étudiant et un module existants |
+| **Métier** | Transactions, couche service Java | Réaffecter les étudiants avant de supprimer une filière (TD 4 Q4) |
+
+:::exam Contrôle SGBD vs contrôle Java
+- **Côté Java** : confort utilisateur (message clair immédiat, évite un aller-retour réseau inutile).
+- **Côté SGBD** : garantie absolue d’intégrité même si une autre application ou un script SQL écrit dans la base. Les deux niveaux sont **complémentaires** ; le code Java ne remplace jamais les contraintes SQL.
+- \`CHECK\` est effectivement appliqué à partir de **MySQL 8.0.16** (et MariaDB 10.2.1).
+:::
+
+:::piege ON DELETE SET NULL sur colonne NOT NULL
+Si une clé étrangère est déclarée \`NOT NULL\`, \`ON DELETE SET NULL\` échoue : la colonne doit autoriser \`NULL\` pour pouvoir utiliser \`SET NULL\`.
+:::`,
+      examples: [
+        {
+          id: 'ch4-integrite-demo',
+          title: 'Moteur de validation des contraintes SQL (PK, UNIQUE, CHECK, FK, ON DELETE)',
+          code: `import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class Main {
+    static class MiniSGBD {
+        private final Map<Integer, String> etudiants = new LinkedHashMap<>(); // id -> cne
+        private final List<String> notes = new ArrayList<>(); // "idEtud:module:valeur"
+
+        void insererEtudiant(int id, String cne) {
+            if (etudiants.containsKey(id)) {
+                System.out.println("ERREUR PK : idEtudiant=" + id + " existe déjà.");
+                return;
+            }
+            if (cne == null || cne.isBlank()) {
+                System.out.println("ERREUR NOT NULL : cne obligatoire.");
+                return;
+            }
+            if (etudiants.containsValue(cne)) {
+                System.out.println("ERREUR 1062 UNIQUE : CNE " + cne + " déjà utilisé.");
+                return;
+            }
+            etudiants.put(id, cne);
+            System.out.println("OK INSERT ETUDIANT (" + id + ", " + cne + ")");
+        }
+
+        void insererNote(int idEtud, String module, double valeur) {
+            if (!etudiants.containsKey(idEtud)) {
+                System.out.println("ERREUR 1452 FK : étudiant " + idEtud + " inexistant.");
+                return;
+            }
+            if (valeur < 0 || valeur > 20) {
+                System.out.println("ERREUR CHECK : note " + valeur + " hors [0, 20].");
+                return;
+            }
+            notes.add(idEtud + ":" + module + ":" + valeur);
+            System.out.println("OK INSERT NOTE (etud=" + idEtud + ", " + module + ", " + valeur + ")");
+        }
+
+        void supprimerEtudiant(int idEtud, String modeOnDelete) {
+            boolean aDesNotes = notes.stream().anyMatch(n -> n.startsWith(idEtud + ":"));
+            if (aDesNotes && "RESTRICT".equals(modeOnDelete)) {
+                System.out.println("ERREUR 1451 FK RESTRICT : impossible de supprimer étudiant " + idEtud + " (notes associées).");
+                return;
+            }
+            if ("CASCADE".equals(modeOnDelete)) {
+                notes.removeIf(n -> n.startsWith(idEtud + ":"));
+            }
+            etudiants.remove(idEtud);
+            System.out.println("OK DELETE ETUDIANT " + idEtud + " (" + modeOnDelete + ") -> notes restantes : " + notes.size());
+        }
+    }
+
+    public static void main(String[] args) {
+        MiniSGBD db = new MiniSGBD();
+        db.insererEtudiant(1, "P130045");
+        db.insererEtudiant(2, "P130045"); // viole UNIQUE
+        db.insererNote(1, "Java", 16.5);
+        db.insererNote(1, "SQL", 24.0);   // viole CHECK
+        db.insererNote(99, "Java", 12.0); // viole FK
+        db.supprimerEtudiant(1, "RESTRICT");
+        db.supprimerEtudiant(1, "CASCADE");
+    }
+}
+`,
+          expected: `OK INSERT ETUDIANT (1, P130045)
+ERREUR 1062 UNIQUE : CNE P130045 déjà utilisé.
+OK INSERT NOTE (etud=1, Java, 16.5)
+ERREUR CHECK : note 24.0 hors [0, 20].
+ERREUR 1452 FK : étudiant 99 inexistant.
+ERREUR 1451 FK RESTRICT : impossible de supprimer étudiant 1 (notes associées).
+OK DELETE ETUDIANT 1 (CASCADE) -> notes restantes : 0
+`,
+          note: 'Cette simulation montre les codes et réactions réels de MySQL InnoDB face aux violations de `UNIQUE` (1062), `CHECK`, `FOREIGN KEY` à l’insertion (1452) et à la suppression (`RESTRICT` 1451 vs `CASCADE`).'
+        }
+      ]
+    },
+    {
+      id: 'ch4-dml-crud',
+      title: 'Langage LMD (DML) : INSERT, UPDATE, DELETE et SELECT',
+      content: `## L'essentiel
+
+- Le **LMD / DML** (*Data Manipulation Language*) manipule les **enregistrements (tuples)** dans les tables :
+  - **\`INSERT INTO table (col1, col2) VALUES (v1, v2)\`** : insère une ou plusieurs lignes.
+  - **\`SELECT colonnes FROM table WHERE condition ORDER BY ...\`** : interroge et filtre les données.
+  - **\`UPDATE table SET col = val WHERE condition\`** : met à jour les lignes ciblées.
+  - **\`DELETE FROM table WHERE condition\`** : supprime les lignes ciblées.
+- **Filtrage** : opérateurs \`=\`, \`<>\`, \`BETWEEN\`, \`IN\`, \`IS NULL\` / \`IS NOT NULL\`, et **\`LIKE\`** (\`%\` = 0 à n caractères, \`_\` = 1 caractère exact).
+- **Agrégation** : \`COUNT(*)\`, \`AVG()\`, \`MIN()\`, \`MAX()\`, \`SUM()\` combinés à \`GROUP BY\` et \`HAVING\`.
+
+## Syntaxe CRUD sur DBFSTetouan
+
+\`\`\`sql
+-- 1. INSERT : préciser toujours la liste des colonnes (robuste aux ALTER TABLE)
+INSERT INTO ETUDIANT (nom, prenom, email, cne, apogee, fkFiliere)
+VALUES ('Benali', 'Amine', 'amine@uae.ac.ma', 'P130045', '2200145', 1);
+
+-- 2. SELECT avec filtres, LIKE et tri
+SELECT idEtudiant, nom, prenom, apogee
+FROM ETUDIANT
+WHERE nom LIKE 'B%' AND fkFiliere = 1
+ORDER BY nom ASC, prenom ASC;
+
+-- 3. UPDATE ciblé par clé unique
+UPDATE ETUDIANT
+SET email = 'a.benali@uae.ac.ma'
+WHERE apogee = '2200145';
+
+-- 4. DELETE ciblé
+DELETE FROM NOTE WHERE fkEtudiant = 1;
+
+-- 5. Agrégation : moyenne par étudiant (filtrée avec HAVING)
+SELECT fkEtudiant, COUNT(*) AS nb_modules, AVG(valeur_note) AS moyenne
+FROM NOTE
+GROUP BY fkEtudiant
+HAVING AVG(valeur_note) >= 10;
+\`\`\`
+
+## Correspondance CRUD ↔ SQL ↔ JDBC
+
+| Opération CRUD | Ordre SQL | Méthode JDBC (CH5) |
+|---|---|---|
+| **C**reate | \`INSERT INTO ...\` | \`executeUpdate()\` → nombre de lignes insérées |
+| **R**ead | \`SELECT ...\` | \`executeQuery()\` → \`ResultSet\` |
+| **U**pdate | \`UPDATE ... SET ... WHERE ...\` | \`executeUpdate()\` → nombre de lignes modifiées |
+| **D**elete | \`DELETE FROM ... WHERE ...\` | \`executeUpdate()\` → nombre de lignes supprimées |
+
+:::exam Pièges classiques en SQL
+- **Oublier \`WHERE\`** dans un \`UPDATE\` ou \`DELETE\` modifie ou supprime **toutes les lignes de la table** !
+- En SQL, on ne teste jamais \`col = NULL\` (toujours inconnu) : utilisez **\`IS NULL\`** ou **\`IS NOT NULL\`**.
+- \`WHERE\` filtre **avant** \`GROUP BY\` ; \`HAVING\` filtre **après** l’agrégation (\`AVG\`, \`COUNT\`…).
+:::
+
+:::astuce Clause LIKE
+\`WHERE nom LIKE 'Ben%'\` trouve les noms commençant par \`Ben\` ; \`LIKE '%ali%'\` trouve ceux contenant \`ali\`. C’est exactement la clause illustrée en fin de CH5.
+:::`,
+      examples: [
+        {
+          id: 'ch4-dml-demo',
+          title: 'Moteur LMD en mémoire : INSERT, SELECT LIKE, UPDATE, DELETE et AVG',
           code: `import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 public class Main {
-    record Etudiant(String nom, int note, int age) implements Comparable<Etudiant> {
-        @Override
-        public int compareTo(Etudiant autre) {
-            return nom.compareTo(autre.nom);
-        }
-    }
+    static class LigneEtudiant {
+        int id;
+        String nom;
+        String apogee;
+        double note;
 
-    static List<String> noms(List<Etudiant> liste) {
-        List<String> resultat = new ArrayList<>();
-        for (Etudiant e : liste) {
-            resultat.add(e.nom() + "(" + e.note() + ")");
+        LigneEtudiant(int id, String nom, String apogee, double note) {
+            this.id = id;
+            this.nom = nom;
+            this.apogee = apogee;
+            this.note = note;
         }
-        return resultat;
     }
 
     public static void main(String[] args) {
-        List<Etudiant> etudiants = new ArrayList<>(List.of(
-            new Etudiant("Salma", 16, 21),
-            new Etudiant("Omar", 12, 23),
-            new Etudiant("Amina", 16, 20),
-            new Etudiant("Yassine", 12, 22)
-        ));
+        List<LigneEtudiant> table = new ArrayList<>();
+        // INSERT INTO ETUDIANT ...
+        table.add(new LigneEtudiant(1, "Benali", "220010", 14.5));
+        table.add(new LigneEtudiant(2, "Alami", "220011", 9.5));
+        table.add(new LigneEtudiant(3, "Bennani", "220012", 16.5));
 
-        List<Etudiant> parNom = new ArrayList<>(etudiants);
-        parNom.sort(Comparator.naturalOrder());
-        System.out.println("Ordre naturel (nom) : " + noms(parNom));
+        // UPDATE ETUDIANT SET note = 11.0 WHERE apogee = '220011'
+        int modifiees = 0;
+        for (LigneEtudiant e : table) {
+            if ("220011".equals(e.apogee)) {
+                e.note = 11.0;
+                modifiees++;
+            }
+        }
+        System.out.println("UPDATE lignes affectées : " + modifiees);
 
-        List<Etudiant> parNote = new ArrayList<>(etudiants);
-        parNote.sort(Comparator.comparingInt(Etudiant::note).reversed()
-                .thenComparing(Etudiant::nom));
-        System.out.println("Note décroissante puis nom : " + noms(parNote));
+        // SELECT nom, note FROM ETUDIANT WHERE nom LIKE 'Ben%' ORDER BY note DESC
+        System.out.println("SELECT WHERE nom LIKE 'Ben%' ORDER BY note DESC :");
+        table.stream()
+            .filter(e -> e.nom.startsWith("Ben"))
+            .sorted(Comparator.comparingDouble((LigneEtudiant e) -> e.note).reversed())
+            .forEach(e -> System.out.printf(Locale.ROOT, "  %s (APOGEE=%s) -> %.1f%n", e.nom, e.apogee, e.note));
 
-        List<Etudiant> parAge = new ArrayList<>(etudiants);
-        parAge.sort(Comparator.comparingInt(Etudiant::age)
-                .thenComparing(Etudiant::nom));
-        System.out.println("Âge croissant puis nom : " + noms(parAge));
+        // SELECT COUNT(*), AVG(note) FROM ETUDIANT
+        double avg = table.stream().mapToDouble(e -> e.note).average().orElse(0.0);
+        System.out.printf(Locale.ROOT, "COUNT(*) = %d | AVG(note) = %.2f%n", table.size(), avg);
 
-        etudiants.sort(Comparator.comparing(Etudiant::nom, Comparator.reverseOrder()));
-        System.out.println("Nom décroissant : " + noms(etudiants));
+        // DELETE FROM ETUDIANT WHERE apogee = '220011'
+        boolean supprime = table.removeIf(e -> "220011".equals(e.apogee));
+        System.out.println("DELETE apogee='220011' -> " + (supprime ? 1 : 0) + " ligne, reste " + table.size());
     }
 }
 `,
-          expected: `Ordre naturel (nom) : [Amina(16), Omar(12), Salma(16), Yassine(12)]
-Note décroissante puis nom : [Amina(16), Salma(16), Omar(12), Yassine(12)]
-Âge croissant puis nom : [Amina(16), Salma(16), Yassine(12), Omar(12)]
-Nom décroissant : [Yassine(12), Salma(16), Omar(12), Amina(16)]
+          expected: `UPDATE lignes affectées : 1
+SELECT WHERE nom LIKE 'Ben%' ORDER BY note DESC :
+  Bennani (APOGEE=220012) -> 16.5
+  Benali (APOGEE=220010) -> 14.5
+COUNT(*) = 3 | AVG(note) = 14.00
+DELETE apogee='220011' -> 1 ligne, reste 2
 `,
-          note: '`Comparable` fournit l’ordre naturel alphabétique. Les `Comparator` externes combinent plusieurs critères : note décroissante puis nom, âge croissant puis nom. `Comparator.comparing(clé, Comparator.reverseOrder())` inverse uniquement la clé.'
+          note: 'Cette simulation montre l’effet exact des quatre opérations LMD (`INSERT`, `UPDATE`, `SELECT ... LIKE ... ORDER BY`, `DELETE`) ainsi que le calcul d’agrégats (`COUNT`, `AVG`).'
         }
       ]
     },
     {
-      id: 'ch4-lambdas',
-      title: 'Lambdas et interfaces fonctionnelles',
-      content: `## Syntaxe d’une lambda
+      id: 'ch4-jointures-schema',
+      title: 'Jointures SQL et schéma relationnel DBFSTetouan',
+      content: `## L'essentiel
 
-Une **expression lambda** est une fonction anonyme qui implémente une **interface fonctionnelle** :
+- Le projet fil rouge **Gestion Universitaire** repose sur la base **\`DBFSTetouan\`** (TD 3 & TD 4) composée de 8 tables reliées par clés étrangères : \`DEPARTEMENT\`, \`SERVICE\`, \`FILIERE\`, \`ETUDIANT\`, \`PROFESSEUR\`, \`ADMINISTRATEUR\`, \`MODULE\`, \`NOTE\`.
+- **\`INNER JOIN\`** ne retourne que les lignes qui ont une correspondance dans les **deux** tables.
+- **\`LEFT JOIN\`** retourne **toutes** les lignes de la table de gauche, même si aucune correspondance n’existe à droite (colonnes de droite à \`NULL\`).
+- Les jointures permettent d’afficher un nom lisible (ex. nom de la filière ou de la catégorie dans \`StoreDB\`) au lieu d’un simple identifiant numérique \`fkFiliere\` / \`RefCategorie\`.
 
-\`\`\`java
-(a, b) -> a + b                 // expression, type inféré
-x -> x * 2                      // un paramètre sans parenthèses
-() -> 42                        // aucun paramètre
-(String s) -> s.length()        // type explicite
-(a, b) -> {                     // bloc avec return
-    int somme = a + b;
-    return somme;
-}
-\`\`\`
+## Graphe relationnel simplifié de DBFSTetouan
 
-Une lambda n’a **pas de type propre** : son type est celui de l’interface cible (**target typing**). La même lambda peut donc être un \`Function<Integer, Integer>\` ou un \`IntUnaryOperator\` selon le contexte.
+:::diagram
+DEPARTEMENT ──1..*──▶ FILIERE ──1..*──▶ ETUDIANT ──1..*──▶ NOTE
+     │                   │                                   ▲
+   1..*                1..*                                1..*
+     ▼                   ▼                                   │
+PROFESSEUR ──1..*──▶  MODULE ────────────────────────────────┘
 
-## Capture de variables
-
-Une lambda capture les variables locales de l’environnement, mais seulement si elles sont **effectivement finales** (jamais réaffectées) :
-
-\`\`\`java
-int seuil = 10;                  // effectivement final
-Predicate<Integer> grand = n -> n > seuil;   // OK
-// seuil = 20;                  // interdit si seuil est capturé
-\`\`\`
-
-Les **champs** d’instance et les variables **statiques** peuvent, eux, être modifiés. Dans une lambda, \`this\` désigne l’instance englobante (contrairement à une classe anonyme, où \`this\` désigne l’objet anonyme).
-
-## @FunctionalInterface
-
-Une interface fonctionnelle possède **exactement une méthode abstraite** (les méthodes \`default\` et \`static\` ne comptent pas). L’annotation \`@FunctionalInterface\` fait vérifier cette règle par le compilateur, sans effet à l’exécution.
-
-## Les interfaces du paquet java.util.function
-
-| Interface | Méthode | Signature | Exemple |
-|---|---|---|---|
-| \`Function<T, R>\` | \`apply\` | \`R apply(T t)\` | \`String::length\` |
-| \`BiFunction<T, U, R>\` | \`apply\` | \`R apply(T t, U u)\` | \`(a, b) -> a + b\` |
-| \`UnaryOperator<T>\` | \`apply\` | \`T apply(T t)\` | \`s -> s.trim()\` |
-| \`BinaryOperator<T>\` | \`apply\` | \`T apply(T a, T b)\` | \`Integer::sum\` |
-| \`Predicate<T>\` | \`test\` | \`boolean test(T t)\` | \`s -> !s.isEmpty()\` |
-| \`BiPredicate<T, U>\` | \`test\` | \`boolean test(T t, U u)\` | \`(s, n) -> s.length() == n\` |
-| \`Consumer<T>\` | \`accept\` | \`void accept(T t)\` | \`System.out::println\` |
-| \`Supplier<T>\` | \`get\` | \`T get()\` | \`() -> "défaut"\` |
-
-Des variantes **primitives** évitent l’autoboxing : \`IntPredicate\`, \`IntUnaryOperator\`, \`IntBinaryOperator\`, \`ToIntFunction<T>\`, \`IntFunction<R>\`, \`IntSupplier\`, \`ObjIntConsumer<T>\`, etc.
-
-## Composition
-
-\`\`\`java
-Function<Integer, Integer> doubler = x -> x * 2;
-Function<Integer, Integer> plusUn = x -> x + 1;
-doubler.andThen(plusUn).apply(5);   // 11  : d'abord doubler, puis +1
-doubler.compose(plusUn).apply(5);   // 12  : d'abord +1, puis doubler
-
-Predicate<String> vide = String::isEmpty;
-Predicate<String> court = s -> s.length() < 3;
-vide.negate().and(court).test("ab");        // true
-Predicate.not(String::isBlank);             // Java 11+
-\`\`\`
-
-## Références de méthodes
-
-| Forme | Exemple | Équivalent lambda |
-|---|---|---|
-| Méthode statique | \`Integer::parseInt\` | \`s -> Integer.parseInt(s)\` |
-| Méthode d’instance sur un objet | \`System.out::println\` | \`x -> System.out.println(x)\` |
-| Méthode d’instance sur le paramètre | \`String::toUpperCase\` | \`s -> s.toUpperCase()\` |
-| Constructeur | \`StringBuilder::new\` | \`() -> new StringBuilder()\` |
-| Constructeur avec argument | \`ArrayList::new\` | \`n -> new ArrayList<>(n)\` |
-
-:::exam À retenir
-- Une lambda implémente une **interface fonctionnelle** : une seule méthode abstraite.
-- \`andThen\` enchaîne dans l’ordre d’écriture ; \`compose\` applique d’abord l’argument.
-- Une variable locale capturée doit être **effectivement finale**.
-- \`Predicate\` renvoie \`boolean\`, \`Consumer\` ne renvoie rien, \`Supplier\` ne prend rien, \`Function\` transforme.
-- Les variantes primitives (\`IntUnaryOperator\`…) évitent le coût de l’autoboxing.
+SERVICE ─────1..*──▶ ADMINISTRATEUR
 :::
 
-:::piege Lambdas et exceptions vérifiées
-Une lambda ne peut pas propager une exception vérifiée qui n’est pas déclarée par la méthode de l’interface. Pour un traitement d’E/S dans un \`forEach\`, encapsulez l’appel dans un \`try/catch\` ou écrivez une méthode utilitaire. De même, une lambda qui modifie une variable locale ne compile pas : utilisez un tableau d’un élément ou un \`AtomicInteger\`.
+## Requêtes avec jointures (issues des TD 4 et Examen 2026)
+
+\`\`\`sql
+-- TD 4 (GestionEtudiant) : LEFT JOIN pour afficher même les étudiants sans filière
+SELECT e.idEtudiant, e.nom, e.prenom, e.apogee, f.nom AS nomFiliere
+FROM ETUDIANT e
+LEFT JOIN FILIERE f ON e.fkFiliere = f.idFiliere
+ORDER BY e.nom, e.prenom;
+
+-- Examen Normale 2026 (StoreDB Q4) : INNER JOIN Produit <-> Categorie
+SELECT p.IdPrd, p.NomPrd, p.Prix, c.NomCat
+FROM Produit p
+INNER JOIN Categorie c ON p.RefCategorie = c.IdCat;
+
+-- TD 4 Q4 : suppression des notes de tous les modules d'une filière (DELETE avec JOIN)
+DELETE n FROM NOTE n
+INNER JOIN MODULE m ON n.fkModule = m.idModule
+WHERE m.fkFiliere = ?;
+\`\`\`
+
+| Type de jointure | Lignes conservées | Exemple d’usage |
+|---|---|---|
+| \`INNER JOIN\` | Uniquement les paires appariées | Notes d’un étudiant avec le nom du module |
+| \`LEFT JOIN\` | Toute la table gauche + correspondances droites (\`NULL\` sinon) | Tous les étudiants, même non encore affectés à une filière |
+
+:::exam Question classique d’examen
+À l’Examen Normale 2026 (Q4 \`loadproduct()\`), on demande d’afficher **le nom de la catégorie au lieu de son \`RefCategorie\`** : la solution attendue est un \`SELECT p.IdPrd, p.NomPrd, p.Prix, c.NomCat FROM Produit p INNER JOIN Categorie c ON p.RefCategorie = c.IdCat\`.
+:::
+
+:::piege Produit cartésien involontaire
+Écrire \`FROM ETUDIANT, FILIERE\` sans clause \`WHERE\` ni \`ON\` produit le **produit cartésien** (N × M lignes). Préférez toujours la syntaxe explicite \`JOIN ... ON ...\`.
 :::`,
       examples: [
         {
-          id: 'ch4-lambda-demo',
-          title: 'Chaîner Predicate, Function et Consumer avec des références de méthodes',
+          id: 'ch4-jointures-demo',
+          title: 'Simulation INNER JOIN vs LEFT JOIN sur ETUDIANT et FILIERE',
           code: `import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.function.Supplier;
+import java.util.Map;
 
 public class Main {
-    static String formater(String texte) {
-        return texte.trim().toUpperCase();
-    }
+    record Filiere(int id, String nom) {}
+    record Etudiant(int id, String nom, Integer fkFiliere) {}
 
     public static void main(String[] args) {
-        List<String> mots = List.of("  java ", "stream", "", "lambda", "  api  ");
+        Map<Integer, Filiere> filieres = Map.of(
+            1, new Filiere(1, "IIDL"),
+            2, new Filiere(2, "SMI")
+        );
+        List<Etudiant> etudiants = List.of(
+            new Etudiant(1, "Amine Benali", 1),
+            new Etudiant(2, "Sara Alami", 2),
+            new Etudiant(3, "Youssef Idrissi", null) // pas encore affecté
+        );
 
-        Predicate<String> nonVide = s -> !s.isBlank();
-        Predicate<String> court = s -> s.trim().length() <= 4;
-        Predicate<String> valide = nonVide.and(court.negate().or(s -> s.contains("a")));
-
-        Function<String, String> nettoyer = String::trim;
-        Function<String, String> majuscules = String::toUpperCase;
-        Function<String, String> pipeline = nettoyer.andThen(majuscules).andThen(s -> s + "!");
-
-        Consumer<String> afficher = s -> System.out.println("  " + s);
-        Supplier<String> separateur = () -> "-".repeat(20);
-
-        System.out.println(separateur.get());
-        for (String mot : mots) {
-            if (valide.test(mot)) {
-                afficher.accept(pipeline.apply(mot));
+        System.out.println("=== INNER JOIN ETUDIANT <-> FILIERE ===");
+        for (Etudiant e : etudiants) {
+            if (e.fkFiliere != null && filieres.containsKey(e.fkFiliere)) {
+                System.out.println("  " + e.nom + " -> " + filieres.get(e.fkFiliere).nom());
             }
         }
 
-        System.out.println("Méthode statique : " + Main.formater("  generics  "));
-        Function<Integer, String> nombre = String::valueOf;
-        System.out.println("Référence String::valueOf : " + nombre.apply(42));
-        Supplier<StringBuilder> fabrique = StringBuilder::new;
-        System.out.println("Référence constructeur : " + fabrique.get().append("ok"));
-        System.out.println("andThen : " + nettoyer.andThen(majuscules).apply("  test  "));
+        System.out.println("=== LEFT JOIN ETUDIANT -> FILIERE ===");
+        for (Etudiant e : etudiants) {
+            Filiere f = (e.fkFiliere == null) ? null : filieres.get(e.fkFiliere);
+            String nomFiliere = (f != null) ? f.nom() : "NULL";
+            System.out.println("  " + e.nom + " -> " + nomFiliere);
+        }
     }
 }
 `,
-          expected: `--------------------
-  JAVA!
-  STREAM!
-  LAMBDA!
-  API!
-Méthode statique : GENERICS
-Référence String::valueOf : 42
-Référence constructeur : ok
-andThen : TEST
+          expected: `=== INNER JOIN ETUDIANT <-> FILIERE ===
+  Amine Benali -> IIDL
+  Sara Alami -> SMI
+=== LEFT JOIN ETUDIANT -> FILIERE ===
+  Amine Benali -> IIDL
+  Sara Alami -> SMI
+  Youssef Idrissi -> NULL
 `,
-          note: '`court.negate()` inverse un prédicat, `or` combine deux conditions. `andThen` enchaîne nettoyage, majuscules puis suffixe. `String::trim`, `String::toUpperCase`, `String::valueOf` et `StringBuilder::new` illustrent les quatre formes de références de méthodes.'
+          note: 'Avec `INNER JOIN`, Youssef Idrissi (`fkFiliere = null`) est exclu ; avec `LEFT JOIN` (utilisé dans `GestionEtudiant.java` du TD 4), il apparaît avec `nomFiliere = NULL`.'
         }
       ]
     },
     {
-      id: 'ch4-streams',
-      title: 'Stream API et Optional : traiter les données en pipeline',
-      content: `## Stream vs collection
+      id: 'ch4-admin-scripts',
+      title: 'Administration MySQL : utilisateurs, privilèges et sauvegarde',
+      content: `## L'essentiel
 
-Une \`Collection\` **stocke** des éléments ; un \`Stream\` **décrit un traitement** et ne stocke rien. Un stream :
+- **Principe du moindre privilège** : l’application Java ne doit **jamais** se connecter avec \`root\` en production. Créez un compte applicatif dédié (\`'app_java'@'localhost'\`) limité à \`SELECT, INSERT, UPDATE, DELETE\` (jamais \`DROP\`, \`ALTER\` ou \`CREATE\`).
+- Un compte MySQL s’identifie par le couple **\`'utilisateur'@'hôte'\`** : évitez l’hôte générique \`'%'\` (toutes machines) avec des droits larges.
+- **Scripts \`.sql\`** : regrouper \`CREATE TABLE\` et \`INSERT\` dans un fichier versionné sous Git et l’exécuter avec \`SOURCE fichier.sql;\` ou \`mysql -u root -p < fichier.sql\`.
+- **Sauvegarde / restauration** : **\`mysqldump\`** exporte la structure et les données vers un fichier \`.sql\` avant toute opération risquée.
 
-- ne modifie **jamais** la source ;
-- est **paresseux** : les opérations intermédiaires ne s’exécutent qu’au déclenchement d’une opération terminale ;
-- ne peut être **consommé qu’une seule fois** (sinon \`IllegalStateException\`).
+## Gestion des comptes et des privilèges
 
-\`\`\`diagram
-Source            Opérations intermédiaires (lazy)              Terminal
-List/Array  ──▶  filter ─▶ map ─▶ sorted ─▶ limit  ──▶  collect / count / forEach
-                 (rien ne s'exécute avant l'opération terminale)
+\`\`\`sql
+-- Créer un compte dédié à l'application Java
+CREATE USER 'app_java'@'localhost'
+  IDENTIFIED BY 'Mot_de_passe_fort_2026';
+
+-- Accorder uniquement les droits LMD sur DBFSTetouan
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON DBFSTetouan.*
+  TO 'app_java'@'localhost';
+
+-- Inspecter ou retirer un droit
+SHOW GRANTS FOR 'app_java'@'localhost';
+REVOKE DELETE ON DBFSTetouan.* FROM 'app_java'@'localhost';
+DROP USER 'app_java'@'localhost';
 \`\`\`
 
-\`\`\`java
-List<String> resultat = noms.stream()
-        .filter(n -> n.length() > 3)
-        .map(String::toUpperCase)
-        .sorted()
-        .collect(Collectors.toList());
+## Scripts SQL et sauvegarde mysqldump
+
+\`\`\`bash
+# Exécuter un script de schéma depuis le terminal
+mysql -u root -p < DBFSTetouan.sql
+
+# Exporter (sauvegarder) toute la base
+mysqldump -u root -p DBFSTetouan > sauvegarde_dbfst.sql
+
+# Restaurer une sauvegarde
+mysql -u root -p DBFSTetouan < sauvegarde_dbfst.sql
 \`\`\`
 
-## Opérations intermédiaires et terminales
-
-| Intermédiaires (retournent un Stream) | Terminales (produisent un résultat) |
-|---|---|
-| \`filter\`, \`map\`, \`flatMap\` | \`collect\`, \`count\`, \`reduce\` |
-| \`distinct\`, \`sorted\`, \`limit\`, \`skip\` | \`forEach\`, \`toArray\` |
-| \`peek\` (débogage), \`mapToInt\` | \`anyMatch\`, \`allMatch\`, \`noneMatch\` |
-| \`takeWhile\`, \`dropWhile\` (Java 9+) | \`findFirst\`, \`findAny\`, \`min\`, \`max\` |
-
-\`flatMap\` « aplatit » une structure imbriquée : \`Stream<List<String>>\` devient \`Stream<String>\`.
-
-## Collectors essentiels
-
-| Collector | Résultat |
-|---|---|
-| \`toList()\`, \`toSet()\` | liste / ensemble |
-| \`joining(", ")\` | chaîne concaténée |
-| \`counting()\` | nombre d’éléments |
-| \`summingInt(f)\`, \`averagingDouble(f)\` | somme / moyenne |
-| \`groupingBy(f)\` | \`Map<K, List<T>>\` |
-| \`groupingBy(f, downstream)\` | agrégat par groupe |
-| \`partitioningBy(p)\` | \`Map<Boolean, List<T>>\` |
-| \`toMap(k, v)\` | \`Map<K, V>\` (attention aux doublons) |
-
-\`\`\`java
-Map<String, Long> parVille = clients.stream()
-        .collect(Collectors.groupingBy(Client::ville, Collectors.counting()));
-\`\`\`
-
-Pour un ordre **déterministe**, fournissez \`TreeMap::new\` comme fabrique : \`groupingBy(f, TreeMap::new, counting())\`, ou triez les clés avant l’affichage. \`toMap\` lève \`IllegalStateException\` en cas de clé dupliquée, sauf si vous fournissez une fonction de fusion.
-
-## Streams primitifs
-
-\`mapToInt\`, \`mapToLong\`, \`mapToDouble\` produisent un \`IntStream\`/\`LongStream\`/\`DoubleStream\` qui évite l’autoboxing et offre \`sum()\`, \`average()\`, \`min()\`, \`max()\`, \`summaryStatistics()\`.
-
-\`\`\`java
-IntSummaryStatistics stats = ventes.stream().mapToInt(Vente::quantite).summaryStatistics();
-System.out.println(stats.getCount() + " / " + stats.getSum() + " / " + stats.getAverage());
-IntStream.rangeClosed(1, 5).sum();   // 15
-\`\`\`
-
-## Optional : absence explicite
-
-\`Optional<T>\` représente une valeur **présente ou absente**, ce qui évite de renvoyer \`null\` implicitement.
-
-| Méthode | Rôle |
-|---|---|
-| \`Optional.of(v)\` | valeur non nulle (sinon \`NullPointerException\`) |
-| \`Optional.ofNullable(v)\` | valeur ou vide |
-| \`Optional.empty()\` | vide |
-| \`orElse(d)\` | valeur ou défaut **évalué immédiatement** |
-| \`orElseGet(s)\` | valeur ou défaut **calculé à la demande** |
-| \`orElseThrow()\` | valeur ou exception |
-| \`map\`, \`flatMap\`, \`filter\` | transformation conditionnelle |
-| \`ifPresent\`, \`ifPresentOrElse\` | action si présente (ou sinon) |
-| \`isPresent\`, \`isEmpty\` | tests |
-
-\`\`\`java
-String ville = Optional.ofNullable(client)
-        .map(Client::adresse)
-        .map(Adresse::ville)
-        .orElse("inconnue");
-\`\`\`
-
-## Parallélisme et pièges
-
-\`parallelStream()\` découpe le travail sur le \`ForkJoinPool\` commun. À réserver aux traitements **volumineux**, **CPU**, sans état partagé mutable : pour de petites collections, le surcoût est supérieur au gain. L’ordre n’est pas garanti avec \`forEach\` en parallèle ; utilisez \`forEachOrdered\`.
-
-:::exam À retenir
-- Un stream est **paresseux** et **à usage unique** ; seule l’opération terminale déclenche le calcul.
-- \`map\` transforme 1→1, \`flatMap\` transforme 1→n.
-- \`groupingBy\` + \`counting\` compte par groupe ; \`partitioningBy\` sépare selon un booléen.
-- \`orElse\` évalue toujours son argument ; \`orElseGet\` seulement si nécessaire.
-- \`average()\` renvoie un \`OptionalDouble\`, pas un \`double\`.
+:::exam Pourquoi le moindre privilège est vital pour la sécurité (lien CH6)
+Si une application subit une **injection SQL** (CH6) alors qu’elle se connecte avec \`root\`, l’attaquant peut exécuter \`DROP TABLE\` ou lire d’autres bases. Avec un compte limité à \`SELECT, INSERT, UPDATE, DELETE\` sur une seule base, le rayon d’impact est fortement réduit.
 :::
 
-:::piege Ne réutilisez jamais un stream
-Un stream consommé ne peut pas être rejoué : \`Stream<String> s = list.stream(); s.count(); s.count();\` lève \`IllegalStateException\`. Reconstruisez un stream à partir de la source. De même, \`peek\` ne sert qu’au débogage : sans opération terminale, rien ne s’exécute.
+:::piege Identifiants en dur dans Git
+Ne mettez jamais le mot de passe de production en clair dans \`Connexion.java\` poussé sur GitHub : externalisez-le dans un fichier de configuration (\`.properties\`) ou une variable d’environnement exclu par \`.gitignore\`.
 :::`,
       examples: [
         {
-          id: 'ch4-streams-demo',
-          title: 'Pipeline de commandes : groupingBy, joining, reduce et Optional',
-          code: `import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
+          id: 'ch4-admin-demo',
+          title: 'Contrôleur de privilèges MySQL (principe du moindre privilège)',
+          code: `import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 public class Main {
-    record Commande(String client, String produit, int quantite, double prix) {
-        double total() { return quantite * prix; }
+    enum Privilege { SELECT, INSERT, UPDATE, DELETE, CREATE, DROP }
+
+    static class ServeurDroits {
+        private final Map<String, Set<Privilege>> comptes = new HashMap<>();
+
+        void createUser(String compte) {
+            comptes.put(compte, EnumSet.noneOf(Privilege.class));
+        }
+
+        void grant(String compte, Privilege... privs) {
+            for (Privilege p : privs) comptes.get(compte).add(p);
+        }
+
+        void revoke(String compte, Privilege p) {
+            comptes.get(compte).remove(p);
+        }
+
+        void tester(String compte, Privilege action, String requete) {
+            boolean autorise = comptes.getOrDefault(compte, Set.of()).contains(action);
+            System.out.println("[" + compte + "] " + requete + " -> " + (autorise ? "AUTORISÉ" : "REFUSÉ (Access denied)"));
+        }
     }
 
     public static void main(String[] args) {
-        List<Commande> commandes = List.of(
-            new Commande("Amina", "clavier", 2, 25.0),
-            new Commande("Omar", "souris", 1, 15.5),
-            new Commande("Amina", "ecran", 1, 120.0),
-            new Commande("Salma", "clavier", 3, 25.0),
-            new Commande("Omar", "clavier", 1, 25.0)
-        );
+        ServeurDroits srv = new ServeurDroits();
+        srv.createUser("root@localhost");
+        srv.grant("root@localhost", Privilege.values());
 
-        Map<String, Long> parClient = commandes.stream()
-            .collect(Collectors.groupingBy(Commande::client, TreeMap::new, Collectors.counting()));
-        System.out.println("Commandes par client : " + parClient);
+        srv.createUser("app_java@localhost");
+        srv.grant("app_java@localhost", Privilege.SELECT, Privilege.INSERT, Privilege.UPDATE, Privilege.DELETE);
 
-        Map<String, Integer> quantites = commandes.stream()
-            .collect(Collectors.groupingBy(Commande::produit, TreeMap::new,
-                     Collectors.summingInt(Commande::quantite)));
-        System.out.println("Quantités par produit : " + quantites);
+        srv.tester("app_java@localhost", Privilege.SELECT, "SELECT * FROM ETUDIANT");
+        srv.tester("app_java@localhost", Privilege.DROP, "DROP TABLE ETUDIANT");
 
-        String produits = commandes.stream()
-            .map(Commande::produit)
-            .distinct()
-            .sorted()
-            .collect(Collectors.joining(", "));
-        System.out.println("Produits distincts : " + produits);
-
-        double chiffre = commandes.stream().mapToDouble(Commande::total).sum();
-        System.out.printf(Locale.ROOT, "Chiffre d'affaires : %.2f%n", chiffre);
-
-        Optional<Commande> plusGrosse = commandes.stream()
-            .max(Comparator.comparingDouble(Commande::total));
-        System.out.println("Plus grosse commande : "
-            + plusGrosse.map(c -> c.client() + "/" + c.produit()).orElse("aucune"));
-
-        Optional<Commande> introuvable = commandes.stream()
-            .filter(c -> c.produit().equals("imprimante"))
-            .findFirst();
-        System.out.println("Imprimante : " + introuvable.map(Commande::client).orElse("aucune commande"));
-
-        long auMoinsDeux = commandes.stream().filter(c -> c.quantite() >= 2).count();
-        System.out.println("Commandes >= 2 unités : " + auMoinsDeux);
-
-        boolean toutesPositives = commandes.stream().allMatch(c -> c.total() > 0);
-        boolean aucuneGratuite = commandes.stream().noneMatch(c -> c.total() == 0);
-        System.out.println("Toutes positives : " + toutesPositives + " ; aucune gratuite : " + aucuneGratuite);
-
-        double moyenne = commandes.stream().mapToDouble(Commande::total).average().orElse(0);
-        System.out.printf(Locale.ROOT, "Total moyen : %.2f%n", moyenne);
-
-        Map<Boolean, List<Commande>> partage = commandes.stream()
-            .collect(Collectors.partitioningBy(c -> c.total() >= 50));
-        System.out.println("Grosses commandes : " + partage.get(true).size()
-            + " ; petites : " + partage.get(false).size());
+        srv.revoke("app_java@localhost", Privilege.DELETE);
+        srv.tester("app_java@localhost", Privilege.DELETE, "DELETE FROM ETUDIANT WHERE id=1");
+        srv.tester("root@localhost", Privilege.DROP, "DROP TABLE TEST_TEMP");
     }
 }
 `,
-          expected: `Commandes par client : {Amina=2, Omar=2, Salma=1}
-Quantités par produit : {clavier=6, ecran=1, souris=1}
-Produits distincts : clavier, ecran, souris
-Chiffre d'affaires : 285.50
-Plus grosse commande : Amina/ecran
-Imprimante : aucune commande
-Commandes >= 2 unités : 2
-Toutes positives : true ; aucune gratuite : true
-Total moyen : 57.10
-Grosses commandes : 3 ; petites : 2
+          expected: `[app_java@localhost] SELECT * FROM ETUDIANT -> AUTORISÉ
+[app_java@localhost] DROP TABLE ETUDIANT -> REFUSÉ (Access denied)
+[app_java@localhost] DELETE FROM ETUDIANT WHERE id=1 -> REFUSÉ (Access denied)
+[root@localhost] DROP TABLE TEST_TEMP -> AUTORISÉ
 `,
-          note: '`groupingBy` avec `TreeMap::new` garantit un ordre de clés reproductible. `joining` concatène, `mapToDouble(...).sum()` agrège, `max` renvoie un `Optional`. `partitioningBy` sépare les commandes selon un seuil, et `orElse` fournit une valeur de repli.'
+          note: 'Le compte applicatif `app_java@localhost` reçoit uniquement les droits LMD nécessaires (`GRANT`) et voit toute tentative de `DROP` bloquée par le SGBD ; `REVOKE` retire un privilège précis.'
+        }
+      ]
+    },
+    {
+      id: 'ch4-td-examen',
+      title: 'TD 3, TD 4 et examens : schémas DBFSTetouan, StoreDB et User/Connect',
+      content: `## L'essentiel
+
+- **TD 3 (Q1)** : créer la base **\`DBFSTetouan\`** avec ses 8 tables (\`DEPARTEMENT\`, \`SERVICE\`, \`FILIERE\`, \`ETUDIANT\`, \`PROFESSEUR\`, \`ADMINISTRATEUR\`, \`MODULE\`, \`NOTE\`), leurs clés primaires \`AUTO_INCREMENT\`, clés uniques (\`cne\`, \`apogee\`) et clés étrangères.
+- **TD 4 (Partie 2)** : étendre les tables d’acteurs (\`ALTER TABLE ... ADD COLUMN Login, PassWord, ConnectionNbr, DerniereConnexion\`) ou créer \`COMPTE_UTILISATEUR\`.
+- **Examen Normale 2026 (\`StoreDB\`)** : 2 tables liées \`Categorie(IdCat, NomCat)\` et \`Produit(IdPrd, NomPrd, Prix, RefCategorie FK)\`.
+- **Examen Rattrapage 2026** : 2 tables liées \`User(IDUser, NomComplet, Login, Passwd, Email, Telephone, Adresse)\` et \`Connect(IDConnect, IDUser FK, DateConnect, HeureConnect)\`.
+
+## Ordre de création des tables (règle des dépendances FK)
+
+Pour exécuter un script SQL sans erreur de clé étrangère, il faut **toujours créer les tables parentes avant les tables enfants** :
+
+1. \`DEPARTEMENT\` et \`SERVICE\` (aucune clé étrangère)
+2. \`FILIERE\` (référence \`DEPARTEMENT\`), \`PROFESSEUR\` (référence \`DEPARTEMENT\`), \`ADMINISTRATEUR\` (référence \`SERVICE\`)
+3. \`ETUDIANT\` (référence \`FILIERE\`), \`MODULE\` (référence \`FILIERE\` et \`PROFESSEUR\`)
+4. \`NOTE\` (référence \`ETUDIANT\` et \`MODULE\`)
+
+## Extrait corrigé — Schémas d’examen 2026
+
+\`\`\`sql
+-- Examen Normale 2026 : StoreDB
+CREATE TABLE Categorie (
+    IdCat  INT AUTO_INCREMENT PRIMARY KEY,
+    NomCat VARCHAR(100) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE Produit (
+    IdPrd        INT AUTO_INCREMENT PRIMARY KEY,
+    NomPrd       VARCHAR(100) NOT NULL,
+    Prix         DOUBLE NOT NULL CHECK (Prix >= 0),
+    RefCategorie INT NOT NULL,
+    FOREIGN KEY (RefCategorie) REFERENCES Categorie(IdCat)
+) ENGINE=InnoDB;
+
+-- Examen Rattrapage 2026 : Contrôle d'accès
+CREATE TABLE User (
+    IDUser     INT AUTO_INCREMENT PRIMARY KEY,
+    NomComplet VARCHAR(150) NOT NULL,
+    Login      VARCHAR(50)  NOT NULL UNIQUE,
+    Passwd     VARCHAR(100) NOT NULL,
+    Email      VARCHAR(100),
+    Telephone  VARCHAR(20),
+    Adresse    VARCHAR(200)
+) ENGINE=InnoDB;
+
+CREATE TABLE Connect (
+    IDConnect    INT AUTO_INCREMENT PRIMARY KEY,
+    IDUser       INT NOT NULL,
+    DateConnect  DATE NOT NULL,
+    HeureConnect TIME NOT NULL,
+    FOREIGN KEY (IDUser) REFERENCES User(IDUser)
+) ENGINE=InnoDB;
+\`\`\`
+
+:::exam Astuce d’examen pour l’ordre de suppression (DROP / DELETE)
+L’ordre de suppression est l’**inverse exact** de l’ordre de création : pour supprimer une filière au TD 4 Q4, on supprime d’abord dans \`NOTE\`, puis dans \`MODULE\`, et enfin dans \`FILIERE\`.
+:::`,
+      examples: [
+        {
+          id: 'ch4-td-examen-demo',
+          title: 'Vérificateur d’ordre de création et de suppression du schéma DBFSTetouan',
+          code: `import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class Main {
+    static List<String> ordreCreation(Map<String, List<String>> deps) {
+        List<String> ordre = new ArrayList<>();
+        Set<String> creees = new LinkedHashSet<>();
+        while (ordre.size() < deps.size()) {
+            for (Map.Entry<String, List<String>> e : deps.entrySet()) {
+                if (!creees.contains(e.getKey()) && creees.containsAll(e.getValue())) {
+                    creees.add(e.getKey());
+                    ordre.add(e.getKey());
+                }
+            }
+        }
+        return ordre;
+    }
+
+    public static void main(String[] args) {
+        Map<String, List<String>> dbfst = new LinkedHashMap<>();
+        dbfst.put("NOTE", List.of("ETUDIANT", "MODULE"));
+        dbfst.put("MODULE", List.of("FILIERE", "PROFESSEUR"));
+        dbfst.put("ETUDIANT", List.of("FILIERE"));
+        dbfst.put("FILIERE", List.of("DEPARTEMENT"));
+        dbfst.put("PROFESSEUR", List.of("DEPARTEMENT"));
+        dbfst.put("ADMINISTRATEUR", List.of("SERVICE"));
+        dbfst.put("DEPARTEMENT", List.of());
+        dbfst.put("SERVICE", List.of());
+
+        List<String> creation = ordreCreation(dbfst);
+        System.out.println("Ordre valide de CREATE TABLE (DBFSTetouan) :");
+        for (int i = 0; i < creation.size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + creation.get(i));
+        }
+
+        List<String> suppression = new ArrayList<>(creation);
+        java.util.Collections.reverse(suppression);
+        System.out.println("Ordre valide de DROP TABLE : " + suppression);
+    }
+}
+`,
+          expected: `Ordre valide de CREATE TABLE (DBFSTetouan) :
+  1. DEPARTEMENT
+  2. SERVICE
+  3. FILIERE
+  4. PROFESSEUR
+  5. ADMINISTRATEUR
+  6. MODULE
+  7. ETUDIANT
+  8. NOTE
+Ordre valide de DROP TABLE : [NOTE, ETUDIANT, MODULE, ADMINISTRATEUR, PROFESSEUR, FILIERE, SERVICE, DEPARTEMENT]
+`,
+          note: 'Un tri topologique sur les clés étrangères de `DBFSTetouan` garantit l’ordre exact de création des 8 tables (parents avant enfants) et l’ordre inverse pour la suppression.'
         }
       ]
     }

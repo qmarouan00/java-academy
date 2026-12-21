@@ -4,18 +4,19 @@ window.JAVA_ACADEMY_CHAPTERS.push({
   number: 1,
   title: 'Fondamentaux de Java',
   duration: '3 h 30',
-  description: 'Maîtriser la plateforme Java, la syntaxe de base, les types, les structures de contrôle, les tableaux, les méthodes et l’outillage Maven — le socle indispensable de tout examen Java.',
+  description: 'Maîtriser la plateforme Java (WORA, JDK/JRE/JVM), la syntaxe de base, les types, opérateurs, structures de contrôle, Scanner, tableaux, méthodes et l’outillage Maven — conforme au CH1 et au TD1.',
   topics: [
     {
       id: 'ch1-histoire',
-      title: 'Histoire de Java & « Write Once, Run Anywhere »',
-      content: `## Naissance et philosophie de Java
+      title: 'Histoire de Java, WORA et comparaison avec C/C++',
+      content: `## L'essentiel
 
-Java est un langage **orienté objet**, **fortement typé** et **compilé/interprété**, créé en **1995** par **James Gosling** et son équipe chez **Sun Microsystems** (projet initialement nommé *Oak*). Sun sera racheté par **Oracle** en 2010. Les versions dites **LTS** (*Long Term Support*) — Java 8, 11, 17, 21 — sont les plus utilisées en entreprise et à l’examen.
+- **Origine (1995)** : créé par **James Gosling** chez Sun Microsystems (*Oak*), racheté par **Oracle** en 2010. Versions **LTS** majeures : Java 8, 11, 17, 21, 25 (module IIDL S5 : JDK récent 21/27).
+- **WORA (*Write Once, Run Anywhere*)** : le compilateur \`javac\` produit un **bytecode** (\`.class\`) portable, exécuté par la **JVM** propre à chaque système d’exploitation.
+- **Plateformes** : **Java SE** (*Standard Edition*, API de base et applications desktop) vs **Java EE / Jakarta EE** (extension pour applications web et distribuées sur serveur d’applications).
+- **Java vs C/C++** : pas de pointeurs explicites, libération automatique de la mémoire par le **Garbage Collector**, héritage simple de classes (+ interfaces multiples), gestion structurée des exceptions.
 
-Le slogan historique **« Write Once, Run Anywhere » (WORA)** signifie qu’un programme compilé une seule fois peut s’exécuter sur n’importe quelle plateforme disposant d’une **JVM** compatible.
-
-## Le principe WORA
+## Le principe WORA et les plateformes Java
 
 :::diagram
 Fichier source        Compilation          Exécution
@@ -23,136 +24,35 @@ Fichier source        Compilation          Exécution
  (texte)               (bytecode)            (même bytecode portable)
 :::
 
-1. Le compilateur **javac** traduit le code source lisible en **bytecode** (fichier \`.class\`), un langage intermédiaire indépendant de la machine.
-2. La **JVM** (*Java Virtual Machine*) charge ce bytecode, le vérifie, puis l’exécute sur la plateforme cible (interprétation + compilation **JIT**).
-3. Seule la **JVM est spécifique** à chaque système d’exploitation ; le bytecode, lui, est identique partout.
+1. Le code source \`.java\` est compilé une seule fois par \`javac\` en **bytecode** (\`.class\`), un format intermédiaire indépendant du processeur.
+2. Chaque OS (Windows, Linux, macOS) dispose de sa propre **JVM**, qui interprète et compile à la volée (**JIT**) ce bytecode en code machine natif.
+3. **Java SE** fournit les bibliothèques fondamentales (\`java.lang\`, \`java.util\`, \`java.io\`, \`java.sql\`, Swing…). **Java EE** (devenu **Jakarta EE** sous la fondation Eclipse) étend Java SE pour les applications web d’entreprise.
 
-> La portabilité de Java vient du **bytecode**, pas du langage source ni du compilateur.
+## Java face à C / C++
+
+| Aspect | C / C++ | Java |
+|---|---|---|
+| Compilation | Code machine natif (à recompiler par OS) | **Bytecode** portable exécuté par la JVM |
+| Mémoire | \`malloc/free\`, \`new/delete\` manuels | **Garbage Collector** automatique |
+| Pointeurs | Pointeurs explicites et arithmétique | **Références** sécurisées (aucune arithmétique) |
+| Héritage | Héritage multiple de classes possible | Héritage simple de classes + **interfaces multiples** |
+| Tableaux | Accès hors limites non vérifié | Exception \`ArrayIndexOutOfBoundsException\` |
+| Chaînes | Tableaux \`char[]\` / \`std::string\` | Classe \`String\` **immuable** |
 
 :::exam À retenir pour l’examen
-- Java n’est pas purement interprété : c’est **compilation en bytecode** puis **exécution par la JVM** (avec compilation JIT à la volée).
-- Le fichier produit par \`javac\` a l’extension \`.class\` ; le fichier source a l’extension \`.java\`.
-- Le nom du fichier \`.java\` doit correspondre au nom de la classe \`public\` qu’il contient.
+- Java combine **compilation** (\`.java\` → \`.class\`) et **exécution sur JVM** (interpréteur + JIT) : il n’est ni purement compilé natif ni purement interprété.
+- La mémoire distingue la **pile (*stack*)** pour les variables locales/références et le **tas (*heap*)** pour les objets créés avec \`new\`.
+- \`System.gc()\` ne fait que **suggérer** une collecte au Garbage Collector ; la libération réelle est décidée par la JVM.
 :::
 
 :::piege Pièges classiques
-- Dire « Java s’exécute directement sur le processeur » : faux, il s’exécute sur la **JVM**.
-- Confondre **indépendance de la plateforme** (vraie pour le bytecode) et **absence de JVM** : une JVM doit être installée pour chaque OS/architecture.
+- Dire que « Java n’a pas besoin de JVM sur la machine cible » : faux, seul le **bytecode** est indépendant de l’OS ; une **JVM** adaptée au système doit être présente.
+- Confondre copie de référence (\`b = a\`) et copie d’objet : deux références peuvent pointer vers le **même objet** dans le tas.
 :::`,
       examples: [
         {
           id: 'ch1-hello',
-          title: 'Hello World — premier programme Java',
-          code: `public class Main {
-    public static void main(String[] args) {
-        System.out.println("Bonjour depuis Java !");
-        System.out.println("1 + 2 = " + (1 + 2));
-    }
-}
-`,
-          expected: `Bonjour depuis Java !
-1 + 2 = 3
-`,
-          note: 'La méthode `main` est le **point d’entrée** de toute application Java : sa signature `public static void main(String[] args)` est imposée par la JVM.'
-        }
-      ]
-    },
-    {
-      id: 'ch1-jdk-jre-jvm',
-      title: 'JDK vs JRE vs JVM : architecture de la plateforme',
-      content: `## Trois briques emboîtées
-
-| Élément | Rôle | Contenu principal |
-|---|---|---|
-| **JVM** | Exécuter le bytecode | Chargeur de classes, vérificateur, interpréteur, compilateur JIT, ramasse-miettes |
-| **JRE** | Exécuter une application | **JVM + bibliothèques standard** (\`java.lang\`, \`java.util\`, \`java.io\`…) |
-| **JDK** | Développer **et** exécuter | **JRE + outils de développement** : \`javac\`, \`java\`, \`jar\`, \`javadoc\`, \`jdb\`… |
-
-**Relation d’inclusion :** JDK ⊃ JRE ⊃ JVM.
-
-:::diagram
-┌──────────────────────────── JDK ────────────────────────────┐
-│  Outils : javac, jar, javadoc, jdb, jshell                  │
-│  ┌──────────────────────── JRE ─────────────────────────┐   │
-│  │  Bibliothèques standard (API Java)                    │   │
-│  │  ┌──────────────── JVM ────────────────┐             │   │
-│  │  │ ClassLoader · Mémoire · GC · JIT    │             │   │
-│  │  └────────────────────────────────────┘             │   │
-│  └──────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
-:::
-
-## Rôle détaillé de la JVM
-
-- **ClassLoader** : recherche et charge les classes \`.class\` à la demande.
-- **Vérificateur de bytecode** : contrôle la sécurité et la validité du code (pas d’accès mémoire illégal).
-- **Gestion de la mémoire** : pile (*stack*) pour les appels et variables locales, tas (*heap*) pour les objets.
-- **Garbage Collector (GC)** : libère automatiquement les objets devenus inaccessibles.
-- **JIT (Just-In-Time)** : compile à la volée le bytecode fréquemment exécuté en code machine natif pour accélérer l’exécution.
-
-:::exam Règle de l’examen
-- Pour **compiler** un fichier \`.java\`, il faut un **JDK** (commande \`javac\`).
-- Pour **exécuter** un fichier \`.class\`, un **JRE** suffit (commande \`java\`).
-- Le JDK contient le JRE, qui contient la JVM : installer le JDK couvre tous les besoins.
-:::
-
-:::astuce Depuis Java 11
-Oracle ne distribue plus de JRE séparé : on installe un JDK et l’on peut produire une image d’exécution allégée avec l’outil \`jlink\`. Pour un examen, retenez surtout la hiérarchie **JDK ⊃ JRE ⊃ JVM** et le rôle de chaque outil.
-:::`,
-      examples: [
-        {
-          id: 'ch1-runtime-info',
-          title: 'Inspecter la JVM qui exécute le programme',
-          code: `public class Main {
-    public static void main(String[] args) {
-        System.out.println("Spécification Java : " + System.getProperty("java.specification.name"));
-        System.out.println("Version du runtime : " + System.getProperty("java.version"));
-        System.out.println("Éditeur : " + System.getProperty("java.vendor"));
-        System.out.println("Système : " + System.getProperty("os.name") + " (" + System.getProperty("os.arch") + ")");
-        System.out.println("Processeurs disponibles : " + Runtime.getRuntime().availableProcessors());
-    }
-}
-`,
-          note: 'La sortie **varie selon la machine et la version du JDK** (locale ou Judge0) : c’est justement la preuve que le même bytecode s’adapte à chaque environnement grâce à la JVM.'
-        }
-      ]
-    },
-    {
-      id: 'ch1-java-vs-cpp',
-      title: 'Java vs C/C++ : pointeurs, mémoire et garbage collector',
-      content: `## Différences essentielles
-
-| Aspect | C / C++ | Java |
-|---|---|---|
-| Pointeurs | Pointeurs explicites, arithmétique de pointeurs | **Pas de pointeurs** : uniquement des **références** sûres |
-| Allocation | \`malloc\` / \`new\` | \`new\` uniquement (objets sur le **tas**) |
-| Libération | \`free\` / \`delete\` manuels | **Garbage Collector** automatique |
-| Accès hors limites | Comportement indéfini | Exception \`ArrayIndexOutOfBoundsException\` |
-| Héritage multiple | Possible entre classes | Seulement via **interfaces** |
-| Surcharge d’opérateurs | Oui | Non |
-| Compilation | Code machine natif | **Bytecode** exécuté par la JVM |
-| Chaînes | Tableaux de caractères / \`std::string\` | Classe \`String\` **immuable** |
-
-## Gestion de la mémoire en Java
-
-- **Stack (pile)** : variables locales de type primitif et **références** vers les objets ; organisée en cadres d’appels de méthodes.
-- **Heap (tas)** : tous les **objets** créés avec \`new\` et les tableaux ; partagé entre threads ; nettoyé par le GC.
-- **Garbage Collector** : libère les objets qui ne sont **plus référencés** (algorithme générationnel : *Young / Old generation*, *mark & sweep*, compactage).
-- \`System.gc()\` ne fait que **suggérer** une collecte : la JVM décide librement.
-
-:::exam Notions clés
-- En Java, **pas d’arithmétique de pointeurs** ni de \`delete\` : la sécurité mémoire est garantie par la JVM.
-- Les objets sont **toujours passés par référence** (la référence est copiée) ; les primitives sont passées **par valeur**.
-- Le GC ne peut pas libérer un objet encore référencé : les « fuites mémoire » en Java viennent d’un **code applicatif** qui conserve inutilement des références (listes, caches, écouteurs).
-:::
-
-:::piege Piège d’examen
-\`System.gc()\` **ne garantit pas** que l’objet est détruit immédiatement. \`finalize()\` est déprécié depuis Java 9 : on ne l’utilise plus pour libérer des ressources (préférer \`try-with-resources\` / \`AutoCloseable\`).
-:::`,
-      examples: [
-        {
-          id: 'ch1-references',
-          title: 'Références, partage d’objet et ramasse-miettes',
+          title: 'Premier programme et partage de références (tas vs pile)',
           code: `public class Main {
     static class Etudiant {
         String nom;
@@ -160,678 +60,775 @@ Oracle ne distribue plus de JRE séparé : on installe un JDK et l’on peut pro
     }
 
     public static void main(String[] args) {
-        Etudiant a = new Etudiant("Amina");
-        Etudiant b = a;              // copie de la RÉFÉRENCE, pas de l'objet
-        b.nom = "Amina B.";
-        System.out.println("Via a : " + a.nom);   // même objet
-
-        b = null;                    // l'objet reste accessible via a
-        System.gc();                 // simple suggestion au GC
-        System.out.println("Via a après b = null : " + a.nom);
-        System.out.println("a est-elle non nulle ? " + (a != null));
+        System.out.println("Bonjour, Java — FST Tétouan !");
+        Etudiant a = new Etudiant("Amine");
+        Etudiant b = a;          // copie de la référence, pas de l'objet
+        b.nom = "Amine Benali";
+        System.out.println("Via a : " + a.nom);
+        System.out.println("Même objet ? " + (a == b));
+        b = null;                // l'objet reste accessible via a
+        System.out.println("Toujours vivant via a : " + a.nom);
     }
 }
 `,
-          expected: `Via a : Amina B.
-Via a après b = null : Amina B.
-a est-elle non nulle ? true
+          expected: `Bonjour, Java — FST Tétouan !
+Via a : Amine Benali
+Même objet ? true
+Toujours vivant via a : Amine Benali
 `,
-          note: '`a` et `b` sont deux **références** vers le même objet. Mettre `b` à `null` ne détruit pas l’objet tant que `a` pointe encore dessus.'
+          note: 'Contrairement aux pointeurs C/C++, les références Java sont sûres. Mettre `b` à `null` ne libère pas l’objet tant que `a` le référence encore : le Garbage Collector ne le récupérera qu’après disparition de toutes ses références.'
+        }
+      ]
+    },
+    {
+      id: 'ch1-jdk-jre-jvm',
+      title: 'JDK, JRE, JVM et structure d’un programme Java',
+      content: `## L'essentiel
+
+- **Hiérarchie** : **JDK ⊃ JRE ⊃ JVM**.
+  - **JVM** (*Java Virtual Machine*) : exécute le bytecode (ClassLoader, vérificateur, JIT, Garbage Collector).
+  - **JRE** (*Java Runtime Environment*) : JVM + bibliothèques standard (suffit pour **exécuter**).
+  - **JDK** (*Java Development Kit*) : JRE + outils de développement \`javac\`, \`jar\`, \`javadoc\`, \`jdb\` (indispensable pour **développer et compiler**).
+- **Structure d’un fichier source** : \`package\` (optionnel), \`import\`, \`public class NomClasse\` portant le **même nom que le fichier** (\`NomClasse.java\`), et point d’entrée \`public static void main(String[] args)\`.
+- **IDE** (IntelliJ IDEA, Eclipse, NetBeans) : intègre vérification syntaxique, auto-complétion, compilation et débogage.
+
+## Architecture JDK / JRE / JVM
+
+:::diagram
+┌──────────────────────────── JDK ────────────────────────────┐
+│  Outils : javac, java, jar, javadoc, jdb                    │
+│  ┌──────────────────────── JRE ─────────────────────────┐   │
+│  │  Bibliothèques standard (java.lang, java.util, …)    │   │
+│  │  ┌──────────────── JVM ────────────────┐             │   │
+│  │  │ ClassLoader · Vérificateur · GC · JIT│             │   │
+│  │  └────────────────────────────────────┘             │   │
+│  └──────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────┘
+:::
+
+| Composant | Contient | Rôle |
+|---|---|---|
+| **JDK** | JRE + \`javac\`, \`javadoc\`, \`jar\`, \`jdb\` | Développer, compiler et empaqueter |
+| **JRE** | JVM + API standard Java SE | Exécuter une application Java déjà compilée |
+| **JVM** | Interpréteur bytecode + compilateur JIT + GC | Exécuter les \`.class\` de manière portable et sécurisée |
+
+## Anatomie d’un programme Java
+
+\`\`\`java
+package ma.uae.gestion;                // 1. espace de noms (correspond aux dossiers)
+
+public class Main {                    // 2. classe publique = nom du fichier Main.java
+    public static void main(String[] args) { // 3. point d'entrée appelé par la JVM
+        System.out.println("Bonjour, Java !");
+    }
+}
+\`\`\`
+
+- \`public\` : accessible par la JVM depuis l’extérieur de la classe.
+- \`static\` : exécutée sans avoir besoin d’instancier \`Main\`.
+- \`void\` : ne retourne aucune valeur à la JVM.
+- \`String[] args\` : arguments passés en ligne de commande (\`java Main arg1 arg2\`).
+
+:::exam Règles d’examen
+- Compiler : \`javac Main.java\` (requiert le **JDK**) → génère \`Main.class\`.
+- Exécuter : \`java Main\` sans l’extension \`.class\` (un **JRE** suffit).
+- Un fichier \`.java\` ne peut contenir qu’**une seule classe \`public\`** au niveau racine, et son nom doit correspondre exactement à celui du fichier (sensible à la casse).
+:::
+
+:::astuce Depuis Java 11
+Oracle ne distribue plus de JRE séparé : on installe un JDK complet (ex. OpenJDK / JDK 21 ou 27) et l’outil \`jlink\` permet, si besoin, de créer un runtime minimal. Pour l’examen, la distinction **JDK ⊃ JRE ⊃ JVM** reste une question classique.
+:::`,
+      examples: [
+        {
+          id: 'ch1-pipeline-jvm',
+          title: 'Simulation du pipeline .java → javac → .class → JVM',
+          code: `public class Main {
+    static String compiler(String fichierSource) {
+        if (!fichierSource.endsWith(".java")) {
+            throw new IllegalArgumentException("Extension .java attendue");
+        }
+        return fichierSource.substring(0, fichierSource.length() - 5) + ".class";
+    }
+
+    static void executerSurJvm(String bytecode, String[] osCibles) {
+        for (String os : osCibles) {
+            System.out.println("  [JVM " + os + "] Chargement -> Vérification -> JIT -> Exécution de " + bytecode);
+        }
+    }
+
+    public static void main(String[] args) {
+        String source = "GestionEtudiants.java";
+        String bytecode = compiler(source);
+        System.out.println("1. JDK (javac) : " + source + " -> " + bytecode);
+        System.out.println("2. Portabilité WORA du même bytecode :");
+        executerSurJvm(bytecode, new String[]{"Linux", "Windows", "macOS"});
+        System.out.println("3. Arguments reçus par main : " + args.length);
+    }
+}
+`,
+          expected: `1. JDK (javac) : GestionEtudiants.java -> GestionEtudiants.class
+2. Portabilité WORA du même bytecode :
+  [JVM Linux] Chargement -> Vérification -> JIT -> Exécution de GestionEtudiants.class
+  [JVM Windows] Chargement -> Vérification -> JIT -> Exécution de GestionEtudiants.class
+  [JVM macOS] Chargement -> Vérification -> JIT -> Exécution de GestionEtudiants.class
+3. Arguments reçus par main : 0
+`,
+          note: 'Le même fichier `.class` produit une seule fois par `javac` est exécuté sans recompilation sur Linux, Windows et macOS grâce à la JVM.'
         }
       ]
     },
     {
       id: 'ch1-types',
-      title: 'Types primitifs vs types référence',
-      content: `## Les 8 types primitifs
+      title: 'Types primitifs, types référence et opérateurs',
+      content: `## L'essentiel
 
-| Type | Taille | Valeur par défaut | Exemple | Remarque |
+- **8 types primitifs** : \`byte\` (8 bits), \`short\` (16), \`int\` (32, défaut entier), \`long\` (64, suffixe \`L\`), \`float\` (32, suffixe \`f\`), \`double\` (64, défaut décimal), \`char\` (16 bits Unicode), \`boolean\` (\`true\`/\`false\`).
+- **Types référence** : \`String\`, tableaux, objets et classes enveloppes (*wrappers* : \`Integer\`, \`Double\`, \`Boolean\`…). Valeur par défaut : \`null\`. Comparaison de contenu avec **\`.equals()\`**, jamais \`==\`.
+- **Constantes** : mot-clé \`final\` (\`final double TAUX_TVA = 0.20;\`).
+- **Opérateurs clés** : division entière \`7 / 2 == 3\`, modulo \`%\`, court-circuit logique \`&&\` / \`||\`, incrémentation préfixe (\`++a\`) vs postfixe (\`a++\`), ternaire \`cond ? v1 : v2\`.
+
+## Les 8 types primitifs et conversions
+
+| Type | Taille | Plage / usage | Valeur par défaut (attribut) | Exemple |
 |---|---|---|---|---|
-| \`byte\` | 8 bits | \`0\` | \`byte b = 127;\` | −128 à 127 |
-| \`short\` | 16 bits | \`0\` | \`short s = 32000;\` | −32 768 à 32 767 |
-| \`int\` | 32 bits | \`0\` | \`int n = 2_000_000;\` | type entier par défaut |
-| \`long\` | 64 bits | \`0L\` | \`long l = 10_000_000_000L;\` | suffixe \`L\` obligatoire |
-| \`float\` | 32 bits | \`0.0f\` | \`float f = 3.14f;\` | suffixe \`f\` obligatoire |
-| \`double\` | 64 bits | \`0.0d\` | \`double d = 3.14;\` | réel par défaut |
-| \`char\` | 16 bits | \`'\\u0000'\` | \`char c = 'A';\` | Unicode, entre quotes simples |
-| \`boolean\` | — | \`false\` | \`boolean ok = true;\` | uniquement \`true\` / \`false\` |
+| \`byte\` | 8 bits | −128 à 127 | \`0\` | \`byte b = 10;\` |
+| \`short\` | 16 bits | −32 768 à 32 767 | \`0\` | \`short s = 1000;\` |
+| \`int\` | 32 bits | entier standard | \`0\` | \`int age = 21;\` |
+| \`long\` | 64 bits | grands entiers | \`0L\` | \`long id = 100_000L;\` |
+| \`float\` | 32 bits | décimal simple précision | \`0.0f\` | \`float pi = 3.14f;\` |
+| \`double\` | 64 bits | décimal double précision | \`0.0d\` | \`double moy = 12.5;\` |
+| \`char\` | 16 bits | caractère Unicode | \`'\\u0000'\` | \`char c = 'A';\` |
+| \`boolean\` | 1 bit (JVM) | \`true\` ou \`false\` | \`false\` | \`boolean ok = true;\` |
 
-## Types référence
+- **Casting implicite** (élargissement, sans perte) : \`byte → short → int → long → float → double\`.
+- **Casting explicite** (rétrécissement, perte possible) : \`(int) 3.99\` donne \`3\` ; \`(double) a / b\` force une division réelle.
+- **Autoboxing / Unboxing** : conversion automatique primitif ↔ wrapper (\`Integer x = 15; int y = x;\`).
 
-Les types **référence** désignent des objets stockés dans le tas : \`String\`, tableaux, classes personnalisées, interfaces, classes **enveloppes** (\`Integer\`, \`Double\`, \`Character\`…). Leur valeur par défaut est \`null\`. Une variable locale doit être **initialisée avant usage**, contrairement à un attribut de classe (qui reçoit sa valeur par défaut).
+## Opérateurs essentiels
 
-- **Autoboxing** : conversion automatique primitive → wrapper (\`Integer i = 5;\`).
-- **Unboxing** : wrapper → primitive (\`int n = i;\`).
-- **\`==\`** compare les valeurs pour les primitives, mais les **références** pour les objets.
-- **\`.equals()\`** compare le **contenu** (pour \`String\`, \`Integer\`, etc.).
+- **Arithmétiques** : \`+\`, \`-\`, \`*\`, \`/\`, \`%\` (signe du dividende : \`-7 % 3 == -1\`).
+- **Affectation composée** : \`+=\`, \`-=\`, \`*=\`, \`/=\`, \`%=\`.
+- **Incrémentation** : \`a++\` renvoie l’ancienne valeur puis incrémente ; \`++a\` incrémente puis renvoie la nouvelle valeur.
+- **Court-circuit** : avec \`&&\`, si la gauche est \`false\`, la droite n’est **pas évaluée** ; avec \`||\`, si la gauche est \`true\`, la droite n’est pas évaluée.
+- **Ternaire** : \`String mention = (note >= 10) ? "Admis" : "Ajourné";\`.
 
-## Conversions (casting)
-
-- **Élargissement** (implicite, sans perte) : \`byte → short → int → long → float → double\`, et \`char → int\`.
-- **Rétrécissement** (explicite, avec risque de perte) : \`(int) 3.99\` donne \`3\` ; \`(byte) 200\` déborde.
-- La division de deux \`int\` est une **division entière** : \`7 / 2\` vaut \`3\`.
-
-:::exam Formules à connaître
-- \`int\` max = 2 147 483 647 ; \`int\` max + 1 **déborde** vers −2 147 483 648 (pas d’exception !).
-- Portée de \`byte\` : −128 à **127**.
-- \`char\` est un type numérique non signé de 16 bits : \`'A' + 1\` vaut \`66\`, \`(char) 66\` vaut \`'B'\`.
+:::exam Points d’examen
+- Une **variable locale** n’a pas de valeur par défaut : elle doit être initialisée avant lecture.
+- Le débordement d’entier est **silencieux** : \`Integer.MAX_VALUE + 1\` vaut \`-2147483648\` (aucune exception).
+- En Java, une condition doit être de type \`boolean\` (impossible d’écrire \`if (1)\` comme en C).
 :::
 
-:::piege Piège d’examen
-Ne comparez **jamais** deux chaînes avec \`==\` : utilisez \`s1.equals(s2)\`. Le cache de \`Integer\` (valeurs de −128 à 127) peut rendre \`==\` vrai pour de petites valeurs, ce qui rend le bug encore plus trompeur.
+:::piege Pièges classiques
+- \`float x = 3.14;\` ne compile pas (car \`3.14\` est un \`double\`) : il faut \`3.14f\`.
+- Ne jamais comparer deux \`String\` ou deux \`Integer\` (> 127) avec \`==\` : utilisez toujours \`.equals()\`.
 :::`,
       examples: [
         {
           id: 'ch1-types-demo',
-          title: 'Débordement, division, char, wrappers et String',
+          title: 'Division, casting, débordement, wrappers et opérateurs',
           code: `public class Main {
     public static void main(String[] args) {
-        int max = 2_147_483_647;
+        int a = 7, b = 2;
+        System.out.println("7 / 2 = " + (a / b) + " ; (double) 7 / 2 = " + ((double) a / b));
+        System.out.println("7 % 2 = " + (a % b) + " ; -7 % 3 = " + (-7 % 3));
+
+        int c = 5;
+        System.out.println("c++ = " + (c++) + " puis c = " + c + " ; ++c = " + (++c));
+
+        boolean securise = (b != 0) && (a / b >= 3);
+        boolean courtCircuit = false && (1 / 0 == 0);
+        System.out.println("court-circuit = " + courtCircuit + " ; securise = " + securise);
+
+        int max = Integer.MAX_VALUE;
         System.out.println("int max + 1 = " + (max + 1));
 
-        int division = 7 / 2;
-        double reel = 7 / 2.0;
-        System.out.println("7 / 2 = " + division + " ; 7 / 2.0 = " + reel);
-
-        char lettre = 'A';
-        System.out.println("code de 'A' = " + (int) lettre + " ; suivante = " + (char) (lettre + 1));
-
-        byte b = 127;          // b = b + 1 provoquerait une erreur de compilation (int -> byte)
-        b++;
-        System.out.println("byte 127 + 1 = " + b);
-
         Integer x = 1000, y = 1000;
-        System.out.println("Integer 1000 == 1000 : " + (x == y));
-        System.out.println("Integer equals : " + x.equals(y));
+        String s1 = "IIDL", s2 = new String("IIDL");
+        System.out.println("Integer == : " + (x == y) + " ; equals : " + x.equals(y));
+        System.out.println("String == : " + (s1 == s2) + " ; equals : " + s1.equals(s2));
 
-        String s1 = "java", s2 = new String("java");
-        System.out.println("s1 == s2 : " + (s1 == s2) + " ; s1.equals(s2) : " + s1.equals(s2));
+        double note = 14.5;
+        String statut = (note >= 10) ? "Admis" : "Ajourné";
+        System.out.println("Statut (" + note + ") : " + statut);
     }
 }
 `,
-          expected: `int max + 1 = -2147483648
-7 / 2 = 3 ; 7 / 2.0 = 3.5
-code de 'A' = 65 ; suivante = B
-byte 127 + 1 = -128
-Integer 1000 == 1000 : false
-Integer equals : true
-s1 == s2 : false ; s1.equals(s2) : true
+          expected: `7 / 2 = 3 ; (double) 7 / 2 = 3.5
+7 % 2 = 1 ; -7 % 3 = -1
+c++ = 5 puis c = 6 ; ++c = 7
+court-circuit = false ; securise = true
+int max + 1 = -2147483648
+Integer == : false ; equals : true
+String == : false ; equals : true
+Statut (14.5) : Admis
 `,
-          note: 'Le **débordement** est silencieux en Java : aucune exception n’est levée. Notez aussi que `byte b = 127; b++;` compile (affectation avec opérateur) et déborde à −128.'
-        }
-      ]
-    },
-    {
-      id: 'ch1-operateurs',
-      title: 'Opérateurs : arithmétiques, relationnels, logiques, ternaires et bitwise',
-      content: `## Les familles d’opérateurs
-
-| Famille | Opérateurs | Exemple |
-|---|---|---|
-| Arithmétiques | \`+\` \`-\` \`*\` \`/\` \`%\` | \`17 % 5\` → \`2\` |
-| Incrémentation | \`++\` \`--\` | \`a++\` (post) vs \`++a\` (pré) |
-| Relationnels | \`==\` \`!=\` \`<\` \`<=\` \`>\` \`>=\` | \`age >= 18\` → \`boolean\` |
-| Logiques | \`&&\` \`\\|\\|\` \`!\` | court-circuit |
-| Logiques bit à bit | \`&\` \`\\|\` \`^\` \`~\` | non court-circuit |
-| Ternaire | \`condition ? valeurSiVrai : valeurSiFaux\` | \`max = a > b ? a : b\` |
-| Décalage | \`<<\` \`>>\` \`>>>\` | \`x << 1\` = ×2 ; \`>>>\` décalage **non signé** |
-| Affectation | \`=\` \`+=\` \`-=\` \`*=\` \`/=\` \`%=\` | \`somme += 5\` |
-
-## Incrémentation préfixe / postfixe
-
-- \`a++\` renvoie la valeur **avant** l’incrémentation, puis incrémente \`a\`.
-- \`++a\` incrémente d’abord, puis renvoie la nouvelle valeur.
-
-## Court-circuit logique
-
-Avec \`&&\`, si l’opérande gauche est \`false\`, l’opérande droit n’est **pas évalué**. Avec \`||\`, si la gauche est \`true\`, la droite n’est pas évaluée. Les opérateurs \`&\` et \`|\` évaluent **toujours** les deux opérandes.
-
-:::exam Priorités et pièges
-- Ordre de priorité (simplifié) : \`++\`/\`--\` et parenthèses → \`*\` \`/\` \`%\` → \`+\` \`-\` → décalages → relationnels → \`==\` \`!=\` → \`&\` → \`^\` → \`|\` → \`&&\` → \`||\` → ternaire → affectations. En cas de doute : **mettez des parenthèses**.
-- \`>>\` conserve le bit de signe (pour un négatif, le résultat reste négatif) ; \`>>>\` insère des zéros à gauche.
-- Le résultat d’une comparaison est toujours un \`boolean\` : pas de conversion implicite entier ↔ booléen en Java (contrairement au C).
-- \`%\` avec des négatifs suit le signe du dividende : \`-7 % 3\` vaut \`-1\`.
-:::`,
-      examples: [
-        {
-          id: 'ch1-operateurs-demo',
-          title: 'Incréments, court-circuit, décalages et ternaire',
-          code: `public class Main {
-    public static void main(String[] args) {
-        int a = 5;
-        System.out.println("a++ = " + (a++) + ", a = " + a);
-        System.out.println("++a = " + (++a) + ", a = " + a);
-        System.out.println("17 % 5 = " + (17 % 5) + " ; -7 % 3 = " + (-7 % 3));
-
-        boolean courtCircuit = false && (1 / 0 == 0); // la division n'est jamais évaluée
-        System.out.println("false && (1/0 == 0) = " + courtCircuit);
-
-        int n = -8;
-        System.out.println("-8 >> 1 = " + (n >> 1) + " ; -8 >>> 1 = " + (n >>> 1));
-
-        int max = (a > 5) ? 100 : 0;
-        System.out.println("ternaire : " + max);
-
-        int bits = 0b1010; // 10
-        System.out.println("0b1010 & 0b1100 = " + (bits & 0b1100));
-        System.out.println("1 << 4 = " + (1 << 4));
-    }
-}
-`,
-          note: 'Avec `&` au lieu de `&&`, l’expression `false & (1/0 == 0)` évaluerait la division et lèverait une `ArithmeticException`. C’est tout l’intérêt du **court-circuit** de `&&` et `||`.',
-          expected: `a++ = 5, a = 6
-++a = 7, a = 7
-17 % 5 = 2 ; -7 % 3 = -1
-false && (1/0 == 0) = false
--8 >> 1 = -4 ; -8 >>> 1 = 2147483644
-ternaire : 100
-0b1010 & 0b1100 = 8
-1 << 4 = 16
-`
+          note: 'Notez la division entière (`7 / 2 = 3`), l’évaluation court-circuit de `&&` qui évite la division par zéro, et la différence cruciale entre `==` et `.equals()` sur les types référence.'
         }
       ]
     },
     {
       id: 'ch1-controle',
-      title: 'Structures de contrôle : if-else, switch, for, while, do-while',
-      content: `## Tests conditionnels
+      title: 'Structures de contrôle et saisie clavier (Scanner)',
+      content: `## L'essentiel
 
-- \`if (condition) { ... } else if (condition) { ... } else { ... }\` : la condition doit être un \`boolean\`.
-- **\`switch\` classique** : accepte \`byte\`, \`short\`, \`char\`, \`int\`, leurs wrappers, \`String\` (Java 7+) et \`enum\`. Sans \`break\`, les cas suivants s’exécutent (**fall-through**).
-- **\`switch\` expression** (Java 14+) : syntaxe fléchée \`case X -> valeur;\`, pas de fall-through, doit être **exhaustif** (\`default\` ou tous les cas d’un enum).
+- **Conditions** : \`if / else if / else\` (expression booléenne obligatoire) et \`switch\` (accepte \`int\`, \`char\`, \`String\`, \`enum\`). La syntaxe fléchée \`case 1 -> ...\` supprime les oublis de \`break\`.
+- **Boucles** : \`for\` (nombre de tours connu), \`while\` (condition testée avant, 0 tour possible), \`do-while\` (testée après, **au moins 1 tour** — idéale pour les menus), \`for-each\` (parcours simplifié).
+- **Contrôle de flux** : \`break\` quitte la boucle ou le \`switch\` ; \`continue\` passe à l’itération suivante.
+- **Saisie clavier** : \`Scanner sc = new Scanner(System.in)\` avec \`nextLine()\`, \`nextInt()\`, \`nextDouble()\`, \`System.out.printf()\` et \`sc.close()\`.
+
+## Conditions : if/else et switch moderne
 
 \`\`\`java
-// Switch classique : attention au break !
-switch (jour) {
-    case 1:
-        System.out.println("Lundi");
-        break;
-    case 2:
-        System.out.println("Mardi");
-        break;
-    default:
-        System.out.println("Autre jour");
+int note = 14;
+if (note >= 16) {
+    System.out.println("Très bien");
+} else if (note >= 10) {
+    System.out.println("Admis");
+} else {
+    System.out.println("Ajourné");
 }
 
-// Switch expression (Java 14+) : plus concis et sans fall-through
-String type = switch (nombre % 2) {
-    case 0 -> "pair";
-    default -> "impair";
+// Switch moderne (Java 14+) : aucun fall-through
+String mention = switch (note / 2) {
+    case 8, 9, 10 -> "Très bien";
+    case 7 -> "Bien";
+    case 6 -> "Assez bien";
+    case 5 -> "Passable";
+    default -> "Ajourné";
 };
 \`\`\`
 
-## Boucles
+## Choisir la bonne boucle
 
-| Boucle | Quand l’utiliser | Particularité |
+| Boucle | Test de condition | Exécution minimale | Usage typique |
+|---|---|---|---|
+| \`for (i = 0; i < n; i++)\` | Avant chaque tour | 0 fois | Compteur, parcours par indice |
+| \`for (Type x : tab)\` | Automatique | 0 fois | Lecture d’un tableau ou d’une collection |
+| \`while (cond)\` | Avant chaque tour | 0 fois | Lecture jusqu’à une sentinelle |
+| \`do { ... } while (cond);\` | **Après** le corps | **1 fois** | Menu console répétitif (TD2, TD3, TD4) |
+
+## Entrées/sorties console avec Scanner et printf
+
+| Méthode \`Scanner\` | Ce qu’elle lit | Particularité |
 |---|---|---|
-| \`for (init ; condition ; miseÀJour)\` | Nombre d’itérations connu | Les 3 parties sont optionnelles |
-| \`for (Type x : collection)\` | Parcourir un tableau / une collection | Lecture seule sur la variable de boucle |
-| \`while (condition)\` | Répéter tant que la condition est vraie | Peut ne jamais s’exécuter |
-| \`do { ... } while (condition);\` | Au moins une exécution | **S’exécute au moins une fois** |
+| \`next()\` | Un mot (jusqu’au premier espace) | Laisse la fin de ligne dans le tampon |
+| \`nextLine()\` | Toute la ligne | Consomme le retour à la ligne |
+| \`nextInt()\` / \`nextDouble()\` | Un nombre | **Laisse \`\\n\` dans le tampon** |
 
-\`break\` sort de la boucle (ou du \`switch\`) ; \`continue\` passe à l’itération suivante.
-
-:::exam À mémoriser
-- \`switch\` fonctionne avec \`String\` et \`enum\` : très souvent demandé en QCM.
-- Un \`case\` sans \`break\` provoque un **fall-through** (exécution en cascade).
-- Dans un \`for-each\`, modifier la variable de boucle ne modifie pas le tableau pour les primitives.
-- \`while (false)\` n’exécute jamais le corps ; \`do { ... } while (false);\` l’exécute **une fois**.
+:::exam Piège classique Scanner
+Mélanger \`nextInt()\` (ou \`nextDouble()\`) puis \`nextLine()\` fait lire une **chaîne vide** au \`nextLine()\` suivant, car le retour à la ligne est resté dans le tampon. Solution : insérer un \`sc.nextLine();\` tampon ou lire tout avec \`nextLine()\` puis convertir avec \`Integer.parseInt(...)\` (technique utilisée dans le TD4 du professeur).
 :::
 
-:::piege Boucle infinie
-Vérifiez toujours la **mise à jour** de la variable de condition dans un \`while\` et la **condition d’arrêt** d’un \`for\`. En cas de boucle infinie, le playground interrompt le programme au bout du délai maximal.
+:::piege Fall-through du switch classique
+Dans un \`switch\` classique avec \`:\`, oublier \`break;\` exécute tous les cas suivants en cascade. Préférez la syntaxe fléchée \`->\` dès que possible, et prévoyez toujours un cas \`default\`.
 :::`,
       examples: [
         {
           id: 'ch1-controle-demo',
-          title: 'FizzBuzz avec switch expression, while et for-each',
-          code: `public class Main {
-    public static void main(String[] args) {
-        for (int i = 1; i <= 15; i++) {
-            String type = switch (i % 15) {
-                case 0 -> "FizzBuzz";
-                case 3, 6, 9, 12 -> "Fizz";
-                case 5, 10 -> "Buzz";
-                default -> String.valueOf(i);
-            };
-            System.out.print(type + (i < 15 ? " | " : "\\n"));
-        }
-
-        int n = 1234, somme = 0;
-        while (n > 0) {
-            somme += n % 10;
-            n /= 10;
-        }
-        System.out.println("Somme des chiffres de 1234 = " + somme);
-
-        int k = 0;
-        do {
-            k++;
-        } while (k < 3);
-        System.out.println("do-while : k = " + k);
-
-        int[] notes = {12, 8, 17, 5};
-        int total = 0;
-        for (int note : notes) total += note;
-        System.out.println("Total des notes = " + total);
-    }
-}
-`,
-          expected: `1 | 2 | Fizz | 4 | Buzz | Fizz | 7 | 8 | Fizz | Buzz | 11 | Fizz | 13 | 14 | FizzBuzz
-Somme des chiffres de 1234 = 10
-do-while : k = 3
-Total des notes = 42
-`
-        }
-      ]
-    },
-    {
-      id: 'ch1-scanner',
-      title: 'Entrée utilisateur avec java.util.Scanner',
-      content: `## Lire les données de l’utilisateur
-
-La classe \`Scanner\` (paquet \`java.util\`) lit des données formatées depuis \`System.in\`, un fichier ou une chaîne.
-
-\`\`\`java
-import java.util.Scanner;
-
-Scanner sc = new Scanner(System.in);
-String nom = sc.nextLine();      // ligne complète
-int age = sc.nextInt();          // entier
-double note = sc.nextDouble();   // réel
-String mot = sc.next();          // premier mot (séparé par un espace)
-boolean ok = sc.nextBoolean();   // true / false
-if (sc.hasNextInt()) { ... }     // tester avant de lire
-sc.close();                      // libérer la ressource
-\`\`\`
-
-| Méthode | Lit | Arrêt |
-|---|---|---|
-| \`next()\` | Un **mot** | Au prochain espace / retour à la ligne |
-| \`nextLine()\` | Une **ligne complète** | Au retour à la ligne (consommé) |
-| \`nextInt()\`, \`nextDouble()\`… | Un nombre | Sans consommer le retour à la ligne |
-| \`hasNext()\`, \`hasNextInt()\` | Teste la disponibilité | — |
-
-## Le piège du nextInt() suivi de nextLine()
-
-\`nextInt()\` lit le nombre mais **laisse le caractère de fin de ligne** dans le tampon. Le \`nextLine()\` suivant lit alors une chaîne vide. Solution : ajouter un \`sc.nextLine()\` « tampon » juste après \`nextInt()\`/\`nextDouble()\`.
-
-:::exam Bonnes pratiques
-- Toujours **importer** \`java.util.Scanner\` (ou \`import java.util.*;\`).
-- En cas de saisie invalide, \`nextInt()\` lève \`InputMismatchException\` ; en l’absence de donnée, \`NoSuchElementException\`.
-- \`nextLine()\` peut renvoyer une chaîne vide si le tampon contient déjà un retour à la ligne.
-- Pensez à fournir l’**entrée standard** dans l’onglet Console du playground : une valeur par ligne.
-:::`,
-      examples: [
-        {
-          id: 'ch1-scanner-demo',
-          title: 'Fiche étudiant lue au clavier',
-          stdin: `Amina
-20
-15.456
-Casablanca
+          title: 'Scanner, switch expression et boucles sur un relevé étudiant',
+          stdin: `Amine Benali
+3
+14.5
+12.0
+16.5
 `,
           code: `import java.util.Locale;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
+        Scanner sc = new Scanner(System.in).useLocale(Locale.ROOT);
 
-        System.out.print("Nom : ");
         String nom = sc.nextLine();
-
-        System.out.print("Âge : ");
-        int age = sc.nextInt();
+        int nbNotes = sc.nextInt();
         sc.nextLine(); // consomme le retour à la ligne laissé par nextInt()
 
-        System.out.print("Moyenne : ");
-        double moyenne = sc.nextDouble();
-        sc.nextLine(); // consomme le retour à la ligne laissé par nextDouble()
+        double somme = 0;
+        for (int i = 1; i <= nbNotes; i++) {
+            double note = sc.nextDouble();
+            somme += note;
+        }
+        double moyenne = somme / nbNotes;
 
-        System.out.print("Ville : ");
-        String ville = sc.nextLine().trim();
+        String mention = switch ((int) moyenne / 2) {
+            case 8, 9, 10 -> "Très bien";
+            case 7 -> "Bien";
+            case 6 -> "Assez bien";
+            case 5 -> "Passable";
+            default -> "Ajourné";
+        };
 
-        System.out.printf(Locale.ROOT, "%s (%d ans, %s) — moyenne : %.2f%n", nom, age, ville, moyenne);
-        System.out.println("Majeur : " + (age >= 18));
+        System.out.printf(Locale.ROOT, "%s : moyenne = %.2f/20 (%s)%n", nom, moyenne, mention);
+
+        int tours = 0;
+        do {
+            tours++;
+        } while (tours < 1);
+        System.out.println("do-while exécuté au moins : " + tours + " fois");
         sc.close();
     }
 }
 `,
-          expected: `Nom : Âge : Moyenne : Ville : Amina (20 ans, Casablanca) — moyenne : 15.46
-Majeur : true
+          expected: `Amine Benali : moyenne = 14.33/20 (Bien)
+do-while exécuté au moins : 1 fois
 `,
-          note: 'Les quatre valeurs de l’**entrée standard** sont lues dans l’ordre : `Amina`, `20`, `15.456`, `Casablanca`. Les appels `print` n’ajoutent pas de retour à la ligne, d’où les libellés regroupés sur la première ligne de la sortie.'
+          note: 'L’appel `sc.nextLine()` après `nextInt()` vide le retour à la ligne résiduel. `useLocale(Locale.ROOT)` garantit la lecture du point décimal quel que soit le système.'
         }
       ]
     },
     {
       id: 'ch1-tableaux',
       title: 'Tableaux à une et deux dimensions',
-      content: `## Tableaux 1D
+      content: `## L'essentiel
+
+- Un tableau est un **objet** de **taille fixe** stockant des éléments de même type, indexés de **\`0\` à \`length - 1\`**.
+- \`tableau.length\` est un **attribut** (sans parenthèses), contrairement à \`String.length()\`.
+- Tout dépassement d’indice déclenche \`ArrayIndexOutOfBoundsException\` à l’exécution.
+- Un **tableau 2D** (\`int[][] grille = new int[3][4]\`) est un **tableau de tableaux** : \`grille.length\` donne le nombre de lignes et \`grille[i].length\` le nombre de colonnes de la ligne \`i\`.
+- Classe utilitaire \`java.util.Arrays\` : \`toString\`, \`deepToString\`, \`sort\`, \`copyOf\`, \`equals\`.
+
+## Déclaration, allocation et mémoire
 
 \`\`\`java
-int[] t = new int[5];              // 5 entiers initialisés à 0
-int[] notes = {14, 9, 17, 6, 11};  // initialisation littérale
-String[] noms = new String[3];     // 3 références null
-int n = notes.length;              // length est un ATTRIBUT (sans parenthèses)
+int[] notes = new int[4];              // 4 cases initialisées à 0
+notes[0] = 12; notes[1] = 15;
+int[] direct = {12, 15, 8, 17, 10};    // création + initialisation simultanées
+
+String[] noms = new String[3];         // 3 références initialisées à null !
+noms[0] = "Amine";                     // chaque objet est stocké séparément dans le tas
 \`\`\`
 
-- Les indices vont de **\`0\` à \`length - 1\`** ; sinon \`ArrayIndexOutOfBoundsException\`.
-- Un tableau est un **objet** : sa variable est une référence ; l’affecter à une autre variable **partage** le même tableau (\`clone()\` ou \`Arrays.copyOf\` pour copier).
-- Valeurs par défaut : \`0\` pour les entiers, \`0.0\` pour les réels, \`false\`, \`'\\u0000'\`, \`null\` pour les objets.
-- Parcours : \`for (int i = 0; i < t.length; i++)\` ou \`for (int x : t)\` (for-each, lecture seule).
+En mémoire, un tableau de primitifs contient directement les valeurs, tandis qu’un tableau d’objets (\`String[]\`, \`Etudiant[]\`) contient des **références** vers les objets dans le tas (initialisées à \`null\` par défaut).
 
-## Tableaux 2D
-
-En Java, un tableau 2D est un **tableau de tableaux** (\`int[][] m = new int[3][4];\`). Les lignes peuvent avoir des longueurs différentes (**tableau dentelé** / *jagged*) :
+## Tableaux 2D et copie
 
 \`\`\`java
-int[][] m = {
+int[][] matrice = {
     {1, 2, 3},
     {4, 5, 6}
 };
-m.length      // 2 (nombre de lignes)
-m[0].length   // 3 (nombre de colonnes de la ligne 0)
+for (int i = 0; i < matrice.length; i++) {
+    for (int j = 0; j < matrice[i].length; j++) {
+        // accès à matrice[i][j]
+    }
+}
 \`\`\`
 
-## Outils utiles : java.util.Arrays
+Affecter \`int[] b = a;\` ne copie **que la référence** : modifier \`b[0]\` modifie aussi \`a[0]\`. Pour obtenir un tableau indépendant, utilisez \`a.clone()\` ou \`Arrays.copyOf(a, a.length)\`.
 
-\`Arrays.toString(t)\` (1D), \`Arrays.deepToString(m)\` (2D), \`Arrays.sort(t)\`, \`Arrays.fill(t, v)\`, \`Arrays.copyOf(t, n)\`, \`Arrays.equals(a, b)\`.
-
-:::exam À retenir
-- \`length\` est un **champ**, pas une méthode : écrivez \`t.length\`, jamais \`t.length()\` (réservé à \`String\`).
-- Un tableau de taille \`n\` possède \`n\` éléments d’indice \`0..n-1\` : l’indice \`n\` provoque une exception.
-- \`int[] a = b;\` copie la **référence** ; \`int[] a = b.clone();\` crée une copie indépendante.
-- \`String.length()\` est une **méthode** ; \`tableau.length\` est un **attribut**.
+:::exam À retenir pour l’examen
+- \`t.length\` (attribut, pas de parenthèses) vs \`s.length()\` (méthode de \`String\`).
+- Valeurs par défaut à l’allocation \`new\` : \`0\` (entiers), \`0.0\` (décimaux), \`false\` (boolean), \`null\` (objets).
+- \`for-each\` (\`for (int n : notes)\`) simplifie la lecture, mais ne permet pas de modifier les cases d’un tableau de primitifs.
 :::
 
-:::piege Tableau d’objets
-\`new String[3]\` crée un tableau de 3 références \`null\` : il faut ensuite créer chaque objet (\`noms[0] = "Amina";\`). Un tableau de tableaux \`new int[3][]\` n’alloue pas les lignes : il faut faire \`m[0] = new int[4];\` etc.
+:::piege Tableau d’objets non initialisés
+Écrire \`String[] tab = new String[5]; System.out.println(tab[0].length());\` provoque une \`NullPointerException\` car \`tab[0]\` vaut \`null\` tant qu’aucune chaîne n’y a été affectée.
 :::`,
       examples: [
         {
           id: 'ch1-tableaux-demo',
-          title: 'Statistiques et transposition d’une matrice',
+          title: 'Statistiques de notes, copie indépendante et matrice 2D',
           code: `import java.util.Arrays;
 import java.util.Locale;
 
 public class Main {
     public static void main(String[] args) {
-        int[] notes = {14, 9, 17, 6, 11, 12};
-        int somme = 0;
-        for (int n : notes) somme += n;
-        System.out.println("Notes : " + Arrays.toString(notes));
-        System.out.printf(Locale.ROOT, "Moyenne : %.2f%n", (double) somme / notes.length);
+        int[] notes = {12, 15, 8, 17, 10};
+        int somme = 0, max = notes[0];
+        for (int n : notes) {
+            somme += n;
+            if (n > max) max = n;
+        }
+        System.out.println("Notes : " + Arrays.toString(notes) + " (taille = " + notes.length + ")");
+        System.out.printf(Locale.ROOT, "Moyenne = %.2f ; Max = %d%n", (double) somme / notes.length, max);
 
-        int[][] matrice = {
-            {1, 2, 3},
-            {4, 5, 6}
-        };
+        int[] copie = Arrays.copyOf(notes, notes.length);
+        copie[0] = 20;
+        System.out.println("Original[0] = " + notes[0] + " ; Copie[0] = " + copie[0]);
+
+        int[][] grille = {{1, 2, 3}, {4, 5, 6}};
         int[][] transpo = new int[3][2];
-        for (int i = 0; i < matrice.length; i++) {
-            for (int j = 0; j < matrice[i].length; j++) {
-                transpo[j][i] = matrice[i][j];
+        for (int i = 0; i < grille.length; i++) {
+            for (int j = 0; j < grille[i].length; j++) {
+                transpo[j][i] = grille[i][j];
             }
         }
         System.out.println("Transposée : " + Arrays.deepToString(transpo));
-
-        int[] copie = notes.clone();
-        copie[0] = 0;
-        System.out.println("Original : " + notes[0] + " ; copie modifiée : " + copie[0]);
-
-        int max = notes[0];
-        for (int i = 1; i < notes.length; i++) {
-            if (notes[i] > max) max = notes[i];
-        }
-        System.out.println("Note maximale : " + max);
     }
 }
 `,
-          expected: `Notes : [14, 9, 17, 6, 11, 12]
-Moyenne : 11.50
+          expected: `Notes : [12, 15, 8, 17, 10] (taille = 5)
+Moyenne = 12.40 ; Max = 17
+Original[0] = 12 ; Copie[0] = 20
 Transposée : [[1, 4], [2, 5], [3, 6]]
-Original : 14 ; copie modifiée : 0
-Note maximale : 17
-`
+`,
+          note: '`Arrays.copyOf` crée une vraie copie indépendante du tableau : la modification de `copie[0]` laisse `notes[0]` intact. `Arrays.deepToString` affiche proprement un tableau 2D.'
         }
       ]
     },
     {
       id: 'ch1-methodes',
-      title: 'Méthodes : déclaration, paramètres et surcharge',
-      content: `## Déclaration d’une méthode
+      title: 'Méthodes, paramètres et surcharge',
+      content: `## L'essentiel
+
+- **Signature d’une méthode** = **nom + nombre, types et ordre des paramètres** (le type de retour n’en fait pas partie).
+- **Surcharge (*overloading*)** : plusieurs méthodes de même nom avec des signatures différentes dans la même classe ; résolue à la **compilation**.
+- **Passage de paramètres** : en Java, tout est passé **par valeur** (copie de la valeur pour un primitif ; copie de la **référence** pour un objet ou un tableau).
+- \`static\` permet d’appeler une méthode directement sur la classe (\`Calculs.moyenne(notes)\`), sans créer d’instance.
+
+## Déclaration et surcharge
 
 \`\`\`java
-[modificateurs] typeRetour nomMethode(type1 param1, type2 param2) {
-    // corps
-    return valeur; // obligatoire si typeRetour != void
+public class Calculs {
+    public static double moyenne(int[] notes) {
+        double somme = 0;
+        for (int n : notes) somme += n;
+        return somme / notes.length;
+    }
+
+    // Surcharge : même nom, paramètres différents (avec coefficients)
+    public static double moyenne(int[] notes, double[] coeffs) {
+        double num = 0, den = 0;
+        for (int i = 0; i < notes.length; i++) {
+            num += notes[i] * coeffs[i];
+            den += coeffs[i];
+        }
+        return num / den;
+    }
+
+    public static void afficherMention(double moyenne) {
+        System.out.println(moyenne >= 10 ? "Admis" : "Ajourné");
+    }
 }
 \`\`\`
 
-- La **signature** d’une méthode est son **nom + la liste des types de ses paramètres** (le type de retour n’en fait pas partie).
-- Une méthode \`void\` ne renvoie rien ; une méthode non \`void\` doit renvoyer une valeur sur **tous les chemins**.
-- Une méthode \`static\` appartient à la **classe** et peut être appelée sans créer d’objet (\`Math.max(2, 3)\`).
+## Passage par valeur et récursivité
 
-## Surcharge (overloading)
+| Type du paramètre | Ce qui est copié | Effet d’une modification dans la méthode |
+|---|---|---|
+| Primitif (\`int\`, \`double\`…) | La **valeur** | Aucun effet chez l’appelant |
+| Référence (tableau, objet) | La **référence** | Modifier le contenu (\`tab[0] = 99\`) est visible ; réaffecter le paramètre (\`tab = new int[3]\`) ne l’est pas |
 
-La **surcharge** permet d’avoir plusieurs méthodes de **même nom** dans une même classe, à condition que leurs **paramètres** diffèrent (nombre, types ou ordre). Le choix est fait à la **compilation** selon les arguments.
+- **Varargs** (\`int... valeurs\`) : accepte 0, 1 ou plusieurs arguments, vus comme un tableau ; doit toujours être le **dernier** paramètre.
+- **Récursivité** : une méthode qui s’appelle elle-même doit posséder un **cas de base** (\`0! = 1\`) pour éviter \`StackOverflowError\`.
 
-\`\`\`java
-int somme(int a, int b)         { return a + b; }
-double somme(double a, double b) { return a + b; }
-int somme(int... valeurs)        { /* varargs : 0, 1 ou plusieurs int */ }
-\`\`\`
-
-**Interdit** : deux méthodes qui ne diffèrent que par le type de retour ou par le nom des paramètres.
-
-## Passage des paramètres : toujours par valeur
-
-Java passe **toujours les arguments par valeur** :
-- pour un **primitive**, la méthode reçoit une copie de la valeur → la modifier n’affecte pas l’appelant ;
-- pour un **objet**, la méthode reçoit une copie de la **référence** → elle peut modifier l’état de l’objet ou un élément de tableau, mais **réaffecter** le paramètre ne change pas la référence de l’appelant.
-
-:::exam Surcharge vs redéfinition
-- **Surcharge** (*overloading*) : même classe (ou héritage), même nom, **paramètres différents**, résolution à la **compilation**.
-- **Redéfinition** (*overriding*) : sous-classe, même signature, résolution à l’**exécution** (polymorphisme).
-- **Varargs** : \`type... params\` doit être le **dernier** paramètre ; à l’intérieur, c’est un tableau.
+:::exam Surcharge vs Redéfinition
+- **Surcharge (*overload*)** : même nom, **paramètres différents**, choix à la **compilation**. Changer uniquement le type de retour provoque une erreur de compilation.
+- **Redéfinition (*override*)** : dans une sous-classe, **même signature exacte**, choix à l’**exécution** (polymorphisme, vu au CH2).
 :::
 
-:::piege Méthode récursive
-Toute récursion doit posséder un **cas de base** pour éviter \`StackOverflowError\`. Exemple : \`factorielle(0) = 1\`.
+:::piege Réaffectation d’une référence en paramètre
+Écrire \`void reset(int[] t) { t = new int[]{0, 0}; }\` ne remplace **pas** le tableau de l’appelant : seule la copie locale de la référence est réaffectée.
 :::`,
       examples: [
         {
           id: 'ch1-methodes-demo',
-          title: 'Surcharge, varargs et passage par valeur',
+          title: 'Surcharge de moyenne, passage par valeur et récursivité',
           code: `import java.util.Arrays;
+import java.util.Locale;
 
 public class Main {
-    static int somme(int a, int b) { return a + b; }
-    static double somme(double a, double b) { return a + b; }
-    static int somme(int... valeurs) {
-        int s = 0;
-        for (int v : valeurs) s += v;
-        return s;
+    static double moyenne(int[] notes) {
+        double s = 0;
+        for (int n : notes) s += n;
+        return s / notes.length;
+    }
+
+    static double moyenne(int[] notes, double[] coeffs) {
+        double num = 0, den = 0;
+        for (int i = 0; i < notes.length; i++) {
+            num += notes[i] * coeffs[i];
+            den += coeffs[i];
+        }
+        return num / den;
     }
 
     static void modifierPrimitif(int x) { x = 99; }
-    static void modifierTableau(int[] t) { t[0] = 99; }
-    static void remplacerTableau(int[] t) { t = new int[]{7, 7, 7}; }
+    static void modifierContenu(int[] t) { t[0] = 20; }
+    static void remplacerRef(int[] t) { t = new int[]{0, 0, 0}; }
 
     static long factorielle(int n) {
-        if (n <= 1) return 1;          // cas de base
-        return n * factorielle(n - 1); // appel récursif
+        if (n <= 1) return 1;
+        return n * factorielle(n - 1);
     }
 
     public static void main(String[] args) {
-        System.out.println("somme(3, 4) = " + somme(3, 4));
-        System.out.println("somme(1.5, 2.5) = " + somme(1.5, 2.5));
-        System.out.println("somme(1, 2, 3, 4) = " + somme(1, 2, 3, 4));
+        int[] notes = {12, 16, 14};
+        double[] coeffs = {1.0, 2.0, 1.0};
+        System.out.printf(Locale.ROOT, "Moyenne simple : %.2f%n", moyenne(notes));
+        System.out.printf(Locale.ROOT, "Moyenne pondérée : %.2f%n", moyenne(notes, coeffs));
 
         int x = 5;
         modifierPrimitif(x);
-        System.out.println("primitive après appel : " + x);
+        System.out.println("Primitif après appel : " + x);
 
-        int[] tab = {1, 2, 3};
-        modifierTableau(tab);
-        System.out.println("tableau après modification : " + Arrays.toString(tab));
-        remplacerTableau(tab);
-        System.out.println("tableau après remplacement : " + Arrays.toString(tab));
-        System.out.println("5! = " + factorielle(5));
+        modifierContenu(notes);
+        remplacerRef(notes);
+        System.out.println("Tableau après appels : " + Arrays.toString(notes));
+        System.out.println("0! = " + factorielle(0) + " ; 5! = " + factorielle(5));
     }
 }
 `,
-          expected: `somme(3, 4) = 7
-somme(1.5, 2.5) = 4.0
-somme(1, 2, 3, 4) = 10
-primitive après appel : 5
-tableau après modification : [99, 2, 3]
-tableau après remplacement : [99, 2, 3]
-5! = 120
+          expected: `Moyenne simple : 14.00
+Moyenne pondérée : 14.50
+Primitif après appel : 5
+Tableau après appels : [20, 16, 14]
+0! = 1 ; 5! = 120
 `,
-          note: '`remplacerTableau` réaffecte **localement** la référence `t` : le tableau de l’appelant reste inchangé. En revanche, `modifierTableau` modifie l’objet partagé via la référence.'
+          note: '`moyenne` est surchargée selon ses paramètres. `modifierContenu` modifie le tableau partagé, alors que `remplacerRef` ne change que la copie locale de la référence.'
         }
       ]
     },
     {
       id: 'ch1-maven',
-      title: 'Maven : structure de projet (pom.xml) et cycle de vie',
-      content: `## Pourquoi Maven ?
+      title: 'Organisation d’un projet Java/Maven et cycle de build',
+      content: `## L'essentiel
 
-**Maven** est un outil d’automatisation de build et de gestion des dépendances. Il impose une **structure standard** et décrit le projet dans un fichier XML unique : **\`pom.xml\`** (*Project Object Model*).
+- **Maven** standardise l’arborescence d’un projet Java, gère automatiquement les dépendances (ex. driver MySQL Connector/J, JUnit, BCrypt) et automatise le build.
+- **\`pom.xml\`** (*Project Object Model*) décrit les coordonnées du projet (\`groupId\`, \`artifactId\`, \`version\`), la version de Java et les \`<dependencies>\`.
+- **Arborescence standard** : code source dans \`src/main/java\`, ressources dans \`src/main/resources\`, tests dans \`src/test/java\`, artefacts générés dans \`target/\` (exclu de Git via \`.gitignore\`).
+- **Cycle de vie** : \`validate → compile → test → package → verify → install → deploy\`. Chaque phase exécute automatiquement toutes les précédentes ; \`mvn clean\` supprime \`target/\`.
 
-\`\`\`diagram
-mon-projet/
-├── pom.xml                      ← configuration, dépendances, plugins
+## Arborescence standard d’un projet fil rouge
+
+:::diagram
+gestion-universitaire/
+├── pom.xml                        ← configuration Maven et dépendances
+├── .gitignore                     ← exclut target/ et les fichiers IDE
+├── README.md
 ├── src/
 │   ├── main/
-│   │   ├── java/                ← code source (ex. ma/uae/gestion/App.java)
-│   │   └── resources/           ← fichiers de config, properties…
+│   │   ├── java/ma/uae/gestion/   ← code source Java
+│   │   └── resources/             ← fichiers de configuration
 │   └── test/
-│       ├── java/                ← tests JUnit (ex. AppTest.java)
-│       └── resources/
-└── target/                      ← généré par Maven (classes, JAR) — ne pas versionner
-\`\`\`
+│       └── java/                  ← tests unitaires JUnit
+└── target/                        ← généré par Maven (ne jamais versionner)
+:::
 
-## Le pom.xml minimal
+## Extrait typique de pom.xml
 
 \`\`\`xml
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
   <groupId>ma.uae.gestion</groupId>
-  <artifactId>gestion-etudiants</artifactId>
+  <artifactId>gestion-universitaire</artifactId>
   <version>1.0.0</version>
-  <packaging>jar</packaging>
 
   <properties>
-    <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
   <dependencies>
     <dependency>
-      <groupId>org.junit.jupiter</groupId>
-      <artifactId>junit-jupiter</artifactId>
-      <version>5.10.2</version>
-      <scope>test</scope>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+      <version>8.0.33</version>
     </dependency>
   </dependencies>
 </project>
 \`\`\`
 
-**Coordonnées Maven** : \`groupId\` (organisation), \`artifactId\` (projet), \`version\`. Les dépendances sont téléchargées depuis Maven Central vers le dépôt local \`~/.m2/repository\`.
+## Phases clés du cycle de build
 
-## Cycle de vie par défaut (build lifecycle)
-
-| Phase | Rôle |
+| Phase / commande | Effet |
 |---|---|
-| \`validate\` | Valide la structure du projet et le \`pom.xml\` |
-| \`compile\` | Compile \`src/main/java\` → \`target/classes\` |
-| \`test\` | Exécute les tests unitaires (plugin Surefire) après \`compile\` |
-| \`package\` | Crée l’archive (\`target/artifactId-version.jar\`) |
-| \`verify\` | Exécute les vérifications d’intégration |
-| \`install\` | Copie l’archive dans le dépôt **local** \`~/.m2\` |
-| \`deploy\` | Publie l’archive sur un dépôt **distant** |
+| \`mvn clean\` | Supprime le dossier \`target/\` |
+| \`mvn validate\` | Vérifie la validité du projet et du \`pom.xml\` |
+| \`mvn compile\` | Compile \`src/main/java\` vers \`target/classes\` |
+| \`mvn test\` | Compile puis exécute les tests unitaires |
+| \`mvn package\` | Exécute \`validate → compile → test\` puis génère le \`.jar\` dans \`target/\` |
+| \`mvn install\` | Exécute jusqu’à \`package\` puis copie le \`.jar\` dans \`~/.m2/repository\` |
 
-Les phases sont **séquentielles** : exécuter \`mvn package\` déclenche automatiquement \`validate → compile → test → package\`. Le cycle \`clean\` supprime le dossier \`target/\`. Le cycle \`site\` génère la documentation.
-
-**Commandes utiles** : \`mvn clean compile\`, \`mvn test\`, \`mvn clean package\`, \`mvn clean install\`, \`mvn test -Dtest=AppTest\`, \`mvn package -DskipTests\`.
-
-:::exam À retenir
-- \`mvn clean\` **efface** \`target/\` ; \`mvn package\` produit le JAR ; \`mvn install\` va plus loin en l’installant dans \`~/.m2\`.
-- Les tests s’exécutent **avant** la création du JAR : si un test échoue, \`package\` échoue.
-- Portées (*scopes*) principales : \`compile\` (défaut, disponible partout), \`test\` (tests uniquement), \`provided\` (fourni par le conteneur, ex. servlet API), \`runtime\` (nécessaire à l’exécution, pas à la compilation).
-- Le code source se place dans \`src/main/java\` et les tests dans \`src/test/java\`.
+:::exam À retenir pour l’examen
+- \`mvn package\` exécute **automatiquement** \`validate\`, \`compile\` et \`test\` avant de créer le JAR.
+- Les dépendances sont téléchargées dans le dépôt local \`~/.m2/repository\`.
+- Le dossier \`target/\` ne doit **jamais** être versionné dans Git : il est régénéré par Maven.
 :::
 
 :::piege Erreurs fréquentes
-- Modifier le dossier \`target/\` à la main : interdit, il est régénéré.
-- Oublier l’arborescence standard (\`src/main/java\`) : Maven ne trouve alors aucune classe à compiler.
-- Déclarer une dépendance JUnit sans \`<scope>test</scope>\` : elle se retrouve embarquée dans le JAR final.
+- Placer un fichier \`.java\` hors de \`src/main/java\` : Maven l’ignore lors de \`mvn compile\`.
+- Oublier \`<scope>test</scope>\` sur JUnit : la bibliothèque de test se retrouve inutilement dans le classpath de production.
 :::`,
       examples: [
         {
           id: 'ch1-maven-demo',
-          title: 'Simulateur du cycle de vie Maven',
+          title: 'Simulateur du cycle de build Maven',
           code: `import java.util.Arrays;
 import java.util.List;
 
 public class Main {
     enum Phase {
-        VALIDATE("valide la structure et le pom.xml"),
-        COMPILE("compile src/main/java vers target/classes"),
-        TEST("exécute les tests JUnit avec Surefire"),
-        PACKAGE("crée le JAR dans target/"),
-        VERIFY("vérifie les tests d'intégration"),
-        INSTALL("copie le JAR dans le dépôt local ~/.m2"),
-        DEPLOY("publie le JAR sur le dépôt distant");
+        VALIDATE("vérifie la structure et le pom.xml"),
+        COMPILE("compile src/main/java -> target/classes"),
+        TEST("exécute les tests unitaires JUnit"),
+        PACKAGE("crée target/gestion-universitaire-1.0.0.jar"),
+        INSTALL("installe le JAR dans ~/.m2/repository");
 
-        final String description;
-        Phase(String description) { this.description = description; }
+        final String role;
+        Phase(String role) { this.role = role; }
     }
 
-    static void simuler(String commande) {
+    static void executer(String commande) {
         System.out.println("$ " + commande);
         if (commande.contains("clean")) {
-            System.out.println("  → clean : suppression du dossier target/");
+            System.out.println("  [clean] suppression de target/");
         }
-        String objectif = commande.replace("mvn", "").replace("clean", "").trim().toUpperCase();
-        List<Phase> ordre = Arrays.asList(Phase.values());
-        int cible = -1;
-        for (int i = 0; i < ordre.size(); i++) {
-            if (ordre.get(i).name().equals(objectif)) cible = i;
+        String cible = commande.replace("mvn", "").replace("clean", "").trim().toUpperCase();
+        List<Phase> phases = Arrays.asList(Phase.values());
+        Phase pCible = Phase.valueOf(cible);
+        for (Phase p : phases) {
+            System.out.println("  [" + p.name().toLowerCase() + "] " + p.role);
+            if (p == pCible) break;
         }
-        if (cible == -1) {
-            System.out.println("  ✗ phase inconnue : " + objectif);
-            return;
-        }
-        for (int i = 0; i <= cible; i++) {
-            Phase p = ordre.get(i);
-            System.out.println("  → " + p.name().toLowerCase() + " : " + p.description);
-        }
-        System.out.println();
     }
 
     public static void main(String[] args) {
-        simuler("mvn clean package");
-        simuler("mvn test");
+        executer("mvn compile");
+        executer("mvn clean package");
     }
 }
 `,
-          expected: `$ mvn clean package
-  → clean : suppression du dossier target/
-  → validate : valide la structure et le pom.xml
-  → compile : compile src/main/java vers target/classes
-  → test : exécute les tests JUnit avec Surefire
-  → package : crée le JAR dans target/
-
-$ mvn test
-  → validate : valide la structure et le pom.xml
-  → compile : compile src/main/java vers target/classes
-  → test : exécute les tests JUnit avec Surefire
+          expected: `$ mvn compile
+  [validate] vérifie la structure et le pom.xml
+  [compile] compile src/main/java -> target/classes
+$ mvn clean package
+  [clean] suppression de target/
+  [validate] vérifie la structure et le pom.xml
+  [compile] compile src/main/java -> target/classes
+  [test] exécute les tests unitaires JUnit
+  [package] crée target/gestion-universitaire-1.0.0.jar
 `,
-          note: '`mvn test` s’arrête à la phase `test` (pas de JAR) tandis que `mvn clean package` exécute toutes les phases jusqu’à `package`, après avoir supprimé `target/`.'
+          note: 'Les phases Maven s’enchaînent automatiquement dans l’ordre du cycle de vie : `mvn clean package` nettoie `target/`, valide, compile, teste puis génère le JAR.'
+        }
+      ]
+    },
+    {
+      id: 'ch1-td-examen',
+      title: 'TD 1 et exercices type examen : fondamentaux de Java',
+      content: `## L'essentiel
+
+- Ce sujet regroupe les exercices fondamentaux de la **Série N° 1 (TD 1)** et des **TP 1 à 6** du cours CH1 (FST Tétouan) :
+  - **Ex. 1 (TP1)** : calcul du **Prix Brut** (\`float\`) à partir du Prix Net et d’une TVA constante de 20 %.
+  - **Ex. 2–3 (TP2–TP3)** : maximum entre deux entiers et **calculateur** (\`+\`, \`-\`, \`*\`, \`/\`) avec \`switch\` et contrôle de la division par zéro.
+  - **Ex. 4 (TP4)** : **factorielle** \`N!\` avec gestion du cas \`0! = 1\`.
+  - **Ex. 5 & TP6** : **gestion des notes** (jusqu’à 30 étudiants) découpée en méthodes \`moyenne\` et \`trierDecroissant\`.
+
+## Énoncés clés du TD 1 (Série N° 1)
+
+1. **Prix Brut (Ex. 1)** : à partir de \`prixNet\` (\`float\`) et \`TVA = 0.20f\`, calculer \`prixBrut = prixNet * (1 + TVA)\` (attention au suffixe \`f\` sur les littéraux \`float\`).
+2. **Calculateur (Ex. 3)** : lire deux entiers \`A\`, \`B\` et un opérateur \`op\` (\`+\`, \`-\`, \`*\`, \`/\`), afficher le résultat via \`switch\` en refusant \`B == 0\` pour la division.
+3. **Factorielle (Ex. 4)** : calculer \`N! = 1 × 2 × ... × N\` avec \`0! = 1\` et type \`long\` pour éviter le débordement rapide de \`int\` (dès \`13!\`).
+4. **Gestion des notes (Ex. 5 & TP 6)** : stocker les notes dans un tableau (max 30 étudiants), écrire une méthode \`moyenne(double[] notes, int n)\` et une méthode \`trierDecroissant(double[] notes, int n)\`.
+
+## Corrigé type — Calculateur et tri décroissant
+
+\`\`\`java
+static String calculer(int a, int b, char op) {
+    return switch (op) {
+        case '+' -> String.valueOf(a + b);
+        case '-' -> String.valueOf(a - b);
+        case '*' -> String.valueOf(a * b);
+        case '/' -> (b == 0) ? "Erreur : division par zéro"
+                             : String.format(Locale.ROOT, "%.2f", (double) a / b);
+        default  -> "Opération inconnue : " + op;
+    };
+}
+\`\`\`
+
+:::exam Conseils d’examen sur le TD 1
+- Pour la **TVA en \`float\`**, déclarez \`final float TAUX_TVA = 0.20f;\` — sans le \`f\`, \`prixNet * 1.20\` est un \`double\` et provoque une erreur de compilation si vous l’affectez à un \`float\`.
+- Pour la **factorielle**, vérifiez \`n < 0\` (invalide), initialisez \`long res = 1;\` (ainsi la boucle \`for (int i = 2; i <= n; i++)\` retourne naturellement \`1\` pour \`n = 0\` et \`n = 1\`).
+- Pour le **tri décroissant**, un tri par sélection ou à bulles en place est simple à écrire sur papier à l’examen sans rien oublier.
+:::
+
+:::astuce Vérification rapide
+Testez toujours les **cas limites** : \`0!\`, division par \`0\`, tableau d’une seule note, et division réelle \`(double) a / b\` au lieu de \`a / b\`.
+:::`,
+      examples: [
+        {
+          id: 'ch1-td1-correction',
+          title: 'Corrigé complet TD 1 : Prix Brut, Calculateur, Factorielle et TP 6 Notes',
+          code: `import java.util.Locale;
+
+public class Main {
+    static final float TAUX_TVA = 0.20f;
+
+    static float calculerPrixBrut(float prixNet) {
+        return prixNet * (1.0f + TAUX_TVA);
+    }
+
+    static int max(int a, int b) {
+        return (a >= b) ? a : b;
+    }
+
+    static String calculer(int a, int b, char op) {
+        return switch (op) {
+            case '+' -> String.valueOf(a + b);
+            case '-' -> String.valueOf(a - b);
+            case '*' -> String.valueOf(a * b);
+            case '/' -> (b == 0) ? "Erreur : division par zéro"
+                                 : String.format(Locale.ROOT, "%.2f", (double) a / b);
+            default -> "Opération inconnue";
+        };
+    }
+
+    static long factorielle(int n) {
+        if (n < 0) throw new IllegalArgumentException("n doit être >= 0");
+        long res = 1;
+        for (int i = 2; i <= n; i++) res *= i;
+        return res;
+    }
+
+    static double moyenne(double[] notes, int n) {
+        double s = 0;
+        for (int i = 0; i < n; i++) s += notes[i];
+        return s / n;
+    }
+
+    static void trierDecroissant(double[] notes, int n) {
+        for (int i = 0; i < n - 1; i++) {
+            int idxMax = i;
+            for (int j = i + 1; j < n; j++) {
+                if (notes[j] > notes[idxMax]) idxMax = j;
+            }
+            double tmp = notes[i];
+            notes[i] = notes[idxMax];
+            notes[idxMax] = tmp;
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.printf(Locale.ROOT, "Ex1 Prix Brut (150.00 HT) = %.2f TTC%n", calculerPrixBrut(150.0f));
+        System.out.println("Ex2 Max(14, 27) = " + max(14, 27));
+        System.out.println("Ex3 15 / 4 = " + calculer(15, 4, '/') + " | 15 / 0 = " + calculer(15, 0, '/'));
+        System.out.println("Ex4 0! = " + factorielle(0) + " | 6! = " + factorielle(6));
+
+        double[] notes = new double[30];
+        double[] saisie = {12.5, 16.0, 9.5, 18.0, 14.0};
+        int n = saisie.length;
+        System.arraycopy(saisie, 0, notes, 0, n);
+
+        System.out.printf(Locale.ROOT, "Ex5/TP6 Moyenne (%d étudiants) = %.2f%n", n, moyenne(notes, n));
+        trierDecroissant(notes, n);
+        StringBuilder sb = new StringBuilder("Tri décroissant : ");
+        for (int i = 0; i < n; i++) {
+            if (i > 0) sb.append(" > ");
+            sb.append(String.format(Locale.ROOT, "%.1f", notes[i]));
+        }
+        System.out.println(sb);
+    }
+}
+`,
+          expected: `Ex1 Prix Brut (150.00 HT) = 180.00 TTC
+Ex2 Max(14, 27) = 27
+Ex3 15 / 4 = 3.75 | 15 / 0 = Erreur : division par zéro
+Ex4 0! = 1 | 6! = 720
+Ex5/TP6 Moyenne (5 étudiants) = 14.00
+Tri décroissant : 18.0 > 16.0 > 14.0 > 12.5 > 9.5
+`,
+          note: 'Ce programme réunit les exercices 1 à 5 du TD 1 et le TP 6 : constantes `float`, `switch` sécurisé contre la division par zéro, factorielle en `long` avec `0! = 1`, et gestion d’un tableau de 30 notes maximum.'
         }
       ]
     }
