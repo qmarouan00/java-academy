@@ -264,7 +264,7 @@ async function main() {
       rawFences: /\`\`\`/.test(__t.txt('#lesson')),
       rawCallouts: /:::(exam|piege|astuce|diagram)/.test(__t.txt('#lesson'))
     };`);
-    assert(r.h2 >= 10 && r.h3 >= 10, 'titres insuffisants : ' + JSON.stringify(r));
+    assert(r.h2 === COURSE_META.ch1 && r.h3 >= 10, 'titres insuffisants : ' + JSON.stringify(r));
     assert(r.callouts >= 10, 'encadrés = ' + r.callouts);
     assert(r.exam >= 5, 'encadrés exam = ' + r.exam);
     assert(r.code >= 10, 'blocs de code = ' + r.code);
@@ -275,20 +275,21 @@ async function main() {
     assert(!r.rawCallouts, 'balises ::: brutes visibles dans la leçon');
   });
 
-  await test('Onglets du playground : Main.java, DatabaseUtils.java, Console Output', async () => {
+  await test('Onglets du playground : src/Main.java, src/DatabaseUtils.java et console', async () => {
     const r = await js(`return {
       tabs: __t.qa('#file-tabs .file-tab').map(function (b) { return { tab: b.dataset.tab, text: b.textContent.replace(/\\s+/g, ' ').trim(), active: b.classList.contains('is-active') }; }),
       editorHasScanner: __t.getEditor().indexOf('new Scanner(System.in)') !== -1,
       chip: __t.txt('#editor-example-label'),
       label: __t.txt('#editor-file-label'),
-      stdin: __t.txt('#stdin-input')
+      stdin: __t.txt('#stdin-input'),
+      consoleVisible: !!document.querySelector('#console-view') && !document.querySelector('#console-view').classList.contains('is-collapsed')
     };`);
-    assert(r.tabs.length === 3, 'onglets = ' + r.tabs.length);
-    assert(r.tabs[0].tab === 'Main.java' && r.tabs[0].active, 'Main.java non actif');
-    assert(r.tabs[1].tab === 'DatabaseUtils.java', 'DatabaseUtils.java absent');
-    assert(r.tabs[2].tab === 'console' && /Console Output/.test(r.tabs[2].text), 'Console Output absent');
+    assert(r.tabs.length === 2, 'onglets = ' + r.tabs.length);
+    assert(r.tabs[0].tab === 'src/Main.java' && r.tabs[0].active, 'src/Main.java non actif');
+    assert(r.tabs[1].tab === 'src/DatabaseUtils.java', 'src/DatabaseUtils.java absent');
+    assert(r.consoleVisible, 'console repliée au démarrage');
     assert(r.editorHasScanner, 'l’éditeur ne contient pas le code Scanner par défaut');
-    assert(/Scanner & DatabaseUtils\.java/.test(r.chip), 'chip exemple = ' + r.chip);
+    assert(/Scanner & DatabaseUtils/.test(r.chip), 'chip exemple = ' + r.chip);
     assert(r.label === 'Main.java', 'label = ' + r.label);
   });
 
@@ -302,43 +303,50 @@ async function main() {
   await test('Exécution de l’exemple par défaut (multi-fichiers + Scanner) : sortie conforme', async () => {
     const out = await triggerRun('#btn-run', 20000);
     assert(/Exécution réussie/.test(out), 'badge succès absent : ' + out.slice(0, 200));
-    assert(/Sortie conforme à l’attendu/.test(out), 'badge conformité absent');
+    assert(/Conforme à l’attendu/.test(out), 'badge conformité absent');
     assert(/Bonjour, Yassine !/.test(out), 'stdout attendu absent');
     assert(/={42}/.test(out), 'DatabaseUtils.repeter non exécuté');
     const r = await js(`return {
       activeTab: JA.state.activeTab,
       editorHidden: document.querySelector('#editor-view').hidden,
       consoleHidden: document.querySelector('#console-view').hidden,
+      consoleCollapsed: document.querySelector('#console-view').classList.contains('is-collapsed'),
       stdin: document.querySelector('#stdin-input').value,
       status: __t.txt('#output-area .run-status'),
       provider: __t.txt('#pg-provider-text')
     };`);
-    assert(r.activeTab === 'console', 'onglet actif = ' + r.activeTab);
-    assert(r.editorHidden === true && r.consoleHidden === false, 'vue console non affichée');
+    assert(r.activeTab === 'src/Main.java', 'onglet actif = ' + r.activeTab);
+    assert(r.editorHidden === false && r.consoleHidden === false && r.consoleCollapsed === false, 'éditeur et console non visibles');
     assert(r.stdin === 'Yassine', 'stdin = ' + r.stdin);
     assert(/javac|JDK/i.test(r.status), 'moteur affiché = ' + r.status);
   });
 
-  await test('Navigation entre onglets : DatabaseUtils.java, Main.java, Console Output', async () => {
-    await js("__t.click('[data-tab=\"DatabaseUtils.java\"]'); return true;");
+  await test('Navigation entre onglets et console : DatabaseUtils.java, Main.java, Console', async () => {
+    await js("__t.click('[data-tab=\"src/DatabaseUtils.java\"]'); return true;");
     await sleep(80);
     let r = await js("return { v: __t.getEditor(), label: __t.txt('#editor-file-label'), active: JA.state.activeTab };");
-    assert(r.label === 'DatabaseUtils.java' && r.active === 'DatabaseUtils.java', 'onglet DatabaseUtils non actif');
+    assert(r.label === 'DatabaseUtils.java' && r.active === 'src/DatabaseUtils.java', 'onglet DatabaseUtils non actif');
     assert(/class DatabaseUtils/.test(r.v), 'contenu DatabaseUtils.java inattendu');
-    await js("__t.click('[data-tab=\"Main.java\"]'); return true;");
+    await js("__t.click('[data-tab=\"src/Main.java\"]'); return true;");
     await sleep(80);
     r = await js("return { v: __t.getEditor(), label: __t.txt('#editor-file-label'), active: JA.state.activeTab, gutter: __t.txt('#editor-gutter') };");
-    assert(r.label === 'Main.java' && r.active === 'Main.java', 'onglet Main.java non actif');
+    assert(r.label === 'Main.java' && r.active === 'src/Main.java', 'onglet Main.java non actif');
     assert(/public class Main/.test(r.v), 'contenu Main.java inattendu');
     assert(/\n/.test(r.gutter) || r.gutter.split(/\s+/).length > 5, 'numéros de ligne absents');
-    await js("__t.click('[data-tab=\"console\"]'); return true;");
-    await sleep(80);
-    r = await js("return { editorHidden: document.querySelector('#editor-view').hidden, consoleHidden: document.querySelector('#console-view').hidden };");
-    assert(r.editorHidden === true && r.consoleHidden === false, 'console non affichée');
+    r = await js("return { editorVisible: !document.querySelector('#editor-view').hidden, consoleExists: !!document.querySelector('#console-view'), collapsed: document.querySelector('#console-view').classList.contains('is-collapsed') };");
+    assert(r.editorVisible && r.consoleExists && !r.collapsed, 'éditeur ou console non visible');
+    await js("__t.click('#btn-console-toggle'); return true;");
+    await sleep(100);
+    r = await js("return { collapsed: document.querySelector('#console-view').classList.contains('is-collapsed'), editorVisible: !document.querySelector('#editor-view').hidden };");
+    assert(r.collapsed === true && r.editorVisible, 'repli de la console échoué');
+    await js("__t.click('#btn-console-toggle'); return true;");
+    await sleep(100);
+    r = await js("return { collapsed: document.querySelector('#console-view').classList.contains('is-collapsed') };");
+    assert(r.collapsed === false, 'dépli de la console échoué');
   });
 
   await test('Erreur de compilation : badge, rapport javac et indices', async () => {
-    await js("__t.click('[data-tab=\"Main.java\"]'); return true;");
+    await js("__t.click('[data-tab=\"src/Main.java\"]'); return true;");
     await sleep(60);
     await js("__t.setEditor('public class Main {\\n    public static void main(String[] args) {\\n        int x = ;\\n    }\\n}\\n'); return true;");
     const out = await triggerRun('#btn-run', 20000);
@@ -364,11 +372,11 @@ async function main() {
       tabCount: __t.qa('#file-tabs .file-tab').length
     };`);
     assert(/Scanner sc = new Scanner\(System\.in\)/.test(r.editor), 'code non restauré');
-    assert(r.activeTab === 'Main.java', 'onglet actif = ' + r.activeTab);
+    assert(r.activeTab === 'src/Main.java', 'onglet actif = ' + r.activeTab);
     assert(r.stdin === 'Yassine' && r.stdinInput === 'Yassine', 'stdin non restauré');
     assert(r.dirtyHidden === true, 'indicateur modifié toujours visible');
     assert(r.placeholder === true, 'console non réinitialisée');
-    assert(r.tabCount === 3, 'onglets = ' + r.tabCount);
+    assert(r.tabCount === 2, 'onglets = ' + r.tabCount);
   });
 
   await test('Erreur d’exécution : ArrayIndexOutOfBoundsException et conseil pédagogique', async () => {
@@ -384,7 +392,7 @@ async function main() {
   });
 
   await test('Scanner : entrée modifiée → « Différente de l’attendu »', async () => {
-    await js("__t.click('[data-tab=\"console\"]'); return true;");
+    await js("__t.click('#btn-toggle-stdin'); return true;");
     await sleep(80);
     await js("__t.setStdin('Autre'); return true;");
     const out = await triggerRun('#btn-run', 20000);
@@ -423,7 +431,7 @@ async function main() {
     assert(/Exécution réussie/.test(out), 'badge succès absent : ' + out.slice(0, 200));
     assert(/Boîte : Java/.test(out), 'sortie attendue absente');
     assert(/Somme des entiers : 60\.0/.test(out), 'sortie attendue incomplète');
-    assert(/Sortie conforme à l’attendu/.test(out), 'badge conformité absent');
+    assert(/Conforme à l’attendu/.test(out), 'badge conformité absent');
     const r = await js(`return {
       tabs: __t.qa('#file-tabs .file-tab').map(function (b) { return b.dataset.tab; }),
       activeTab: JA.state.activeTab,
@@ -432,22 +440,22 @@ async function main() {
       chip: __t.txt('#editor-example-label'),
       provider: __t.txt('#output-area .run-status')
     };`);
-    assert(r.tabs.length === 2 && r.tabs[0] === 'Main.java' && r.tabs[1] === 'console', 'onglets après chargement = ' + JSON.stringify(r.tabs));
-    assert(r.activeTab === 'console', 'onglet actif = ' + r.activeTab);
+    assert(r.tabs.length === 1 && r.tabs[0] === 'src/Main.java', 'onglets après chargement = ' + JSON.stringify(r.tabs));
+    assert(r.activeTab === 'src/Main.java', 'onglet actif = ' + r.activeTab);
     assert(r.exampleId === 'ch3-generics-demo', 'exemple chargé = ' + r.exampleId);
     assert(r.chipHidden === false && /générique/i.test(r.chip), 'chip exemple = ' + r.chip);
     assert(/javac|JDK/i.test(r.provider), 'moteur = ' + r.provider);
   });
 
   await test('Raccourci Ctrl+Entrée : relance l’exécution depuis l’éditeur', async () => {
-    await js("__t.click('[data-tab=\"Main.java\"]'); return true;");
+    await js("__t.click('[data-tab=\"src/Main.java\"]'); return true;");
     await sleep(80);
     const before = await js("return { v: __t.getEditor(), hasBoite: __t.getEditor().indexOf('class Boite') !== -1 };");
     assert(before.hasBoite, 'code de l’exemple non chargé dans l’éditeur');
     await js("__t.key(document.body, 'Enter', { ctrlKey: true }); return true;");
     await sleep(90);
     const out = await waitDone(20000);
-    assert(/Boîte : Java/.test(out) && /Sortie conforme à l’attendu/.test(out), 'exécution Ctrl+Entrée non conforme');
+    assert(/Boîte : Java/.test(out) && /Conforme à l’attendu/.test(out), 'exécution Ctrl+Entrée non conforme');
     assert(/javac|JDK/i.test(await js("return __t.txt('#output-area .run-status');")), 'moteur non local');
   });
 
@@ -600,7 +608,7 @@ async function main() {
     await js("__t.click('[data-load-example=\"ch3-generics-demo\"]'); return true;");
     await sleep(200);
     let r = await js("return { active: JA.state.activeTab, placeholder: !!document.querySelector('#output-area .output-empty'), toast: __t.txt('#toast') };");
-    assert(r.active === 'Main.java' && r.placeholder, 'exemple non chargé : ' + JSON.stringify(r));
+    assert(r.active === 'src/Main.java' && r.placeholder, 'exemple non chargé : ' + JSON.stringify(r));
     const out = await triggerRun('#btn-run', 8000);
     assert(/Sortie de référence/.test(out), 'badge « Sortie de référence » absent : ' + out.slice(0, 200));
     assert(/Sortie attendue \(exemple non modifié\)/.test(out), 'libellé sortie attendue absent');
@@ -612,13 +620,13 @@ async function main() {
   });
 
   await test('Mode hors ligne : code modifié → échec détaillé et solutions, puis reset', async () => {
-    await js("__t.click('[data-tab=\"Main.java\"]'); return true;");
+    await js("__t.click('[data-tab=\"src/Main.java\"]'); return true;");
     await sleep(100);
     const code = await js("return __t.getEditor();");
     await js("__t.setEditor(arguments[0] + '\\n// modification hors ligne\\n'); return true;", [code]);
     const out = await triggerRun('#btn-run', 8000);
     assert(/Exécution impossible/.test(out), 'badge « Exécution impossible » absent : ' + out.slice(0, 250));
-    assert(/Aucun moteur d[’']exécution disponible/.test(out), 'libellé échec absent');
+    assert(/Aucun moteur disponible/.test(out), 'libellé échec absent');
     assert(/Hors ligne/.test(out), 'détail fournisseur absent');
     assert(/Réinitialiser|réinitialis|solution|Serveur local|Judge0/i.test(await js("return __t.txt('#output-area .output-hint');")), 'solutions absentes');
     await js("__t.click('#btn-reset'); return true;");
@@ -641,7 +649,7 @@ async function main() {
     await sleep(180);
     const out = await triggerRun('#btn-run', 15000);
     assert(/Exécution réussie/.test(out), 'badge succès absent : ' + out.slice(0, 200));
-    assert(/Boîte : Java/.test(out) && /Sortie conforme à l’attendu/.test(out), 'sortie ou conformité absente');
+    assert(/Boîte : Java/.test(out) && /Conforme à l’attendu/.test(out), 'sortie ou conformité absente');
     const r = await js("var q = window.__judgeReq; window.fetch = window.__origFetch; return { status: __t.txt('#output-area .run-status'), lang: q && q.language_id, src: q && q.source_code, stdin: q && q.stdin, cpu: q && q.cpu_time_limit, wall: q && q.wall_time_limit };");
     assert(r.lang === 91, 'language_id = ' + r.lang);
     assert(/public class Main/.test(r.src) && /class Boite/.test(r.src), 'source_code transmis inattendu');
@@ -655,7 +663,7 @@ async function main() {
     const status = await waitFor('test de connexion Judge0', "var s = document.querySelector('#settings-status'); return s && !/en cours/.test(s.textContent) && s.textContent.length > 20 ? { text: s.textContent, cls: s.className } : '';", 45000, 250);
     if (!/Judge0 CE opérationnel/.test(status.text)) {
       await js("JA.closeSettings(); return true;");
-      if (/Échec du test|inaccessible|HTTP 5\d\d|connexion impossible|délai|réponse HTTP|indisponible|bad gateway/i.test(status.text)) {
+      if (/Échec du test|inaccessible|HTTP 5\d\d|connexion impossible|délai|réponse HTTP|indisponible|bad gateway|Réponse inattendue du service/i.test(status.text)) {
         return { skip: 'service public indisponible : ' + status.text.replace(/\s+/g, ' ').slice(0, 170) };
       }
       throw new Error('test Judge0 inattendu : ' + status.text);
@@ -671,7 +679,7 @@ async function main() {
     const out = await waitDone(90000);
     assert(/Exécution réussie/.test(out), 'badge succès absent : ' + out.slice(0, 250));
     assert(/Boîte : Java/.test(out), 'sortie Judge0 inattendue');
-    assert(/Sortie conforme à l’attendu/.test(out), 'badge conformité absent');
+    assert(/Conforme à l’attendu/.test(out), 'badge conformité absent');
     const res = await js("return { status: __t.txt('#output-area .run-status'), bar: __t.txt('#pg-provider-text') };");
     assert(/Judge0 CE · JDK 17/.test(res.status), 'moteur affiché = ' + res.status);
     assert(/Judge0 CE/.test(res.bar), 'barre de statut = ' + res.bar);
@@ -746,8 +754,7 @@ async function main() {
     await reload();
     await waitFor('serveur local prêt pour capture', "return JA.runtime.localAvailable === true;", 10000);
     await triggerRun('#btn-run', 20000);
-    await js("__t.click('[data-tab=\"Main.java\"]'); return true;"); // revient sur le code (console visible via onglet Console Output)
-    await js("__t.click('[data-tab=\"console\"]'); if (JA.scrollToTopic) JA.scrollToTopic('ch1-histoire', { instant: true }); var sc = document.querySelector('#course-scroll'); if (sc) sc.scrollTop = 0; return true;");
+    await js("__t.click('[data-tab=\"src/Main.java\"]'); JA.setConsoleCollapsed(false); if (JA.scrollToTopic) JA.scrollToTopic('ch1-histoire', { instant: true }); var sc = document.querySelector('#course-scroll'); if (sc) sc.scrollTop = 0; return true;");
     await waitFor('polices prêtes', "return document.fonts && document.fonts.status === 'loaded';", 12000);
     await sleep(700);
     fs.writeFileSync(ROOT + '/assets/preview-dark.png', await screenshot());
