@@ -774,7 +774,7 @@ table.getSelectionModel().addListSelectionListener(e -> {
 add(new JScrollPane(table), BorderLayout.CENTER);
 \`\`\`
 
-## Remplir un \`JTable\` depuis MySQL (\`loadproduct()\` — Examen Normale Q4)
+## Remplir un \`JTable\` depuis MySQL (\`loadproduct()\` : Examen Normale Q4)
 
 \`\`\`java
 public void loadproduct() {
@@ -897,7 +897,7 @@ ID | Nom | Spécialité | Département
 - Pour **importer depuis Excel** (\`listprd.xls\`, Examen Normale Q5), on lit le fichier ligne par ligne avec \`BufferedReader\`, on découpe avec \`line.split("\\t")\` et on insère chaque ligne via \`PreparedStatement\`.
 - En **authentification Swing** (TD5 Partie 2 & Rattrapage Q4), on associe \`JTextField\` (login), \`JPasswordField\` (mot de passe), éventuellement \`JComboBox\` (profil : \`Administrateur\`, \`Professeur\`, \`Étudiant\`), puis on vérifie en base via **\`PreparedStatement\`** et on journalise la connexion dans \`Connect\`.
 
-## Exporter une \`JTable\` en Excel (TSV — CH8 slide 48)
+## Exporter une \`JTable\` en Excel (TSV : CH8 slide 48)
 
 \`\`\`java
 public void exporterExcel(JTable table, File fichier) throws IOException {
@@ -1027,14 +1027,14 @@ ID	NomPrd	Prix	Categorie
     },
     {
       id: 'ch8-td-examen',
-      title: 'TD & Examen — StoreDB (Normale 2026) et Utilisateurs (Rattrapage 2026)',
+      title: 'TD & Examen : StoreDB (Normale 2026) et Utilisateurs (Rattrapage 2026)',
       content: `## L'essentiel
 
 - Ce sujet réunit les corrigés essentiels des deux examens 2026 de la FS Tétouan en **Swing + JDBC**.
-- **Examen Normale 2026 — *Gestion de Store* (Q1–Q5, 12 pts)** : \`ConnexionBD\`, interface Swing (\`txtNom\`, \`spPrix\`, \`slPromo\`, \`cbCat\`, \`jtProduit\`, \`btnAdd\`/\`btnLoad\`/\`btnImport\`), \`addproduct()\` transactionnel (\`setAutoCommit(false)\`, \`commit\`, \`rollback\`), \`loadproduct()\` avec \`INNER JOIN\`, et \`importproducts()\` depuis \`listprd.xls\`.
-- **Examen Rattrapage 2026 — *Contrôle d’accès* (Q1, Q2, Q4, Q5, 16 pts)** : inscription \`User\` + écriture dans \`User.xls\`, authentification + enregistrement \`Connect\` (Date/Heure), suppression par \`IDUser\` avec \`JOptionPane.showConfirmDialog\`.
+- **Examen Normale 2026 : *Gestion de Store* (Q1–Q5, 12 pts)** : \`ConnexionBD\`, interface Swing (\`txtNom\`, \`spPrix\`, \`slPromo\`, \`cbCat\`, \`jtProduit\`, \`btnAdd\`/\`btnLoad\`/\`btnImport\`), \`addproduct()\` transactionnel (\`setAutoCommit(false)\`, \`commit\`, \`rollback\`), \`loadproduct()\` avec \`INNER JOIN\`, et \`importproducts()\` depuis \`listprd.xls\`.
+- **Examen Rattrapage 2026 : *Contrôle d’accès* (Q1, Q2, Q4, Q5, 16 pts)** : inscription \`User\` + écriture dans \`User.xls\`, authentification + enregistrement \`Connect\` (Date/Heure), suppression par \`IDUser\` avec \`JOptionPane.showConfirmDialog\`.
 
-## Exercice 1 — Examen Normale 2026 : \`ConnexionBD\` et \`addproduct()\` transactionnel
+## Exercice 1 : Examen Normale 2026 : \`ConnexionBD\` et \`addproduct()\` transactionnel
 
 > **Rappel du schéma** : \`Categorie(IdCat, NomCat)\` et \`Produit(IdPrd, NomPrd, Prix, RefCategorie)\`.
 
@@ -1089,7 +1089,7 @@ public void addproduct() {
 }
 \`\`\`
 
-## Exercice 2 — Examen Rattrapage 2026 : \`saveuser()\` (BD + \`User.xls\`) et suppression confirmée
+## Exercice 2 : Examen Rattrapage 2026 : \`saveuser()\` (BD + \`User.xls\`) et suppression confirmée
 
 \`\`\`java
 // Q2 : Insertion dans table User + ajout dans fichier User.xls (mode append = true)

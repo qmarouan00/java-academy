@@ -4,7 +4,7 @@ window.JAVA_ACADEMY_CHAPTERS.push({
   number: 3,
   title: 'API Java et programmation avancée',
   duration: '4 h 00',
-  description: 'Maîtriser les exceptions, les chaînes (String/StringBuilder), le Collections Framework, les génériques, les dates (java.time), la manipulation de fichiers et l’introduction aux Streams — aligné sur le CH3 et le TD2.',
+  description: 'Maîtriser les exceptions, les chaînes (String/StringBuilder), le Collections Framework, les génériques, les dates (java.time), la manipulation de fichiers et l’introduction aux Streams.',
   topics: [
     {
       id: 'ch3-exceptions',
@@ -142,9 +142,9 @@ Fermeture automatique de etudiants.txt
 
 | Catégorie | Exemples | Obligatoire (\`try/catch\` ou \`throws\`) ? |
 |---|---|---|
-| \`Error\` | \`OutOfMemoryError\`, \`StackOverflowError\` | Non — défaillance JVM, ne pas capturer |
-| **Checked** | \`IOException\`, \`SQLException\`, \`ClassNotFoundException\` | **Oui** — vérifié par le compilateur |
-| **Unchecked** | \`NullPointerException\`, \`ArithmeticException\`, \`IllegalArgumentException\` | Non — erreur de logique ou de saisie |
+| \`Error\` | \`OutOfMemoryError\`, \`StackOverflowError\` | Non : défaillance JVM, ne pas capturer |
+| **Checked** | \`IOException\`, \`SQLException\`, \`ClassNotFoundException\` | **Oui** : vérifié par le compilateur |
+| **Unchecked** | \`NullPointerException\`, \`ArithmeticException\`, \`IllegalArgumentException\` | Non : erreur de logique ou de saisie |
 
 ## Créer son exception métier (exemple du cours)
 
@@ -308,7 +308,7 @@ Notes : 14.5, 16.0, 12.5
 - **\`Map<K, V>\`** (\`HashMap\`, \`LinkedHashMap\`, \`TreeMap\`) : **paires clé → valeur** avec **clés uniques** (interface distincte de \`Collection\`).
 - Programmez toujours avec l’**interface** (\`List<Etudiant> liste = new ArrayList<>();\`) et utilisez \`Iterator<E>\` pour supprimer en cours de parcours.
 
-## Comparatif List / Set / Map (Question 7 — Examen Normale 2026)
+## Comparatif List / Set / Map (Question 7 : Examen Normale 2026)
 
 | Interface | Caractéristique principale | Doublons | Ordre | Implémentations clés | Usage typique |
 |---|---|---|---|---|---|
@@ -704,14 +704,14 @@ Mentions >= 14 : 2
       title: 'TD 2 et examen : Gestion universitaire (Map, fichiers ;) et Collections',
       content: `## L'essentiel
 
-- **TD 2 — Gestion Universitaire (FST Tétouan)** : application console combinant **POO** (\`Personne\` abstraite → \`Etudiant\`, \`Professeur\`, \`Administrateur\`), **Collections** (\`Map<String, Etudiant>\` sans doublon d’identifiant), **Fichiers structurés** (séparateur \`;\`) et **Exceptions** (\`IOException\`, \`IllegalArgumentException\`).
+- **TD 2 : Gestion Universitaire (FST Tétouan)** : application console combinant **POO** (\`Personne\` abstraite → \`Etudiant\`, \`Professeur\`, \`Administrateur\`), **Collections** (\`Map<String, Etudiant>\` sans doublon d’identifiant), **Fichiers structurés** (séparateur \`;\`) et **Exceptions** (\`IOException\`, \`IllegalArgumentException\`).
 - **Architecture TD 2** :
   - \`Etudiant.ligneFichier()\` sérialise une fiche en \`"ID;Nom;Prenom;CNE;Filiere;Niveau"\`.
   - \`GestionEtudiants\` encapsule une \`LinkedHashMap<String, Etudiant>\` et assure les 5 opérations CRUD : \`ajouter\`, \`modifier\`, \`supprimer\`, \`rechercher\`, \`afficherTous\`.
   - \`FichierUtil\` charge au démarrage (\`chargerEtudiants\`) et sauvegarde après chaque modification (\`sauvegarderEtudiants\`).
-- **Examen Normale 2026 — Q7 (2 pts)** : expliquer la différence entre \`List\`, \`Set\` et \`Map\` avec un exemple d’implémentation et un usage typique chacun.
+- **Examen Normale 2026 : Q7 (2 pts)** : expliquer la différence entre \`List\`, \`Set\` et \`Map\` avec un exemple d’implémentation et un usage typique chacun.
 
-## Corrigé synthèse — TD 2 (GestionEtudiants + FichierUtil)
+## Corrigé synthèse : TD 2 (GestionEtudiants + FichierUtil)
 
 \`\`\`java
 public boolean ajouter(Etudiant e) {
@@ -729,11 +729,11 @@ if (t.length == 6) {
 }
 \`\`\`
 
-## Corrigé type — Question 7 (Examen Normale 2026)
+## Corrigé type : Question 7 (Examen Normale 2026)
 
-- **\`List<E>\`** (ex. \`ArrayList<Produit>\`) : collection ordonnée avec **doublons autorisés** et accès par indice — idéale pour afficher les lignes d’une commande ou d’une table.
-- **\`Set<E>\`** (ex. \`HashSet<String>\` ou \`TreeSet<String>\`) : collection **sans doublons** — idéale pour stocker des codes CNE ou des noms de catégories uniques.
-- **\`Map<K, V>\`** (ex. \`HashMap<String, Etudiant>\` ou \`LinkedHashMap\`) : association **clé unique → valeur** — idéale pour rechercher instantanément un étudiant par son identifiant ou numéro APOGEE.
+- **\`List<E>\`** (ex. \`ArrayList<Produit>\`) : collection ordonnée avec **doublons autorisés** et accès par indice : idéale pour afficher les lignes d’une commande ou d’une table.
+- **\`Set<E>\`** (ex. \`HashSet<String>\` ou \`TreeSet<String>\`) : collection **sans doublons** : idéale pour stocker des codes CNE ou des noms de catégories uniques.
+- **\`Map<K, V>\`** (ex. \`HashMap<String, Etudiant>\` ou \`LinkedHashMap\`) : association **clé unique → valeur** : idéale pour rechercher instantanément un étudiant par son identifiant ou numéro APOGEE.
 
 :::exam Pourquoi LinkedHashMap dans le TD 2 ?
 \`LinkedHashMap\` garantit l’**unicité des identifiants** (clé), offre une recherche en **O(1)** comme \`HashMap\`, tout en conservant l’**ordre d’insertion** pour un affichage propre dans le menu et dans le fichier texte.
