@@ -15,12 +15,12 @@ Le contenu est aligné sur le cours **Java — Licence IIDL S5, FST Tétouan (Pr
 ```bash
 cd java-academy
 node server.js          # ou : npm start
-# puis ouvrir http://localhost:3000
+# puis ouvrir http://localhost:3333
 ```
 
 - **Prérequis serveur local** : Node.js ≥ 18 et un **JDK 17+** (`javac` et `java` dans le `PATH`).
 - Le serveur n'a **aucune dépendance npm** : `node server.js` suffit.
-- Variables d'environnement : `PORT` (défaut `3000`), `HOST` (défaut `127.0.0.1`).
+- Variables d'environnement : `PORT` (défaut `3333`), `HOST` (défaut `127.0.0.1`).
 - Si le port est déjà occupé (application déjà lancée), le serveur l'indique sans trace d'erreur : ouvrez l'instance existante ou lancez `PORT=3001 node server.js`.
 - Les polices (`Plus Jakarta Sans`, `IBM Plex Mono`, `Source Code Pro`, `Fira Code`, `JetBrains Mono`) sont **embarquées localement** dans `vendor/fonts/` : l'interface reste nette et cohérente hors ligne.
 
@@ -143,7 +143,7 @@ npm run test:api      # ou : node scripts/api-test.js
 Test de bout en bout de l'interface (nécessite Firefox, `geckodriver` et le serveur local démarré) :
 
 ```bash
-node server.js                       # dans un terminal : http://127.0.0.1:3000
+node server.js                       # dans un terminal : http://127.0.0.1:3333
 node scripts/uitest.js               # suite complète + captures dans assets/
 ```
 
