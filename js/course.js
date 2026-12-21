@@ -303,9 +303,9 @@
           '<button id="btn-dismiss-onboarding" class="icon-btn xs" type="button" data-dismiss-onboarding aria-label="Masquer ce guide" title="Masquer">' + JA.icon('x', 13) + '</button>' +
         '</div>' +
         '<ol class="onboarding-steps">' +
-          '<li class="onboarding-step"><span class="onboarding-num">1</span><span class="onboarding-copy"><strong>Lire l’essentiel</strong><span>Dépliez <em>Approfondir</em> pour les détails.</span></span></li>' +
-          '<li class="onboarding-step"><span class="onboarding-num">2</span><span class="onboarding-copy"><strong>Tester l’exemple</strong><span>Cliquez <em>Exécuter</em> pour lancer le code à droite.</span></span></li>' +
-          '<li class="onboarding-step"><span class="onboarding-num">3</span><span class="onboarding-copy"><strong>Faire le TD / examen</strong><span>Validez vos acquis en fin de chapitre.</span></span></li>' +
+          '<li class="onboarding-step"><span class="onboarding-num">1</span><span class="onboarding-copy"><strong>Lire l’essentiel</strong><span>Dépliez Approfondir pour les détails</span></span></li>' +
+          '<li class="onboarding-step"><span class="onboarding-num">2</span><span class="onboarding-copy"><strong>Tester l’exemple</strong><span>Cliquez Exécuter pour lancer le code</span></span></li>' +
+          '<li class="onboarding-step"><span class="onboarding-num">3</span><span class="onboarding-copy"><strong>Faire le TD / examen</strong><span>Validez vos acquis en fin de chapitre</span></span></li>' +
         '</ol>' +
       '</aside>';
   }
@@ -342,6 +342,7 @@
 
     let html = '';
     html += '<header class="lesson-header">';
+    html += '<div class="lesson-header-top">';
     html += '<div class="lesson-eyebrow">';
     html += '<span>' + esc(pillar.label) + '</span>';
     html += '<span class="eyebrow-dot">·</span>';
@@ -349,32 +350,17 @@
     html += '<span class="eyebrow-dot">·</span>';
     html += '<span id="hero-done-count" class="tabular">' + doneCount + '/' + ch.topics.length + ' terminés</span>';
     html += '</div>';
-    html += '<h1 class="lesson-title">Chapitre ' + ch.number + ' · ' + esc(ch.title) + '</h1>';
-    html += '<p class="lesson-summary">' + md.renderInline(ch.description || '') + '</p>';
-    html += '<div class="lesson-header-actions">';
+    html += '<details class="lesson-options-menu">';
+    html += '<summary class="lesson-options-trigger">' + JA.icon('sliders', 13) + '<span>Affichage</span></summary>';
+    html += '<div class="lesson-options-panel">';
     html += focusToggleHtml();
     html += revisionToggleHtml();
     html += chapterToggleHtml(allDone);
+    html += '</div></details>';
     html += '</div>';
+    html += '<h1 class="lesson-title">Chapitre ' + ch.number + ' · ' + esc(ch.title) + '</h1>';
+    html += '<p class="lesson-summary">' + md.renderInline(ch.description || '') + '</p>';
     html += '</header>';
-
-    html += onboardingStripHtml();
-
-    // Sommaire discret pliable
-    html += '<details class="chapter-toc">';
-    html += '<summary class="chapter-toc-summary"><span>Sommaire du chapitre</span><span class="tabular">' + ch.topics.length + ' sujets</span></summary>';
-    html += '<ol class="chapter-toc-list">';
-    ch.topics.forEach(function (t, i) {
-      const active = t.id === JA.state.activeTopicId;
-      const done = doneSet.has(t.id);
-      const checkpoint = isCheckpointTopic(t);
-      html += '<li><button type="button" class="toc-item' + (active ? ' is-active' : '') + (done ? ' is-done' : '') + (checkpoint ? ' is-checkpoint' : '') + '" data-topic-pill="' + esc(t.id) + '">' +
-        '<span class="toc-num">' + (checkpoint ? JA.icon('target', 13) : (ch.number + '.' + (i + 1))) + '</span>' +
-        '<span class="toc-label">' + esc(t.title) + '</span>' +
-        (done ? '<span class="toc-check">' + JA.icon('check', 13) + '</span>' : '') +
-        '</button></li>';
-    });
-    html += '</ol></details>';
 
     ch.topics.forEach(function (topic, ti) {
       html += topicSectionHtml(topic, ti, ch, doneSet);
@@ -567,7 +553,7 @@
 
     const ch = JA.currentChapter();
     if (nowDone && ch && JA.isChapterComplete(ch, set)) {
-      JA.toast('Chapitre ' + ch.number + ' terminé !');
+      JA.toast('Chapitre ' + ch.number + ' terminé');
     } else {
       JA.toast(nowDone ? 'Sujet marqué comme terminé' : 'Sujet marqué à revoir');
     }
@@ -586,7 +572,7 @@
     JA.saveState();
     JA.refreshCompletionUI();
     if (!allDone) pulseProgressPill();
-    JA.toast(allDone ? 'Chapitre démarqué' : 'Chapitre ' + ch.number + ' terminé !');
+    JA.toast(allDone ? 'Chapitre démarqué' : 'Chapitre ' + ch.number + ' terminé');
   };
 
   /* ------------------------- Navigation & sujets actifs -------------------- */

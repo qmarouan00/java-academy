@@ -420,10 +420,11 @@ Programmation Orientee Objet
     settings: Object.assign({}, JA.DEFAULT_SETTINGS),
     sidebarCollapsed: true,
     sidebarFilter: 'all',
-    explorerOpen: true,
+    workspaceMode: 'split',
+    explorerOpen: false,
     explorerWidth: null,
     consoleHeight: 200,
-    consoleCollapsed: false,
+    consoleCollapsed: true,
     stdinOpen: false,
     openChapters: {},
     courseWidth: null,
@@ -495,12 +496,13 @@ Programmation Orientee Objet
 
     st.sidebarCollapsed = typeof s.sidebarCollapsed === 'boolean' ? s.sidebarCollapsed : true;
     st.sidebarFilter = ['all', 'todo', 'checkpoint'].indexOf(s.sidebarFilter) !== -1 ? s.sidebarFilter : 'all';
+    st.workspaceMode = ['course', 'split', 'studio'].indexOf(s.workspaceMode) !== -1 ? s.workspaceMode : 'split';
     st.monoFont = (s.monoFont && JA.MONO_FONTS[s.monoFont]) ? s.monoFont : 'ibm-plex';
     st.editorFontSize = (typeof s.editorFontSize === 'number' && s.editorFontSize >= 12 && s.editorFontSize <= 16) ? Math.round(s.editorFontSize) : 13;
-    st.explorerOpen = typeof s.explorerOpen === 'boolean' ? s.explorerOpen : true;
+    st.explorerOpen = typeof s.explorerOpen === 'boolean' ? s.explorerOpen : false;
     st.explorerWidth = (typeof s.explorerWidth === 'number' && s.explorerWidth >= 176 && s.explorerWidth <= 340) ? Math.round(s.explorerWidth) : null;
     st.consoleHeight = (typeof s.consoleHeight === 'number' && s.consoleHeight >= 110 && s.consoleHeight <= 520) ? s.consoleHeight : 200;
-    st.consoleCollapsed = !!s.consoleCollapsed;
+    st.consoleCollapsed = typeof s.consoleCollapsed === 'boolean' ? s.consoleCollapsed : true;
     st.stdinOpen = !!s.stdinOpen;
     st.openChapters = (s.openChapters && typeof s.openChapters === 'object') ? s.openChapters : {};
     st.courseWidth = (typeof s.courseWidth === 'number' && s.courseWidth >= 0.25 && s.courseWidth <= 0.75) ? s.courseWidth : null;
@@ -612,6 +614,7 @@ Programmation Orientee Objet
       settings: st.settings,
       sidebarCollapsed: st.sidebarCollapsed,
       sidebarFilter: st.sidebarFilter,
+      workspaceMode: st.workspaceMode,
       explorerOpen: st.explorerOpen,
       explorerWidth: st.explorerWidth,
       consoleHeight: st.consoleHeight,
