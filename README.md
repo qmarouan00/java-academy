@@ -20,7 +20,8 @@ node server.js          # ou : npm start
 
 - **Prérequis serveur local** : Node.js ≥ 18 et un **JDK 17+** (`javac` et `java` dans le `PATH`).
 - Le serveur n'a **aucune dépendance npm** : `node server.js` suffit.
-- Variables d'environnement : `PORT` (défaut `3333`), `HOST` (défaut `127.0.0.1`).
+- Variables d'environnement : `PORT` (défaut `3333`), `HOST` (défaut `127.0.0.1`, écoute locale uniquement).
+- Pour exposer l'application sur votre réseau local (téléphone, autre PC) : `HOST=0.0.0.0 node server.js`. Les URL LAN détectées s'affichent au démarrage (ex. `http://192.168.1.110:3333`). À réserver à un réseau de confiance : `/api/run` exécute du Java arbitraire sur la machine hôte.
 - Si le port est déjà occupé (application déjà lancée), le serveur l'indique sans trace d'erreur : ouvrez l'instance existante ou lancez `PORT=3001 node server.js`.
 - Les polices (`Plus Jakarta Sans`, `IBM Plex Mono`, `Source Code Pro`, `Fira Code`, `JetBrains Mono`) sont **embarquées localement** dans `vendor/fonts/` : l'interface reste nette et cohérente hors ligne.
 
@@ -67,7 +68,7 @@ Le mode **Automatique** utilise le serveur local s'il répond (`GET /api/health`
 > Le service public Judge0 CE peut connaître des indisponibilités passagères (réponses HTTP 502). En mode Automatique avec le serveur local, l'exécution reste locale et instantanée ; sans serveur local, l'application bascule vers Piston si configuré, puis vers le mode hors ligne (sortie de référence).
 
 ### Sécurité du serveur local
-`/api/run` exécute du code Java arbitraire sur la machine qui héberge le serveur, avec des garde-fous : temporisation (compilation 15 s, exécution 8 s), mémoire limitée (`-Xmx256m`), sortie plafonnée, 2 exécutions simultanées maximum, nombre de fichiers et tailles limités, chemins de fichiers assainis (pas de `..`, pas de chemins absolus), fichiers sensibles bloqués (`server.js`, `package.json`, `.git`, fichiers cachés). **Ne l'exposez pas sur un réseau non fiable** : par défaut il n'écoute que sur `127.0.0.1`. Pour un déploiement public, passez le fournisseur sur `judge0` ou `offline`, ou hébergez Piston dans un environnement isolé.
+`/api/run` exécute du code Java arbitraire sur la machine qui héberge le serveur, avec des garde-fous : temporisation (compilation 15 s, exécution 8 s), mémoire limitée (`-Xmx256m`), sortie plafonnée, 2 exécutions simultanées maximum, nombre de fichiers et tailles limités, chemins de fichiers assainis (pas de `..`, pas de chemins absolus), fichiers sensibles bloqués (`server.js`, `package.json`, `.git`, fichiers cachés). **Ne l'exposez pas sur un réseau non fiable** : par défaut il n'écoute que sur `127.0.0.1`. L'exposition LAN est un choix explicite (`HOST=0.0.0.0`) et les URL accessibles sont alors affichées au démarrage ; à n'utiliser que sur un réseau de confiance. Pour un déploiement public, passez le fournisseur sur `judge0` ou `offline`, ou hébergez Piston dans un environnement isolé.
 
 ## Contenu du cours
 
