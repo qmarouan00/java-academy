@@ -637,6 +637,23 @@
     });
   }
 
+  JA.setWorkspaceMode = function (mode, opts) {
+    opts = opts || {};
+    const valid = ['course', 'split', 'studio'].indexOf(mode) !== -1 ? mode : 'split';
+    JA.state.workspaceMode = valid;
+    const app = $('#app');
+    if (app) app.dataset.workspaceMode = valid;
+    JA.$$('[data-workspace-mode]').forEach(function (btn) {
+      const on = btn.dataset.workspaceMode === valid;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    if (valid !== 'course' && JA.runtime.editor) {
+      requestAnimationFrame(function () { JA.runtime.editor.layout(); });
+    }
+    if (!opts.silent) JA.saveSoon();
+  };
+
   /* ---------------------------------- Init --------------------------------- */
   function init() {
     JA.loadState();
@@ -644,6 +661,15 @@
     applyTypography();
 
     setSidebarOpen(!JA.state.sidebarCollapsed);
+    JA.setWorkspaceMode(JA.state.workspaceMode || 'split', { silent: true });
+
+    const wsSwitch = $('#workspace-switch');
+    if (wsSwitch) {
+      wsSwitch.addEventListener('click', function (event) {
+        const btn = event.target.closest('[data-workspace-mode]');
+        if (btn) JA.setWorkspaceMode(btn.dataset.workspaceMode);
+      });
+    }
 
     const main = $('#main');
     if (main && JA.state.courseWidth) {

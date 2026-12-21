@@ -894,6 +894,7 @@
     }
 
     if (JA.switchMobileView) JA.switchMobileView('playground');
+    if (JA.state.workspaceMode === 'course' && JA.setWorkspaceMode) JA.setWorkspaceMode('split');
     if (opts.run) {
       JA.runCode();
     } else {
@@ -1009,6 +1010,8 @@
     JA.saveSoon();
     setTimeout(function () { if (JA.runtime.editor) JA.runtime.editor.layout(); }, 120);
   }
+  JA.setConsoleCollapsed = setConsoleCollapsed;
+
   JA.setConsoleCollapsed = setConsoleCollapsed;
 
   function setStdinOpen(open) {
