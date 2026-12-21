@@ -4,7 +4,7 @@ window.JAVA_ACADEMY_CHAPTERS.push({
   number: 2,
   title: 'Programmation orientée objet en Java',
   duration: '4 h 00',
-  description: 'Maîtriser les 4 piliers de la POO en Java : classes, objets, constructeurs, encapsulation, this/static/final, héritage, polymorphisme, classes abstraites, interfaces et packages — aligné sur le CH2, TD1 et TD2.',
+  description: 'Maîtriser les 4 piliers de la POO en Java : classes, objets, constructeurs, encapsulation, this/static/final, héritage, polymorphisme, classes abstraites, interfaces et packages.',
   topics: [
     {
       id: 'ch2-classes-objets',
@@ -786,12 +786,12 @@ Même epoch (ms) : true
       title: 'TD 1, TD 2 et examen : POO appliquée (Employe, Personne, Store)',
       content: `## L'essentiel
 
-- **TD 1 — Ex. 6 (TP 7)** : classe \`Etudiant(nom, age, moyenne)\` avec constructeur, \`afficherDetails()\` et \`estAdmis()\` (\`moyenne >= 10\`).
-- **TD 1 — Ex. 7 (TP 9)** : classe \`Employe(nom, prenom, salaire)\` et sous-classe \`Manager(prime)\` qui hérite d’\`Employe\`, appelle \`super(...)\` et redéfinit \`afficherDetails()\` dans un tableau polymorphe \`Employe[]\`.
+- **TD 1 : Ex. 6 (TP 7)** : classe \`Etudiant(nom, age, moyenne)\` avec constructeur, \`afficherDetails()\` et \`estAdmis()\` (\`moyenne >= 10\`).
+- **TD 1 : Ex. 7 (TP 9)** : classe \`Employe(nom, prenom, salaire)\` et sous-classe \`Manager(prime)\` qui hérite d’\`Employe\`, appelle \`super(...)\` et redéfinit \`afficherDetails()\` dans un tableau polymorphe \`Employe[]\`.
 - **TD 2 (Gestion Universitaire)** : classe abstraite \`Personne(identifiant, nom, prenom)\` spécialisée en \`Etudiant\`, \`Professeur\`, \`Administrateur\` avec surcharge de constructeur.
-- **Examen Normale 2026 — Q8** : différence entre **classe abstraite** et **interface**, illustrée par la gestion des produits d’un **Store** (\`Produit\` abstrait + interface \`Promotionnable\`).
+- **Examen Normale 2026 : Q8** : différence entre **classe abstraite** et **interface**, illustrée par la gestion des produits d’un **Store** (\`Produit\` abstrait + interface \`Promotionnable\`).
 
-## Corrigé synthèse — Question 8 (Examen Normale 2026, 2 pts)
+## Corrigé synthèse : Question 8 (Examen Normale 2026, 2 pts)
 
 > **Question** : Indiquez les différences entre une classe abstraite et une interface en Java. Illustrez votre réponse avec un exemple issu de la gestion des produits dans le Store.
 

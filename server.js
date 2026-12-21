@@ -567,7 +567,7 @@ detectJava().then(function () {
     process.exit(1);
   });
 
-  server.listen(PORT, HOST, function () {
+  server.listen(PORT,'0.0.0.0', HOST, function () {
     console.log('');
     console.log('  ☕  Java Academy est lancé !');
     console.log('      URL    : http://' + DISPLAY_HOST + ':' + PORT);
