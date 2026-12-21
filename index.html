@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Java Academy — cours interactif de Java pour la préparation aux examens universitaires : 10 modules, leçons structurées et playground Java exécutable.">
+  <title>Java Academy · Cours &amp; Playground Java</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f89820'/%3E%3Ctext x='32' y='43' font-size='30' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%230b1020'%3E%7B%7D%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- ======================= TOP BAR ======================= -->
+    <header class="topbar">
+      <button id="btn-sidebar" class="icon-btn" type="button" aria-label="Afficher le menu des modules" title="Menu des modules">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      </button>
+
+      <a class="brand" href="#/" id="brand-link" aria-label="Java Academy, accueil">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M11 10l-4 6 4 6M21 10l4 6-4 6M17.5 9l-3 14" stroke="#1a1206" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><defs><linearGradient id="g" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#ffb347"/><stop offset="1" stop-color="#f05a28"/></linearGradient></defs></svg>
+        </span>
+        <span class="brand-text">
+          <strong>Java Academy</strong>
+          <small>Cours &amp; playground pour examens</small>
+        </span>
+      </a>
+
+      <div class="search-wrap" id="search-wrap">
+        <span class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+        <input id="search-input" type="search" placeholder="Rechercher un sujet, une notion, un exemple…" autocomplete="off" spellcheck="false" aria-label="Rechercher dans le cours">
+        <kbd class="search-kbd">/</kbd>
+        <div id="search-results" class="search-results" hidden role="listbox"></div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="progress-pill" id="progress-pill" title="Progression globale du cours">
+          <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
+            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border-strong)" stroke-width="4"/>
+            <circle id="progress-ring" cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="94.25" transform="rotate(-90 18 18)"/>
+          </svg>
+          <span class="progress-label"><strong id="progress-percent">0%</strong><small id="progress-fraction">0/0</small></span>
+        </div>
+        <button id="btn-theme" class="icon-btn" type="button" aria-label="Basculer le thème clair / sombre" title="Thème clair / sombre">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 019.5 4a8.3 8.3 0 1010.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" type="button" aria-label="Paramètres d'exécution" title="Paramètres d'exécution">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.9l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- ======================= SIDEBAR ======================= -->
+      <aside id="sidebar" class="sidebar" aria-label="Modules du cours">
+        <div class="sidebar-head">
+          <div>
+            <span class="eyebrow">Parcours complet</span>
+            <h2>Les 10 modules</h2>
+          </div>
+          <button id="btn-sidebar-close" class="icon-btn sidebar-close" type="button" aria-label="Fermer le menu">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="sidebar-progress">
+          <div class="sidebar-progress-top">
+            <span>Progression globale</span>
+            <strong id="sidebar-progress-text">0 %</strong>
+          </div>
+          <div class="bar"><span id="sidebar-progress-bar" style="width:0%"></span></div>
+        </div>
+        <nav id="sidebar-list" class="sidebar-list"></nav>
+        <div class="sidebar-foot">
+          <span id="sidebar-stats">68 sujets · 10 modules</span>
+          <button id="btn-reset-progress" class="link-btn" type="button">Réinitialiser la progression</button>
+        </div>
+      </aside>
+      <div id="sidebar-scrim" class="scrim" hidden></div>
+
+      <!-- ======================= MAIN ======================= -->
+      <main class="main" id="main">
+        <!-- ---------- COURSE PANE ---------- -->
+        <section id="course-pane" class="pane course-pane" aria-label="Cours">
+          <div id="course-scroll" class="course-scroll">
+            <article id="lesson" class="lesson"></article>
+          </div>
+        </section>
+
+        <!-- ---------- RESIZER ---------- -->
+        <div id="resizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionner les panneaux" title="Glisser pour redimensionner"></div>
+
+        <!-- ---------- PLAYGROUND PANE ---------- -->
+        <section id="playground-pane" class="pane playground-pane" aria-label="Playground Java">
+          <div class="pg-toolbar">
+            <div class="file-tabs" id="file-tabs" role="tablist" aria-label="Fichiers et console"></div>
+            <div class="pg-actions">
+              <button id="btn-reset" class="btn btn-ghost" type="button" title="Restaurer le code initial de l'exemple">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 4v6h6M4.5 15a8 8 0 101.7-8.3L4 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Réinitialiser</span>
+              </button>
+              <button id="btn-run" class="btn btn-run" type="button" title="Compiler et exécuter (Ctrl + Entrée)">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor"/></svg>
+                <span id="btn-run-label">Exécuter</span>
+                <kbd>Ctrl ↵</kbd>
+              </button>
+            </div>
+          </div>
+
+          <div class="pg-body" id="pg-body">
+            <div id="editor-view" class="editor-view">
+              <div class="editor-meta">
+                <span class="editor-file"><span class="dot dot-java"></span><span id="editor-file-label">Main.java</span><span id="editor-dirty" class="dirty-flag" hidden>● modifié</span></span>
+                <span class="editor-meta-right">
+                  <span id="editor-example-label" class="example-chip" hidden></span>
+                  <button id="btn-editor-fullscreen" class="icon-btn icon-btn-sm" type="button" title="Agrandir l'éditeur" aria-label="Agrandir l'éditeur">
+                    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </span>
+              </div>
+              <div class="editor-shell" id="editor-shell">
+                <div class="editor-gutter" id="editor-gutter" aria-hidden="true">1</div>
+                <textarea id="code-editor" class="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="Éditeur de code Java"></textarea>
+              </div>
+            </div>
+
+            <div id="console-view" class="console-view" hidden>
+              <div class="console-toolbar">
+                <div class="console-title">
+                  <span class="console-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span>Console d'exécution</span>
+                </div>
+                <div class="console-tools">
+                  <button id="btn-copy-output" class="mini-btn" type="button">Copier la sortie</button>
+                  <button id="btn-clear-output" class="mini-btn" type="button">Effacer</button>
+                  <button id="btn-back-to-code" class="mini-btn mini-btn-accent" type="button">‹ Retour au code</button>
+                </div>
+              </div>
+              <div class="stdin-panel">
+                <label for="stdin-input">
+                  <span class="stdin-label">Entrée standard <code>System.in</code> <small>(simulation Scanner — une valeur par ligne)</small></span>
+                </label>
+                <textarea id="stdin-input" class="stdin-input" spellcheck="false" placeholder="Exemple :&#10;42&#10;Alice" aria-label="Entrée standard pour Scanner"></textarea>
+              </div>
+              <div id="output-area" class="output-area" aria-live="polite">
+                <div class="output-empty">
+                  <div class="output-empty-icon">▶</div>
+                  <div>
+                    <strong>Prêt à exécuter</strong>
+                    <p>Cliquez sur <em>Exécuter</em> (ou <kbd>Ctrl</kbd> + <kbd>Entrée</kbd>) pour compiler et lancer <code>Main.java</code>.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="pg-statusbar">
+            <span id="pg-provider-status" class="provider-status"><i class="status-dot"></i><span id="pg-provider-text">Détection du moteur d'exécution…</span></span>
+            <span class="pg-status-right">
+              <span id="pg-cursor">Ln 1, Col 1</span>
+              <span class="status-sep">·</span>
+              <span>Java 17+</span>
+            </span>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile bottom navigation -->
+    <nav class="mobile-nav" aria-label="Navigation mobile">
+      <button type="button" id="mobile-tab-course" class="mobile-tab is-active">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5v-15zM4 20.5A2.5 2.5 0 016.5 18H20v3H6.5A2.5 2.5 0 014 18.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>Cours</span>
+      </button>
+      <button type="button" id="mobile-tab-playground" class="mobile-tab">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Playground</span>
+      </button>
+    </nav>
+
+    <!-- ======================= SETTINGS MODAL ======================= -->
+    <div id="settings-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow">Configuration</span>
+            <h3 id="settings-title">Moteur d'exécution Java</h3>
+          </div>
+          <button id="btn-settings-close" class="icon-btn" type="button" aria-label="Fermer">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-intro">Le playground essaie les moteurs dans l'ordre indiqué. En mode <strong>Auto</strong>, il privilégie votre serveur local (JDK installé), puis Judge0 CE, puis un serveur Piston compatible.</p>
+          <label class="field">
+            <span>Fournisseur</span>
+            <select id="setting-provider">
+              <option value="auto">Automatique (recommandé)</option>
+              <option value="local">Serveur local uniquement (/api/run)</option>
+              <option value="judge0">Judge0 CE public</option>
+              <option value="piston">Piston (instance auto-hébergée / compatible)</option>
+              <option value="offline">Hors ligne (sortie de référence uniquement)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>URL de base Piston</span>
+            <input id="setting-piston-url" type="url" placeholder="http://localhost:2000/api/v2" spellcheck="false">
+            <small>L'API publique <code>emkc.org</code> est restreinte depuis février 2026 : hébergez Piston ou utilisez un endpoint compatible.</small>
+          </label>
+          <label class="field">
+            <span>Version Java demandée à Piston</span>
+            <input id="setting-piston-version" type="text" placeholder="15.0.2" spellcheck="false">
+          </label>
+          <div class="settings-status" id="settings-status"></div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-settings-test" class="btn btn-ghost" type="button">Tester la connexion</button>
+          <button id="btn-settings-save" class="btn btn-primary" type="button">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- ======================= SCRIPTS ======================= -->
+  <script src="js/markdown.js"></script>
+  <script src="data/chapter1.js"></script>
+  <script src="data/chapter2.js"></script>
+  <script src="data/chapter3.js"></script>
+  <script src="data/chapter4.js"></script>
+  <script src="data/chapter5.js"></script>
+  <script src="data/chapter6.js"></script>
+  <script src="data/chapter7.js"></script>
+  <script src="data/chapter8.js"></script>
+  <script src="data/chapter9.js"></script>
+  <script src="data/chapter10.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/course.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/playground.js"></script>
+  <script src="js/execution.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

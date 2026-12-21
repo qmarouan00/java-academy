@@ -1,0 +1,16 @@
+{
+  "name": "java-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Java Academy — cours interactif de Java pour la préparation aux examens universitaires (10 modules + playground Java exécutable).",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node scripts/validate.js",
+    "qa": "node scripts/qa.js",
+    "test:ui": "node scripts/uitest.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
