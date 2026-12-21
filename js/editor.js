@@ -281,6 +281,25 @@
       setTheme: function () {
         if (monacoApi) applySiteTheme(monacoApi);
       },
+      setTypography: function () {
+        if (!monacoEditor || !monacoApi) return;
+        const spec = JA.getMonoFontSpec ? JA.getMonoFontSpec() : { stack: "'IBM Plex Mono', monospace", ligatures: false };
+        const size = (JA.state && JA.state.editorFontSize) || 13;
+        monacoEditor.updateOptions({
+          fontFamily: spec.stack,
+          fontSize: size,
+          lineHeight: Math.round(size * 1.65),
+          fontLigatures: !!spec.ligatures
+        });
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            monacoApi.editor.remeasureFonts();
+            monacoEditor.layout();
+          });
+        } else {
+          monacoApi.editor.remeasureFonts();
+        }
+      },
       updateGutter: updateGutter
     };
 
@@ -313,15 +332,17 @@
 
           const currentText = textarea ? textarea.value : (opts.initialValue || '');
           const activeFile = JA.state ? JA.state.activeTab : (opts.initialFile || 'Main.java');
+          const fontSpec = JA.getMonoFontSpec ? JA.getMonoFontSpec() : { stack: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace", ligatures: false };
+          const fontSize = (JA.state && JA.state.editorFontSize) || 13;
 
           monacoEditor = monaco.editor.create(container, {
             value: currentText,
             language: languageForFile(activeFile),
             theme: 'java-academy-site',
-            fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-            fontSize: 13,
-            lineHeight: 22,
-            fontLigatures: false,
+            fontFamily: fontSpec.stack,
+            fontSize: fontSize,
+            lineHeight: Math.round(fontSize * 1.65),
+            fontLigatures: !!fontSpec.ligatures,
             tabSize: 4,
             insertSpaces: true,
             minimap: { enabled: false },

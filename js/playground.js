@@ -921,12 +921,73 @@
   };
 
   /* -------------------- Explorateur & Console layout ----------------------- */
+  function applyExplorerWidth() {
+    const pane = JA.$('#playground-pane');
+    if (!pane) return;
+    if (JA.state.explorerWidth) {
+      pane.style.setProperty('--explorer-w', JA.state.explorerWidth + 'px');
+    } else {
+      pane.style.removeProperty('--explorer-w');
+    }
+  }
+
+  function initExplorerResizer() {
+    const resizer = JA.$('#explorer-resizer');
+    const explorer = JA.$('#project-explorer');
+    const pane = JA.$('#playground-pane');
+    if (!resizer || !explorer || !pane) return;
+
+    applyExplorerWidth();
+
+    let drag = null;
+    resizer.addEventListener('pointerdown', function (event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      drag = {
+        startX: event.clientX,
+        startW: explorer.getBoundingClientRect().width
+      };
+      try { resizer.setPointerCapture(event.pointerId); } catch (_e) { /* ignoré */ }
+      resizer.classList.add('is-dragging');
+      document.body.classList.add('is-resizing');
+    });
+
+    resizer.addEventListener('dblclick', function () {
+      JA.state.explorerWidth = null;
+      applyExplorerWidth();
+      JA.saveState();
+      if (JA.runtime.editor) JA.runtime.editor.layout();
+    });
+
+    window.addEventListener('pointermove', function (event) {
+      if (!drag) return;
+      const maxW = Math.min(340, Math.max(200, pane.getBoundingClientRect().width - 280));
+      const w = Math.round(JA.clamp(drag.startW + (event.clientX - drag.startX), 176, maxW));
+      JA.state.explorerWidth = w;
+      applyExplorerWidth();
+      if (JA.runtime.editor) JA.runtime.editor.layout();
+    });
+
+    function endDrag() {
+      if (!drag) return;
+      drag = null;
+      resizer.classList.remove('is-dragging');
+      document.body.classList.remove('is-resizing');
+      JA.saveState();
+    }
+
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+  }
+
   function toggleExplorer(force) {
     const next = typeof force === 'boolean' ? force : !JA.state.explorerOpen;
     JA.state.explorerOpen = next;
     const explorer = JA.$('#project-explorer');
+    const resizer = JA.$('#explorer-resizer');
     const btn = JA.$('#btn-explorer-toggle');
     if (explorer) explorer.classList.toggle('is-collapsed', !next);
+    if (resizer) resizer.hidden = !next;
     if (btn) {
       btn.setAttribute('aria-pressed', String(next));
       btn.classList.toggle('active', next);
@@ -1447,6 +1508,7 @@
       });
     }
 
+    initExplorerResizer();
     initConsoleResizer();
     toggleExplorer(JA.state.explorerOpen);
     setConsoleCollapsed(JA.state.consoleCollapsed);

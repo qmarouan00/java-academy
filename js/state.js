@@ -109,6 +109,39 @@
     cahier: { theme: 'light', label: 'Cahier' }
   };
 
+  /* --------------------------- Polices monospace --------------------------- */
+  JA.MONO_FONTS = {
+    'ibm-plex': {
+      label: 'IBM Plex Mono',
+      note: 'Précis & éditorial',
+      stack: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      ligatures: false
+    },
+    'source-code': {
+      label: 'Source Code Pro',
+      note: 'Aéré & équilibré',
+      stack: "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace",
+      ligatures: false
+    },
+    'fira-code': {
+      label: 'Fira Code',
+      note: 'Avec ligatures -> !=',
+      stack: "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace",
+      ligatures: true
+    },
+    'jetbrains': {
+      label: 'JetBrains Mono',
+      note: 'Compact & dense',
+      stack: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      ligatures: false
+    }
+  };
+
+  JA.getMonoFontSpec = function () {
+    const id = JA.state && JA.MONO_FONTS[JA.state.monoFont] ? JA.state.monoFont : 'ibm-plex';
+    return JA.MONO_FONTS[id];
+  };
+
   /* --------------------------- Playground par défaut ----------------------- */
   JA.DEFAULT_MAIN = `import java.util.Scanner;
 
@@ -382,9 +415,13 @@ Programmation Orientee Objet
     completed: [],
     theme: 'dark',
     palette: 'obsidian',
+    monoFont: 'ibm-plex',
+    editorFontSize: 13,
     settings: Object.assign({}, JA.DEFAULT_SETTINGS),
     sidebarCollapsed: true,
+    sidebarFilter: 'all',
     explorerOpen: true,
+    explorerWidth: null,
     consoleHeight: 200,
     consoleCollapsed: false,
     stdinOpen: false,
@@ -457,7 +494,11 @@ Programmation Orientee Objet
     if (typeof st.settings.pistonVersion !== 'string') st.settings.pistonVersion = JA.DEFAULT_SETTINGS.pistonVersion;
 
     st.sidebarCollapsed = typeof s.sidebarCollapsed === 'boolean' ? s.sidebarCollapsed : true;
+    st.sidebarFilter = ['all', 'todo', 'checkpoint'].indexOf(s.sidebarFilter) !== -1 ? s.sidebarFilter : 'all';
+    st.monoFont = (s.monoFont && JA.MONO_FONTS[s.monoFont]) ? s.monoFont : 'ibm-plex';
+    st.editorFontSize = (typeof s.editorFontSize === 'number' && s.editorFontSize >= 12 && s.editorFontSize <= 16) ? Math.round(s.editorFontSize) : 13;
     st.explorerOpen = typeof s.explorerOpen === 'boolean' ? s.explorerOpen : true;
+    st.explorerWidth = (typeof s.explorerWidth === 'number' && s.explorerWidth >= 176 && s.explorerWidth <= 340) ? Math.round(s.explorerWidth) : null;
     st.consoleHeight = (typeof s.consoleHeight === 'number' && s.consoleHeight >= 110 && s.consoleHeight <= 520) ? s.consoleHeight : 200;
     st.consoleCollapsed = !!s.consoleCollapsed;
     st.stdinOpen = !!s.stdinOpen;
@@ -566,9 +607,13 @@ Programmation Orientee Objet
       completed: st.completed,
       theme: st.theme,
       palette: st.palette,
+      monoFont: st.monoFont,
+      editorFontSize: st.editorFontSize,
       settings: st.settings,
       sidebarCollapsed: st.sidebarCollapsed,
+      sidebarFilter: st.sidebarFilter,
       explorerOpen: st.explorerOpen,
+      explorerWidth: st.explorerWidth,
       consoleHeight: st.consoleHeight,
       consoleCollapsed: st.consoleCollapsed,
       stdinOpen: st.stdinOpen,

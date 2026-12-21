@@ -47,22 +47,70 @@
   }
 
   /* ------------------------------- Sidebar --------------------------------- */
+  function syncSidebarFilterTabs() {
+    const active = JA.state.sidebarFilter || 'all';
+    JA.$$('[data-sidebar-filter]').forEach(function (btn) {
+      const on = btn.dataset.sidebarFilter === active;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+  }
+
+  JA.setSidebarFilter = function (filter) {
+    const valid = ['all', 'todo', 'checkpoint'].indexOf(filter) !== -1 ? filter : 'all';
+    JA.state.sidebarFilter = valid;
+    JA.renderSidebar();
+    JA.saveSoon();
+  };
+
   JA.renderSidebar = function () {
     const list = JA.$('#sidebar-list');
     if (!list) return;
     const st = JA.state;
     const set = new Set(st.completed);
+    const filter = st.sidebarFilter || 'all';
+    syncSidebarFilterTabs();
+
+    // Calcul de progression par Élément
+    const pillarTotals = {};
+    JA.COURSE.forEach(function (ch) {
+      const pid = ch.pillarMeta.id;
+      if (!pillarTotals[pid]) pillarTotals[pid] = { done: 0, total: 0 };
+      pillarTotals[pid].total += ch.topics.length;
+      pillarTotals[pid].done += JA.countChapterDone(ch, set);
+    });
+
     let html = '';
     let lastPillar = null;
+    let visibleCount = 0;
 
     JA.COURSE.forEach(function (ch, idx) {
+      const matchingTopics = ch.topics.map(function (t, ti) {
+        return { topic: t, index: ti };
+      }).filter(function (entry) {
+        if (filter === 'todo') return !set.has(entry.topic.id);
+        if (filter === 'checkpoint') return isCheckpointTopic(entry.topic);
+        return true;
+      });
+
+      if (filter !== 'all' && matchingTopics.length === 0) return;
+
       const pillar = ch.pillarMeta;
       if (pillar.id !== lastPillar) {
-        html += '<div class="pillar-label">' + esc(pillar.label) + '</div>';
+        const pt = pillarTotals[pillar.id] || { done: 0, total: 1 };
+        const ratio = pt.total ? (pt.done / pt.total) : 0;
+        html += '<div class="pillar-group-head">';
+        html += '<div class="pillar-label-row">';
+        html += '<span class="pillar-label">' + esc(pillar.label) + '</span>';
+        html += '<span class="pillar-count' + (pt.done === pt.total && pt.total > 0 ? ' is-complete' : '') + '">' + pt.done + '/' + pt.total + '</span>';
+        html += '</div>';
+        html += '<div class="pillar-track" aria-hidden="true"><div class="pillar-fill" style="transform:scaleX(' + ratio.toFixed(4) + ')"></div></div>';
+        html += '</div>';
         lastPillar = pillar.id;
       }
+
       const isActive = idx === st.chapterIndex;
-      const isOpen = !!st.openChapters[ch.id] || isActive;
+      const isOpen = filter !== 'all' || !!st.openChapters[ch.id] || isActive;
       const doneCount = JA.countChapterDone(ch, set);
       const complete = JA.isChapterComplete(ch, set);
 
@@ -75,7 +123,10 @@
       html += '</button>';
 
       html += '<div class="module-topics">';
-      ch.topics.forEach(function (t, ti) {
+      matchingTopics.forEach(function (entry) {
+        visibleCount++;
+        const t = entry.topic;
+        const ti = entry.index;
         const done = set.has(t.id);
         const active = isActive && st.activeTopicId === t.id;
         const checkpoint = isCheckpointTopic(t);
@@ -90,6 +141,12 @@
       });
       html += '</div></div>';
     });
+
+    if (filter !== 'all' && visibleCount === 0) {
+      html = '<div class="sidebar-empty">' +
+        (filter === 'todo' ? 'Tous les sujets sont terminés.' : 'Aucun bilan TD / Examen trouvé.') +
+        '</div>';
+    }
 
     list.innerHTML = html;
     JA.updateProgressUI();
@@ -309,6 +366,7 @@
 
     lesson.innerHTML = html;
     JA.updateProgressUI();
+    if (JA.updateReadProgress) JA.updateReadProgress();
   };
 
   /* -------------------- Divulgation progressive & Révision ----------------- */
@@ -704,6 +762,14 @@
       }
     });
 
+    const sidebarFilters = JA.$('.sidebar-filters');
+    if (sidebarFilters) {
+      sidebarFilters.addEventListener('click', function (event) {
+        const btn = event.target.closest('[data-sidebar-filter]');
+        if (btn) JA.setSidebarFilter(btn.dataset.sidebarFilter);
+      });
+    }
+
     const sidebarList = JA.$('#sidebar-list');
     if (sidebarList) {
       sidebarList.addEventListener('click', function (event) {
@@ -722,6 +788,14 @@
     }
 
     const scroller = JA.$('#course-scroll');
+    const readFill = JA.$('#course-read-fill');
+    JA.updateReadProgress = function () {
+      if (!scroller || !readFill) return;
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      const ratio = max > 4 ? JA.clamp(scroller.scrollTop / max, 0, 1) : 0;
+      readFill.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+    };
+
     if (scroller) {
       let ticking = false;
       scroller.addEventListener('scroll', function () {
@@ -729,6 +803,7 @@
         ticking = true;
         requestAnimationFrame(function () {
           ticking = false;
+          JA.updateReadProgress();
           if (performance.now() < JA.runtime.spySuppressUntil) return;
           const sections = JA.$$('.topic-section', lesson);
           if (!sections.length) return;
@@ -742,6 +817,7 @@
           if (id && id !== JA.state.activeTopicId) JA.setActiveTopic(id, { scrollSidebar: false });
         });
       }, { passive: true });
+      JA.updateReadProgress();
     }
   };
 })(window.JA = window.JA || {});
