@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const BASE = process.env.JA_URL || 'http://127.0.0.1:3000/';
+const BASE = process.env.JA_URL || 'http://127.0.0.1:3333/';
 const WD = process.env.WD_URL || 'http://127.0.0.1:4444';
 const ROOT = path.join(__dirname, '..');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

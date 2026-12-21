@@ -5,7 +5,7 @@
    - Expose POST /api/run : compile et exécute du Java avec le JDK local
      (javac + java) dans un répertoire temporaire isolé.
    - Expose GET /api/health : état du service et version du JDK.
-   Usage : node server.js   (PORT=3000 par défaut, HOST=127.0.0.1)
+   Usage : node server.js   (PORT=3333 par défaut, HOST=127.0.0.1)
    ========================================================================== */
 'use strict';
 
