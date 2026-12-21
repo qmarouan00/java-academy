@@ -22,7 +22,7 @@ node server.js          # ou : npm start
 - Le serveur n'a **aucune dépendance npm** : `node server.js` suffit.
 - Variables d'environnement : `PORT` (défaut `3000`), `HOST` (défaut `127.0.0.1`).
 - Si le port est déjà occupé (application déjà lancée), le serveur l'indique sans trace d'erreur : ouvrez l'instance existante ou lancez `PORT=3001 node server.js`.
-- Les polices (`Plus Jakarta Sans`, `JetBrains Mono`) sont **embarquées localement** dans `vendor/fonts/` : l'interface reste nette et cohérente hors ligne.
+- Les polices (`Plus Jakarta Sans`, `IBM Plex Mono`, `Source Code Pro`, `Fira Code`, `JetBrains Mono`) sont **embarquées localement** dans `vendor/fonts/` : l'interface reste nette et cohérente hors ligne.
 
 > L'application est aussi servable par n'importe quel hébergement statique, mais sans le serveur local
 > l'exécution dépend de Judge0 CE (voir ci-dessous).
@@ -38,13 +38,13 @@ node server.js          # ou : npm start
 
 ### Interface
 - **Écran scindé** : leçon Markdown à gauche (titres, tableaux, schémas ASCII, encadrés `:::exam`, `:::piege`, `:::astuce`…), studio à droite, séparateur redimensionnable avec barres d'outils adaptatives.
-- **Barre latérale** : les 10 modules et leurs sujets, coche de fin de chapitre, anneau et barre de progression globale.
-- **Recherche globale** (`/`) : insensible à la casse et aux accents, extraits contextuels, ouverture automatique des sections repliées, navigation clavier (↑ ↓ Entrée Échap).
-- **Thème sombre / clair** et 5 palettes mémorisées, interface **responsive** (sur mobile : onglets Cours / Playground en bas, tiroir latéral).
+- **Barre latérale** : les 10 modules et leurs sujets, filtres de navigation, coche de fin de chapitre, anneau et barre de progression globale, plus une barre de progression de lecture.
+- **Palette de commandes** (`Ctrl + K` / `Cmd + K`) et **recherche globale** (`/`) : accès rapide aux chapitres, sujets, thèmes, polices de code et actions ; recherche insensible à la casse et aux accents, extraits contextuels, ouverture automatique des sections repliées, navigation clavier (↑ ↓ Entrée Échap).
+- **Thème sombre / clair**, **5 palettes** mémorisées (`Obsidian`, `Roast`, `Forest`, `Daylight`, `Cahier`), **4 polices de code** (`IBM Plex Mono`, `Source Code Pro`, `Fira Code` avec ligatures, `JetBrains Mono`) avec réglage de taille, et interface **responsive** (sur mobile : onglets Cours / Playground en bas, tiroir latéral).
 - **Progression et code sauvegardés** dans `localStorage` (`java-academy:state:v1`, `java-academy:onboarding-dismissed:v1`).
 
 ### Studio Java
-- **Projet multi-fichiers** : onglets `Main.java`, fichiers associés (ex. `DatabaseUtils.java`, classes de packages), classe principale sélectionnable, arborescence de projet, création/renommage/suppression de fichiers et dossiers, modèles de projet, import/export JSON, ouverture d'un dossier local.
+- **Explorateur de projet pleine hauteur (workbench IDE)** : onglets `Main.java`, fichiers associés (ex. `DatabaseUtils.java`, classes de packages), classe principale sélectionnable, arborescence de projet, création/renommage/suppression inline de fichiers et dossiers, modèles de projet, import/export JSON, ouverture d'un dossier local.
 - Éditeur **Monaco** (avec repli textarea synchronisé) : numéros de ligne, indentation Tab / Maj+Tab, auto-indentation, complétions Java (`psvm`, `sout`…), `Ctrl + Entrée` pour exécuter, plein écran, indicateur de fichier modifié.
 - Boutons **Exécuter** et **Réinitialiser** (restaure le code et l'entrée standard de l'exemple chargé).
 - **Simulation de `Scanner`** : zone « Entrée standard » transmise à `System.in`.
@@ -97,7 +97,7 @@ java-academy/
 ├── server.js             # Serveur statique + /api/run multi-fichiers + /api/health (zéro dépendance)
 ├── package.json
 ├── css/styles.css        # Thèmes, palettes, layout, divulgation progressive, responsive
-├── vendor/fonts/         # Polices woff2 embarquées (Plus Jakarta Sans, JetBrains Mono)
+├── vendor/fonts/         # Polices woff2 embarquées (Plus Jakarta Sans, IBM Plex Mono, Source Code Pro, Fira Code, JetBrains Mono)
 ├── js/
 │   ├── markdown.js       # Moteur Markdown maison + coloration Java
 │   ├── state.js          # État, cours normalisé, localStorage, progression, mode révision
@@ -155,6 +155,7 @@ Le test UI couvre le rendu du cours, les onglets, l'exécution locale (multi-fic
 
 | Raccourci | Action |
 |---|---|
+| `Ctrl + K` (ou `Cmd + K`) | Ouvrir la palette de commandes |
 | `/` | Focus sur la recherche globale |
 | `Ctrl + Entrée` (ou `Cmd + Entrée`) | Exécuter le code |
 | `Tab` / `Maj + Tab` | Indenter / désindenter |
