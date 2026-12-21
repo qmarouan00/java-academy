@@ -1,0 +1,17 @@
+{
+  "name": "java-academy-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Java Academy Desktop (Tauri v2 + Rust JDK runner)",
+  "scripts": {
+    "sync": "node scripts/sync-web.mjs",
+    "tauri": "tauri",
+    "dev": "npm run sync && tauri dev",
+    "build": "npm run sync && tauri build",
+    "build:appimage": "npm run sync && tauri build --bundles appimage",
+    "build:exe": "npm run sync && tauri build --bundles nsis"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}

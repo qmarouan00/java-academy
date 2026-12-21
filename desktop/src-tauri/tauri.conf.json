@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Java Academy",
+  "version": "1.0.0",
+  "identifier": "com.javaacademy.desktop",
+  "build": {
+    "beforeDevCommand": "npm run sync",
+    "beforeBuildCommand": "npm run sync",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Java Academy",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 380,
+        "minHeight": 600,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["appimage", "nsis"],
+    "icon": [
+      "icons/icon.png"
+    ]
+  }
+}
