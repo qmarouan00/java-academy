@@ -178,8 +178,13 @@
   function selectResult(index) {
     const item = JA.runtime.searchResults[index];
     if (!item) return;
+    const query = input ? input.value : '';
     close(true);
-    JA.navigateTo(item.chapterId, item.kind === 'chapter' ? null : item.topicId, { flash: item.kind !== 'chapter', mobileCourse: true });
+    JA.navigateTo(item.chapterId, item.kind === 'chapter' ? null : item.topicId, {
+      flash: item.kind !== 'chapter',
+      mobileCourse: true,
+      searchQuery: query
+    });
     JA.toast('Résultat ouvert : ' + item.title, 1700);
   }
 

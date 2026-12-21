@@ -1,73 +1,774 @@
 /* ==========================================================================
-   Java Academy — Playground : onglets de fichiers, éditeur, console de sortie
+   Java Academy — Studio Java : explorateur de projet (dossiers/fichiers),
+   onglets, éditeur Monaco/fallback, ouverture de dossier local et console.
    ========================================================================== */
 (function (JA) {
   'use strict';
 
   const esc = JA.escapeHtml;
 
+  const IGNORED_DIRS = new Set(['.git', 'node_modules', 'target', 'build', 'out', 'bin', '.idea', '.vscode', '.gradle']);
+  const ALLOWED_EXT = /\.(java|txt|json|xml|md|properties|csv|sql|yaml|yml|ini|conf)$/i;
+
+  /* -------------------------- Utilitaires Java ----------------------------- */
+  function extractJavaInfo(filePath, content) {
+    const src = String(content || '');
+    const pkgMatch = src.match(/^\s*package\s+([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*;/m);
+    const pkg = pkgMatch ? pkgMatch[1] : '';
+    const hasMain = /\bpublic\s+static\s+void\s+main\s*\(/.test(src) || /\bstatic\s+public\s+void\s+main\s*\(/.test(src);
+    const base = JA.baseName(filePath).replace(/\.java$/i, '');
+    const pubMatch = src.match(/\bpublic\s+(?:(?:abstract|final|sealed|non-sealed)\s+)*(?:class|record|enum)\s+([A-Za-z_$][\w$]*)\b/);
+    const className = pubMatch ? pubMatch[1] : base;
+    const fqcn = pkg ? (pkg + '.' + className) : className;
+    return { path: filePath, pkg: pkg, className: className, fqcn: fqcn, hasMain: hasMain };
+  }
+
+  function listMainClasses() {
+    const st = JA.state;
+    const list = [];
+    st.filesOrder.forEach(function (filePath) {
+      if (!filePath.endsWith('.java')) return;
+      const info = extractJavaInfo(filePath, st.codeByFile[filePath]);
+      if (info.hasMain) list.push(info);
+    });
+    return list;
+  }
+  JA.listMainClasses = listMainClasses;
+
+  function packageForFolder(folderPath) {
+    if (!folderPath) return '';
+    let rel = folderPath;
+    if (rel === 'src') return '';
+    if (rel.startsWith('src/')) rel = rel.slice(4);
+    const segs = rel.split('/').filter(Boolean);
+    if (!segs.length) return '';
+    const valid = segs.every(function (s) { return /^[A-Za-z_$][\w$]*$/.test(s); });
+    return valid ? segs.join('.') : '';
+  }
+
+  function scaffoldFileContent(filePath) {
+    if (!filePath.endsWith('.java')) return '';
+    const dir = JA.dirName(filePath);
+    const pkg = packageForFolder(dir);
+    const rawBase = JA.baseName(filePath).replace(/\.java$/i, '');
+    const className = /^[A-Za-z_$][\w$]*$/.test(rawBase) ? rawBase : 'NouvelleClasse';
+    const isEntry = className === 'Main' || className === 'App';
+    let out = '';
+    if (pkg) out += 'package ' + pkg + ';\n\n';
+    out += 'public class ' + className + ' {\n';
+    if (isEntry) {
+      out += '    public static void main(String[] args) {\n';
+      out += '        System.out.println("Bonjour depuis ' + className + '");\n';
+      out += '    }\n';
+    } else {
+      out += '    public ' + className + '() {\n';
+      out += '    }\n';
+    }
+    out += '}\n';
+    return out;
+  }
+
+  function ensureFolderRecorded(folderPath) {
+    const clean = JA.cleanPath(folderPath);
+    if (!clean) return;
+    const parts = clean.split('/');
+    for (let i = 1; i <= parts.length; i++) {
+      const sub = parts.slice(0, i).join('/');
+      if (JA.state.folders.indexOf(sub) === -1) JA.state.folders.push(sub);
+      JA.state.expandedFolders[sub] = true;
+    }
+    JA.state.folders.sort();
+  }
+
+  function isFileModified(filePath) {
+    const st = JA.state;
+    const base = st.baseline && st.baseline.files ? st.baseline.files[filePath] : undefined;
+    if (base === undefined) return true;
+    return (st.codeByFile[filePath] || '') !== base;
+  }
+
+  /* -------------------------- Explorateur de projet ------------------------ */
+  function buildTreeModel() {
+    const root = { name: '', path: '', folders: new Map(), files: [] };
+
+    function ensureNode(folderPath) {
+      if (!folderPath) return root;
+      const parts = folderPath.split('/');
+      let cur = root;
+      let acc = '';
+      for (let i = 0; i < parts.length; i++) {
+        acc = acc ? (acc + '/' + parts[i]) : parts[i];
+        if (!cur.folders.has(parts[i])) {
+          cur.folders.set(parts[i], { name: parts[i], path: acc, folders: new Map(), files: [] });
+        }
+        cur = cur.folders.get(parts[i]);
+      }
+      return cur;
+    }
+
+    JA.state.folders.forEach(function (f) { ensureNode(f); });
+    JA.state.filesOrder.forEach(function (filePath) {
+      const dir = JA.dirName(filePath);
+      const node = ensureNode(dir);
+      node.files.push(filePath);
+    });
+
+    return root;
+  }
+
+  function renderTreeNodes(node, depth, mainSet) {
+    let html = '';
+    const st = JA.state;
+    const folderList = Array.from(node.folders.values()).sort(function (a, b) {
+      return a.name.localeCompare(b.name);
+    });
+    const fileList = node.files.slice().sort(function (a, b) {
+      return JA.baseName(a).localeCompare(JA.baseName(b));
+    });
+
+    folderList.forEach(function (folder) {
+      const open = st.expandedFolders[folder.path] !== false;
+      const selected = st.selectedFolder === folder.path;
+      html += '<div class="tree-branch">';
+      html += '<div class="tree-row tree-folder' + (selected ? ' is-selected' : '') + '" role="treeitem" aria-expanded="' + open + '" data-folder-path="' + esc(folder.path) + '">';
+      html += '<span class="tree-caret">' + JA.icon(open ? 'chevronDown' : 'chevronRight', 12) + '</span>';
+      html += '<span class="tree-icon">' + JA.icon(open ? 'folderOpen' : 'folder', 14) + '</span>';
+      html += '<span class="tree-name" title="' + esc(folder.path) + '">' + esc(folder.name) + '</span>';
+      html += '<span class="tree-row-actions">';
+      html += '<button type="button" class="tree-act" data-action="new-file" data-target="' + esc(folder.path) + '" title="Nouveau fichier ici" aria-label="Nouveau fichier dans ' + esc(folder.name) + '">' + JA.icon('filePlus', 13) + '</button>';
+      html += '<button type="button" class="tree-act" data-action="new-folder" data-target="' + esc(folder.path) + '" title="Nouveau sous-dossier" aria-label="Nouveau sous-dossier dans ' + esc(folder.name) + '">' + JA.icon('folderPlus', 13) + '</button>';
+      html += '<button type="button" class="tree-act" data-action="rename-folder" data-target="' + esc(folder.path) + '" title="Renommer le dossier" aria-label="Renommer ' + esc(folder.name) + '">' + JA.icon('pencil', 13) + '</button>';
+      html += '<button type="button" class="tree-act danger" data-action="delete-folder" data-target="' + esc(folder.path) + '" title="Supprimer le dossier" aria-label="Supprimer ' + esc(folder.name) + '">' + JA.icon('trash', 13) + '</button>';
+      html += '</span></div>';
+
+      if (open) {
+        const inner = renderTreeNodes(folder, depth + 1, mainSet);
+        if (inner) {
+          html += '<div class="tree-children" role="group">' + inner + '</div>';
+        }
+      }
+      html += '</div>';
+    });
+
+    fileList.forEach(function (filePath) {
+      const name = JA.baseName(filePath);
+      const active = st.activeTab === filePath;
+      const isJava = filePath.endsWith('.java');
+      const hasMain = mainSet.has(filePath);
+      const modified = isFileModified(filePath);
+      html += '<div class="tree-row tree-file' + (active ? ' is-active' : '') + '" role="treeitem" aria-selected="' + active + '" data-file-path="' + esc(filePath) + '">';
+      html += '<span class="tree-caret is-empty" aria-hidden="true"></span>';
+      html += '<span class="tree-icon">' + JA.icon(isJava ? 'fileCode' : 'fileText', 14) + '</span>';
+      html += '<span class="tree-name" title="' + esc(filePath) + '">' + esc(name) + '</span>';
+      if (hasMain) html += '<span class="tree-badge" title="Contient la méthode main">main</span>';
+      if (modified) html += '<span class="tree-dirty" title="Modifié"></span>';
+      html += '<span class="tree-row-actions">';
+      html += '<button type="button" class="tree-act" data-action="rename-file" data-target="' + esc(filePath) + '" title="Renommer" aria-label="Renommer ' + esc(name) + '">' + JA.icon('pencil', 13) + '</button>';
+      html += '<button type="button" class="tree-act danger" data-action="delete-file" data-target="' + esc(filePath) + '" title="Supprimer" aria-label="Supprimer ' + esc(name) + '">' + JA.icon('trash', 13) + '</button>';
+      html += '</span></div>';
+    });
+
+    return html;
+  }
+
+  JA.renderFileTree = function () {
+    const el = JA.$('#file-tree');
+    if (!el) return;
+    const nameEl = JA.$('#project-name');
+    if (nameEl) {
+      nameEl.textContent = JA.state.projectName || 'Projet';
+      nameEl.title = JA.state.projectName || 'Projet';
+    }
+    const countEl = JA.$('#pg-file-count');
+    if (countEl) {
+      const n = JA.state.filesOrder.length;
+      countEl.textContent = n + ' fichier' + (n > 1 ? 's' : '');
+    }
+
+    const mains = listMainClasses();
+    const mainSet = new Set(mains.map(function (m) { return m.path; }));
+    const tree = buildTreeModel();
+
+    let html = renderTreeNodes(tree, 0, mainSet);
+    if (!html) {
+      html = '<div class="tree-empty">Projet vide. Créez un fichier ou un dossier.</div>';
+    }
+    el.innerHTML = html;
+    updateMainClassSelector(mains);
+  };
+
+  function updateMainClassSelector(mains) {
+    const sel = JA.$('#main-class-select');
+    if (!sel) return;
+    if (mains.length <= 1) {
+      sel.hidden = true;
+      JA.state.mainClass = mains[0] ? mains[0].fqcn : '';
+      return;
+    }
+    sel.hidden = false;
+    const fqcns = mains.map(function (m) { return m.fqcn; });
+    if (fqcns.indexOf(JA.state.mainClass) === -1) {
+      const pref = mains.find(function (m) { return /(^|\/)(Main|App)\.java$/.test(m.path); }) || mains[0];
+      JA.state.mainClass = pref.fqcn;
+    }
+    sel.innerHTML = mains.map(function (m) {
+      const selected = m.fqcn === JA.state.mainClass ? ' selected' : '';
+      return '<option value="' + esc(m.fqcn) + '"' + selected + '>' + esc(m.fqcn) + '</option>';
+    }).join('');
+  }
+
+  /* ----------------------- Formulaire inline du tree ----------------------- */
+  function openInlineForm(mode, target, initialValue, placeholder) {
+    const form = JA.$('#tree-inline-form');
+    const prefix = JA.$('#tree-inline-prefix');
+    const input = JA.$('#tree-inline-input');
+    if (!form || !input) return;
+
+    // Ouvre l'explorateur si fermé
+    if (!JA.state.explorerOpen) toggleExplorer(true);
+
+    JA.runtime.inlineFormMode = { mode: mode, target: target || '' };
+    if (prefix) {
+      if (mode === 'new-file' || mode === 'new-folder') {
+        prefix.textContent = target ? (target + '/') : '';
+        prefix.hidden = !target;
+      } else {
+        prefix.textContent = '';
+        prefix.hidden = true;
+      }
+    }
+    input.placeholder = placeholder || 'Nom…';
+    input.value = initialValue || '';
+    form.hidden = false;
+    input.focus();
+    const dot = input.value.lastIndexOf('.');
+    if (dot > 0 && mode === 'rename-file') {
+      input.setSelectionRange(0, dot);
+    } else {
+      input.select();
+    }
+  }
+
+  function closeInlineForm() {
+    const form = JA.$('#tree-inline-form');
+    const input = JA.$('#tree-inline-input');
+    if (form) form.hidden = true;
+    if (input) input.value = '';
+    JA.runtime.inlineFormMode = null;
+  }
+
+  function handleInlineSubmit(event) {
+    event.preventDefault();
+    const info = JA.runtime.inlineFormMode;
+    const input = JA.$('#tree-inline-input');
+    if (!info || !input) return;
+    const raw = input.value.trim();
+    if (!raw) {
+      closeInlineForm();
+      return;
+    }
+
+    if (info.mode === 'new-file') {
+      const fromRoot = raw.startsWith('/');
+      const trimmed = raw.replace(/^\/+/, '');
+      let rel = (!fromRoot && info.target) ? (info.target + '/' + trimmed) : trimmed;
+      if (JA.baseName(rel).indexOf('.') === -1) rel += '.java';
+      const clean = JA.cleanPath(rel);
+      if (!clean) {
+        JA.toast('Nom de fichier invalide (utilisez lettres, chiffres, _, - et /).');
+        return;
+      }
+      if (JA.state.filesOrder.indexOf(clean) !== -1) {
+        JA.toast('Ce fichier existe déjà : ' + clean);
+        JA.openFile(clean);
+        closeInlineForm();
+        return;
+      }
+      createProjectFile(clean, scaffoldFileContent(clean));
+      closeInlineForm();
+      return;
+    }
+
+    if (info.mode === 'new-folder') {
+      const fromRoot = raw.startsWith('/');
+      const trimmed = raw.replace(/^\/+/, '');
+      const rel = (!fromRoot && info.target) ? (info.target + '/' + trimmed) : trimmed;
+      const clean = JA.cleanPath(rel);
+      if (!clean) {
+        JA.toast('Nom de dossier invalide (lettres, chiffres, _, -).');
+        return;
+      }
+      ensureFolderRecorded(clean);
+      JA.state.selectedFolder = clean;
+      JA.renderFileTree();
+      JA.saveState();
+      JA.toast('Dossier créé : ' + clean);
+      closeInlineForm();
+      return;
+    }
+
+    if (info.mode === 'rename-file') {
+      const oldPath = info.target;
+      const dir = JA.dirName(oldPath);
+      const nextRaw = raw.indexOf('/') !== -1 ? raw : (dir ? (dir + '/' + raw) : raw);
+      const clean = JA.cleanPath(nextRaw);
+      if (!clean) {
+        JA.toast('Nom de fichier invalide.');
+        return;
+      }
+      if (clean === oldPath) {
+        closeInlineForm();
+        return;
+      }
+      if (JA.state.filesOrder.indexOf(clean) !== -1) {
+        JA.toast('Un fichier porte déjà ce nom.');
+        return;
+      }
+      renameProjectFile(oldPath, clean);
+      closeInlineForm();
+      return;
+    }
+
+    if (info.mode === 'rename-folder') {
+      const oldDir = info.target;
+      const parent = JA.dirName(oldDir);
+      const nextRaw = raw.indexOf('/') !== -1 ? raw : (parent ? (parent + '/' + raw) : raw);
+      const clean = JA.cleanPath(nextRaw);
+      if (!clean) {
+        JA.toast('Nom de dossier invalide.');
+        return;
+      }
+      if (clean === oldDir) {
+        closeInlineForm();
+        return;
+      }
+      if (clean.startsWith(oldDir + '/')) {
+        JA.toast('Impossible de déplacer un dossier dans lui-même.');
+        return;
+      }
+      renameProjectFolder(oldDir, clean);
+      closeInlineForm();
+    }
+  }
+
+  /* ---------------------- Opérations CRUD sur le projet -------------------- */
+  function createProjectFile(filePath, content) {
+    JA.syncEditorToState();
+    const dir = JA.dirName(filePath);
+    if (dir) ensureFolderRecorded(dir);
+    JA.state.filesOrder.push(filePath);
+    JA.state.codeByFile[filePath] = content != null ? content : '';
+    if (JA.state.openTabs.indexOf(filePath) === -1) JA.state.openTabs.push(filePath);
+    JA.state.activeTab = filePath;
+    if (dir) JA.state.selectedFolder = dir;
+    JA.renderFileTree();
+    JA.renderTabs();
+    JA.applyActiveTabToView();
+    JA.saveState();
+    if (JA.runtime.editor) JA.runtime.editor.focus();
+    JA.toast('Fichier créé : ' + filePath);
+  }
+  JA.createProjectFile = createProjectFile;
+
+  function renameProjectFile(oldPath, newPath) {
+    JA.syncEditorToState();
+    const st = JA.state;
+    const newDir = JA.dirName(newPath);
+    if (newDir) ensureFolderRecorded(newDir);
+
+    st.codeByFile[newPath] = st.codeByFile[oldPath];
+    delete st.codeByFile[oldPath];
+    st.filesOrder = st.filesOrder.map(function (p) { return p === oldPath ? newPath : p; });
+    st.openTabs = st.openTabs.map(function (p) { return p === oldPath ? newPath : p; });
+    if (st.activeTab === oldPath) st.activeTab = newPath;
+    if (JA.runtime.editorPos[oldPath]) {
+      JA.runtime.editorPos[newPath] = JA.runtime.editorPos[oldPath];
+      delete JA.runtime.editorPos[oldPath];
+    }
+
+    JA.renderFileTree();
+    JA.renderTabs();
+    JA.applyActiveTabToView();
+    JA.saveState();
+    JA.toast('Renommé en ' + newPath);
+  }
+
+  function deleteProjectFile(filePath) {
+    const st = JA.state;
+    if (st.filesOrder.indexOf(filePath) === -1) return;
+    if (st.filesOrder.length <= 1) {
+      JA.toast('Le projet doit conserver au moins un fichier.');
+      return;
+    }
+    if (!window.confirm('Supprimer le fichier « ' + filePath + ' » ?')) return;
+    JA.syncEditorToState();
+    st.filesOrder = st.filesOrder.filter(function (p) { return p !== filePath; });
+    st.openTabs = st.openTabs.filter(function (p) { return p !== filePath; });
+    delete st.codeByFile[filePath];
+    delete JA.runtime.editorPos[filePath];
+    if (st.activeTab === filePath) {
+      st.activeTab = st.openTabs[0] || st.filesOrder[0];
+      if (st.openTabs.indexOf(st.activeTab) === -1 && st.activeTab) st.openTabs.push(st.activeTab);
+    }
+    JA.renderFileTree();
+    JA.renderTabs();
+    JA.applyActiveTabToView();
+    JA.saveState();
+    JA.toast('Fichier supprimé : ' + JA.baseName(filePath));
+  }
+
+  function renameProjectFolder(oldDir, newDir) {
+    JA.syncEditorToState();
+    const st = JA.state;
+    const prefix = oldDir + '/';
+
+    function mapPath(p) {
+      if (p === oldDir) return newDir;
+      if (p.startsWith(prefix)) return newDir + p.slice(oldDir.length);
+      return p;
+    }
+
+    const nextCode = {};
+    st.filesOrder = st.filesOrder.map(function (p) {
+      const mapped = mapPath(p);
+      nextCode[mapped] = st.codeByFile[p];
+      return mapped;
+    });
+    st.codeByFile = nextCode;
+    st.openTabs = st.openTabs.map(mapPath);
+    st.activeTab = mapPath(st.activeTab);
+
+    const nextFolders = new Set();
+    st.folders.forEach(function (f) {
+      const mapped = mapPath(f);
+      nextFolders.add(mapped);
+      JA.collectParentFolders([mapped]).forEach(function (p) { nextFolders.add(p); });
+    });
+    st.folders = Array.from(nextFolders).sort();
+    st.expandedFolders[newDir] = true;
+    if (st.selectedFolder === oldDir || st.selectedFolder.startsWith(prefix)) {
+      st.selectedFolder = mapPath(st.selectedFolder);
+    }
+
+    JA.renderFileTree();
+    JA.renderTabs();
+    JA.applyActiveTabToView();
+    JA.saveState();
+    JA.toast('Dossier renommé en ' + newDir);
+  }
+
+  function deleteProjectFolder(dirPath) {
+    const st = JA.state;
+    const prefix = dirPath + '/';
+    const affected = st.filesOrder.filter(function (p) { return p.startsWith(prefix); });
+    if (affected.length >= st.filesOrder.length && affected.length > 0) {
+      JA.toast('Impossible de supprimer tous les fichiers du projet.');
+      return;
+    }
+    const msg = affected.length
+      ? 'Supprimer le dossier « ' + dirPath + ' » et ses ' + affected.length + ' fichier(s) ?'
+      : 'Supprimer le dossier vide « ' + dirPath + ' » ?';
+    if (!window.confirm(msg)) return;
+
+    JA.syncEditorToState();
+    affected.forEach(function (p) {
+      delete st.codeByFile[p];
+      delete JA.runtime.editorPos[p];
+    });
+    st.filesOrder = st.filesOrder.filter(function (p) { return !p.startsWith(prefix); });
+    st.openTabs = st.openTabs.filter(function (p) { return !p.startsWith(prefix); });
+    st.folders = st.folders.filter(function (f) { return f !== dirPath && !f.startsWith(prefix); });
+    if (st.selectedFolder === dirPath || st.selectedFolder.startsWith(prefix)) {
+      st.selectedFolder = JA.dirName(dirPath);
+    }
+    if (!st.activeTab || st.filesOrder.indexOf(st.activeTab) === -1) {
+      st.activeTab = st.openTabs[0] || st.filesOrder[0];
+      if (st.activeTab && st.openTabs.indexOf(st.activeTab) === -1) st.openTabs.push(st.activeTab);
+    }
+
+    JA.renderFileTree();
+    JA.renderTabs();
+    JA.applyActiveTabToView();
+    JA.saveState();
+    JA.toast('Dossier supprimé : ' + dirPath);
+  }
+
+  /* ----------------------- Ouverture dossier local / Export ---------------- */
+  function loadProjectSnapshot(spec) {
+    JA.syncEditorToState();
+    const st = JA.state;
+    const order = spec.order && spec.order.length ? spec.order.slice() : Object.keys(spec.files || {});
+    if (!order.length) {
+      JA.toast('Aucun fichier exploitable trouvé.');
+      return;
+    }
+    const files = {};
+    order.forEach(function (p) { files[p] = String(spec.files[p] != null ? spec.files[p] : ''); });
+
+    const folderSet = new Set(JA.collectParentFolders(order));
+    (spec.folders || []).forEach(function (f) {
+      const clean = JA.cleanPath(f);
+      if (clean) {
+        folderSet.add(clean);
+        JA.collectParentFolders([clean]).forEach(function (p) { folderSet.add(p); });
+      }
+    });
+
+    st.projectName = spec.projectName || 'projet-java';
+    st.filesOrder = order;
+    st.codeByFile = files;
+    st.folders = Array.from(folderSet).sort();
+    st.expandedFolders = {};
+    st.folders.forEach(function (f) { st.expandedFolders[f] = true; });
+    st.selectedFolder = folderSet.has('src') ? 'src' : (st.folders[0] || '');
+
+    const preferredEntry = order.find(function (p) { return /(^|\/)(Main|App)\.java$/.test(p); })
+      || order.find(function (p) { return p.endsWith('.java'); })
+      || order[0];
+    st.openTabs = [preferredEntry].concat(order.filter(function (p) { return p !== preferredEntry; }).slice(0, 4));
+    st.activeTab = preferredEntry;
+    st.mainClass = '';
+    st.stdin = spec.stdin != null ? String(spec.stdin) : '';
+    st.baseline = {
+      exampleId: spec.exampleId || null,
+      projectName: st.projectName,
+      title: spec.title || st.projectName,
+      files: Object.assign({}, files),
+      order: order.slice(),
+      folders: st.folders.slice(),
+      stdin: st.stdin,
+      expected: spec.expected != null ? String(spec.expected) : ''
+    };
+    JA.runtime.editorPos = {};
+
+    const stdinEl = JA.$('#stdin-input');
+    if (stdinEl) stdinEl.value = st.stdin;
+    updateStdinIndicator();
+
+    JA.renderFileTree();
+    JA.renderTabs();
+    JA.applyActiveTabToView();
+    JA.renderOutputPlaceholder();
+    JA.saveState();
+  }
+
+  async function readDirectoryHandle(dirHandle, prefix, outFiles, outFolders) {
+    for await (const entry of dirHandle.values()) {
+      if (outFiles.order.length >= 60) break;
+      if (entry.kind === 'directory') {
+        if (IGNORED_DIRS.has(entry.name) || entry.name.startsWith('.')) continue;
+        const nextPath = prefix ? (prefix + '/' + entry.name) : entry.name;
+        const cleanDir = JA.cleanPath(nextPath);
+        if (!cleanDir) continue;
+        outFolders.push(cleanDir);
+        await readDirectoryHandle(entry, cleanDir, outFiles, outFolders);
+      } else if (entry.kind === 'file') {
+        if (!ALLOWED_EXT.test(entry.name)) continue;
+        const nextPath = prefix ? (prefix + '/' + entry.name) : entry.name;
+        const cleanFile = JA.cleanPath(nextPath);
+        if (!cleanFile) continue;
+        try {
+          const file = await entry.getFile();
+          if (file.size > 160 * 1024) continue;
+          const text = await file.text();
+          outFiles.order.push(cleanFile);
+          outFiles.map[cleanFile] = JA.normalizeNewlines(text);
+        } catch (_e) { /* fichier illisible ignoré */ }
+      }
+    }
+  }
+
+  async function openLocalFolder() {
+    if (typeof window.showDirectoryPicker === 'function') {
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'read' });
+        const outFiles = { order: [], map: {} };
+        const outFolders = [];
+        await readDirectoryHandle(handle, '', outFiles, outFolders);
+        if (!outFiles.order.length) {
+          JA.toast('Aucun fichier Java ou texte trouvé dans ce dossier.');
+          return;
+        }
+        loadProjectSnapshot({
+          projectName: handle.name || 'dossier-local',
+          title: 'Dossier · ' + (handle.name || 'local'),
+          files: outFiles.map,
+          order: outFiles.order,
+          folders: outFolders,
+          stdin: '',
+          expected: ''
+        });
+        JA.toast('Dossier ouvert : ' + handle.name + ' (' + outFiles.order.length + ' fichiers)');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const input = JA.$('#local-folder-input');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  }
+
+  async function handleFolderInputFiles(fileList) {
+    const arr = Array.from(fileList || []);
+    if (!arr.length) return;
+    let rootName = 'dossier-local';
+    const map = {};
+    const order = [];
+    const folders = new Set();
+
+    for (let i = 0; i < arr.length && order.length < 60; i++) {
+      const f = arr[i];
+      const relRaw = String(f.webkitRelativePath || f.name).replace(/\\/g, '/');
+      const segs = relRaw.split('/').filter(Boolean);
+      if (segs.length > 1) {
+        rootName = segs[0];
+        segs.shift();
+      }
+      if (segs.some(function (s) { return IGNORED_DIRS.has(s) || s.startsWith('.'); })) continue;
+      const rel = JA.cleanPath(segs.join('/'));
+      if (!rel || !ALLOWED_EXT.test(rel) || f.size > 160 * 1024) continue;
+      try {
+        const text = await f.text();
+        order.push(rel);
+        map[rel] = JA.normalizeNewlines(text);
+        JA.collectParentFolders([rel]).forEach(function (d) { folders.add(d); });
+      } catch (_e) { /* ignoré */ }
+    }
+
+    if (!order.length) {
+      JA.toast('Aucun fichier Java ou texte trouvé dans ce dossier.');
+      return;
+    }
+    loadProjectSnapshot({
+      projectName: rootName,
+      title: 'Dossier · ' + rootName,
+      files: map,
+      order: order,
+      folders: Array.from(folders),
+      stdin: '',
+      expected: ''
+    });
+    JA.toast('Dossier ouvert : ' + rootName + ' (' + order.length + ' fichiers)');
+  }
+
+  function exportProjectJson() {
+    JA.syncEditorToState();
+    const st = JA.state;
+    const payload = {
+      format: 'java-academy-project-v1',
+      projectName: st.projectName || 'projet-java',
+      folders: st.folders,
+      order: st.filesOrder,
+      files: st.codeByFile,
+      stdin: st.stdin || ''
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (st.projectName || 'projet-java').replace(/[^A-Za-z0-9._-]/g, '_') + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    JA.toast('Projet exporté en JSON.');
+  }
+
+  async function importProjectJsonFile(file) {
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || typeof data.files !== 'object') throw new Error('Format invalide');
+      const order = Array.isArray(data.order) ? data.order : Object.keys(data.files);
+      const cleanFiles = {};
+      const cleanOrder = [];
+      order.forEach(function (p) {
+        const cp = JA.cleanPath(p);
+        if (cp && typeof data.files[p] === 'string' && cleanOrder.indexOf(cp) === -1) {
+          cleanOrder.push(cp);
+          cleanFiles[cp] = JA.normalizeNewlines(data.files[p]);
+        }
+      });
+      if (!cleanOrder.length) throw new Error('Aucun fichier valide');
+      loadProjectSnapshot({
+        projectName: typeof data.projectName === 'string' ? data.projectName : 'projet-importe',
+        title: 'Projet · ' + (data.projectName || 'importé'),
+        files: cleanFiles,
+        order: cleanOrder,
+        folders: Array.isArray(data.folders) ? data.folders : [],
+        stdin: typeof data.stdin === 'string' ? data.stdin : '',
+        expected: ''
+      });
+      JA.toast('Projet importé : ' + JA.state.projectName);
+    } catch (_e) {
+      JA.toast('Impossible d’importer ce fichier JSON.');
+    }
+  }
+
   /* ------------------------------ Onglets ---------------------------------- */
   JA.renderTabs = function () {
     const el = JA.$('#file-tabs');
     if (!el) return;
     const st = JA.state;
-    const files = ['Main.java'].concat(st.filesOrder.filter(function (n) { return n !== 'Main.java'; }));
-    let html = '';
+    const tabs = st.openTabs.filter(function (p) { return st.filesOrder.indexOf(p) !== -1; });
+    if (!tabs.length && st.filesOrder.length) tabs.push(st.filesOrder[0]);
+    st.openTabs = tabs;
 
-    files.forEach(function (name) {
-      const base = st.baseline && st.baseline.files ? st.baseline.files[name] : undefined;
-      const modified = base === undefined ? true : (st.codeByFile[name] || '') !== base;
-      const isExtra = name !== 'Main.java';
-      html += '<button type="button" class="file-tab' + (st.activeTab === name ? ' is-active' : '') + '" data-tab="' + esc(name) + '" role="tab" aria-selected="' + (st.activeTab === name) + '">';
-      html += '<span class="tab-dot"></span><span>' + esc(name) + '</span>';
-      if (modified) html += '<span class="tab-status" title="Fichier modifié depuis l’exemple">●</span>';
-      if (isExtra) html += '<span class="tab-close" data-close-file="' + esc(name) + '" title="Fermer ' + esc(name) + '" role="button" aria-label="Fermer ' + esc(name) + '">×</span>';
-      html += '</button>';
+    const baseCounts = {};
+    tabs.forEach(function (p) {
+      const b = JA.baseName(p);
+      baseCounts[b] = (baseCounts[b] || 0) + 1;
     });
 
-    html += '<button type="button" class="file-tab is-console' + (st.activeTab === 'console' ? ' is-active' : '') + '" data-tab="console" role="tab" aria-selected="' + (st.activeTab === 'console') + '">';
-    html += '<span class="tab-dot"></span><span>Console Output</span></button>';
+    let html = '';
+    tabs.forEach(function (filePath) {
+      const base = JA.baseName(filePath);
+      const label = baseCounts[base] > 1 ? filePath : base;
+      const modified = isFileModified(filePath);
+      const active = st.activeTab === filePath;
+      const canClose = tabs.length > 1;
+      html += '<button type="button" class="file-tab' + (active ? ' is-active' : '') + '" data-tab="' + esc(filePath) + '" role="tab" aria-selected="' + active + '" title="' + esc(filePath) + '">';
+      html += '<span class="tab-icon">' + JA.icon(filePath.endsWith('.java') ? 'fileCode' : 'fileText', 13) + '</span>';
+      html += '<span class="tab-label">' + esc(label) + '</span>';
+      if (modified) html += '<span class="tab-dirty" title="Fichier modifié"></span>';
+      if (canClose) html += '<span class="tab-close" data-close-tab="' + esc(filePath) + '" title="Fermer l’onglet" role="button" aria-label="Fermer ' + esc(base) + '">×</span>';
+      html += '</button>';
+    });
     el.innerHTML = html;
   };
 
   JA.syncEditorToState = function () {
     const st = JA.state;
-    if (st.activeTab === 'console') return;
-    const ta = JA.$('#code-editor');
-    if (!ta) return;
-    st.codeByFile[st.activeTab] = ta.value;
-    JA.runtime.editorPos[st.activeTab] = {
-      scrollTop: ta.scrollTop,
-      selStart: ta.selectionStart,
-      selEnd: ta.selectionEnd
-    };
+    if (!st.activeTab || st.filesOrder.indexOf(st.activeTab) === -1) return;
+    if (JA.runtime.editor) {
+      st.codeByFile[st.activeTab] = JA.runtime.editor.getValue();
+    } else {
+      const ta = JA.$('#code-editor');
+      if (ta) st.codeByFile[st.activeTab] = ta.value;
+    }
   };
 
   JA.updateGutter = function () {
-    const ta = JA.$('#code-editor');
-    const gutter = JA.$('#editor-gutter');
-    if (!ta || !gutter) return;
-    const lineCount = Math.min(ta.value.split('\n').length, 5000);
-    let nums = '';
-    for (let i = 1; i <= lineCount; i++) nums += i + (i < lineCount ? '\n' : '');
-    gutter.textContent = nums;
-    gutter.scrollTop = ta.scrollTop;
+    if (JA.runtime.editor && JA.runtime.editor.updateGutter) {
+      JA.runtime.editor.updateGutter();
+    }
   };
 
   JA.updateEditorMeta = function () {
     const st = JA.state;
-    const file = st.activeTab === 'console' ? null : st.activeTab;
-    const label = JA.$('#editor-file-label');
-    if (label) label.textContent = file || 'Main.java';
-
-    const dirty = JA.$('#editor-dirty');
-    if (dirty) {
-      let isDirty = false;
-      if (file && st.baseline && st.baseline.files) {
-        const base = st.baseline.files[file];
-        isDirty = base === undefined ? true : (st.codeByFile[file] !== base);
-      }
-      dirty.hidden = !isDirty;
+    const file = st.activeTab || st.filesOrder[0] || 'Main.java';
+    const crumbEl = JA.$('#editor-breadcrumb');
+    if (crumbEl) {
+      const parts = file.split('/');
+      const segments = parts.map(function (seg, idx) {
+        const isLast = idx === parts.length - 1;
+        return '<span class="' + (isLast ? 'crumb-file' : 'crumb-dir') + '"' + (isLast ? ' id="editor-file-label"' : '') + '>' + esc(seg) + '</span>';
+      }).join('<span class="crumb-sep">/</span>');
+      const dirty = isFileModified(file);
+      crumbEl.innerHTML = segments + '<span id="editor-dirty" class="dirty-flag"' + (dirty ? '' : ' hidden') + '>modifié</span>';
     }
 
     const chip = JA.$('#editor-example-label');
@@ -81,10 +782,15 @@
     }
   };
 
-  JA.updateCursor = function () {
-    const ta = JA.$('#code-editor');
+  JA.updateCursor = function (line, col) {
     const cur = JA.$('#pg-cursor');
-    if (!ta || !cur) return;
+    if (!cur) return;
+    if (typeof line === 'number' && typeof col === 'number') {
+      cur.textContent = 'Ln ' + line + ', Col ' + col;
+      return;
+    }
+    const ta = JA.$('#code-editor');
+    if (!ta) return;
     const pos = ta.selectionStart || 0;
     const before = ta.value.slice(0, pos);
     const lines = before.split('\n');
@@ -93,65 +799,63 @@
 
   JA.applyActiveTabToView = function () {
     const st = JA.state;
-    const isConsole = st.activeTab === 'console';
-    const editorView = JA.$('#editor-view');
-    const consoleView = JA.$('#console-view');
-    if (editorView) editorView.hidden = isConsole;
-    if (consoleView) consoleView.hidden = !isConsole;
-
-    if (isConsole) {
-      const si = JA.$('#stdin-input');
-      if (si) si.value = st.stdin || '';
-      return;
+    if (!st.activeTab || st.filesOrder.indexOf(st.activeTab) === -1) {
+      st.activeTab = st.filesOrder[0] || '';
     }
-
-    if (st.filesOrder.indexOf(st.activeTab) === -1) st.activeTab = 'Main.java';
-    const ta = JA.$('#code-editor');
-    if (!ta) return;
-    ta.value = st.codeByFile[st.activeTab] != null ? st.codeByFile[st.activeTab] : '';
-    const pos = JA.runtime.editorPos[st.activeTab];
-    if (pos) {
-      requestAnimationFrame(function () {
-        try {
-          ta.selectionStart = pos.selStart;
-          ta.selectionEnd = pos.selEnd;
-        } catch (_e) { /* ignoré */ }
-        ta.scrollTop = pos.scrollTop || 0;
-        JA.updateGutter();
-      });
+    const content = st.activeTab ? (st.codeByFile[st.activeTab] || '') : '';
+    if (JA.runtime.editor) {
+      JA.runtime.editor.setValue(content, st.activeTab);
+    } else {
+      const ta = JA.$('#code-editor');
+      if (ta) ta.value = content;
     }
-    JA.updateGutter();
     JA.updateEditorMeta();
-    JA.updateCursor();
+    JA.updateCursor(1, 1);
   };
 
-  JA.setActiveTab = function (tab, opts) {
+  JA.openFile = function (filePath, opts) {
     opts = opts || {};
     const st = JA.state;
+    if (st.filesOrder.indexOf(filePath) === -1) return;
     if (!opts.skipSave) JA.syncEditorToState();
-    if (tab !== 'console' && st.filesOrder.indexOf(tab) === -1) tab = 'Main.java';
-    st.activeTab = tab;
+    if (st.openTabs.indexOf(filePath) === -1) st.openTabs.push(filePath);
+    st.activeTab = filePath;
+    const dir = JA.dirName(filePath);
+    if (dir) {
+      st.selectedFolder = dir;
+      st.expandedFolders[dir] = true;
+    }
+    JA.renderFileTree();
     JA.renderTabs();
     JA.applyActiveTabToView();
     if (!opts.skipSave) JA.saveSoon();
   };
 
-  JA.closeFile = function (name) {
+  JA.setActiveTab = function (tab, opts) {
+    if (tab === 'console') {
+      setConsoleCollapsed(false);
+      return;
+    }
+    JA.openFile(tab, opts);
+  };
+
+  JA.closeFile = function (filePath) {
     const st = JA.state;
-    if (name === 'Main.java' || st.filesOrder.indexOf(name) === -1) return;
+    if (st.openTabs.length <= 1) return;
     JA.syncEditorToState();
-    const wasActive = st.activeTab === name;
-    st.filesOrder = st.filesOrder.filter(function (n) { return n !== name; });
-    delete st.codeByFile[name];
-    delete JA.runtime.editorPos[name];
-    if (wasActive) st.activeTab = 'Main.java';
+    const idx = st.openTabs.indexOf(filePath);
+    if (idx === -1) return;
+    st.openTabs.splice(idx, 1);
+    if (st.activeTab === filePath) {
+      st.activeTab = st.openTabs[Math.max(0, idx - 1)] || st.openTabs[0];
+    }
+    JA.renderFileTree();
     JA.renderTabs();
     JA.applyActiveTabToView();
     JA.saveState();
-    JA.toast('Fichier ' + name + ' fermé (Réinitialiser le restaure).');
   };
 
-  /* ------------------------- Chargement / réinitialisation ---------------- */
+  /* -------------------- Chargement d'un exemple / Reset -------------------- */
   JA.loadExample = function (exampleId, opts) {
     opts = opts || {};
     const entry = JA.exampleMap.get(exampleId);
@@ -160,69 +864,216 @@
       return;
     }
     const ex = entry.example;
-    JA.syncEditorToState();
+    const mainName = ex.file && ex.file.indexOf('/') !== -1 ? JA.cleanPath(ex.file) : ('src/' + (ex.file || 'Main.java'));
+    const files = {};
+    files[mainName] = ex.code || '';
+    const order = [mainName];
 
-    const files = { 'Main.java': ex.code || '' };
-    const order = ['Main.java'];
     (Array.isArray(ex.extraFiles) ? ex.extraFiles : []).forEach(function (f) {
-      if (f && f.name && f.name !== 'Main.java' && order.indexOf(f.name) === -1) {
-        files[f.name] = f.code || '';
-        order.push(f.name);
+      if (!f || !f.name) return;
+      const extraPath = f.name.indexOf('/') !== -1 ? JA.cleanPath(f.name) : ('src/' + f.name);
+      if (extraPath && order.indexOf(extraPath) === -1) {
+        files[extraPath] = f.code || '';
+        order.push(extraPath);
       }
     });
 
-    JA.state.filesOrder = order;
-    JA.state.codeByFile = files;
-    JA.state.stdin = ex.stdin != null ? String(ex.stdin) : '';
-    JA.state.baseline = {
+    loadProjectSnapshot({
       exampleId: ex.id,
+      projectName: entry.chapter ? entry.chapter.id : 'exemple',
       title: ex.title || 'Exemple',
-      files: Object.assign({}, files),
-      order: order.slice(),
-      stdin: JA.state.stdin,
+      files: files,
+      order: order,
+      folders: JA.collectParentFolders(order),
+      stdin: ex.stdin != null ? String(ex.stdin) : '',
       expected: ex.expected != null ? String(ex.expected) : ''
-    };
-    JA.state.activeTab = 'Main.java';
-    JA.runtime.editorPos = {};
+    });
 
-    const stdinEl = JA.$('#stdin-input');
-    if (stdinEl) stdinEl.value = JA.state.stdin;
-
-    JA.renderTabs();
-    JA.applyActiveTabToView();
-    JA.renderOutputPlaceholder();
-    JA.saveState();
+    if (ex.stdin != null && String(ex.stdin).trim().length > 0) {
+      setStdinOpen(true);
+    }
 
     if (JA.switchMobileView) JA.switchMobileView('playground');
     if (opts.run) {
       JA.runCode();
     } else {
-      JA.toast('Exemple chargé : « ' + (ex.title || 'Exemple') + ' »');
+      JA.toast('Exemple chargé : ' + (ex.title || 'Exemple'));
     }
   };
 
   JA.resetCode = function () {
-    const st = JA.state;
-    const b = st.baseline;
+    const b = JA.state.baseline;
     if (!b || !b.order || !b.order.length) {
       JA.toast('Aucun code initial à restaurer.');
       return;
     }
-    st.filesOrder = b.order.slice();
-    st.codeByFile = Object.assign({}, b.files);
-    st.stdin = b.stdin || '';
-    st.activeTab = 'Main.java';
-    JA.runtime.editorPos = {};
-
-    const stdinEl = JA.$('#stdin-input');
-    if (stdinEl) stdinEl.value = st.stdin;
-
-    JA.renderTabs();
-    JA.applyActiveTabToView();
-    JA.renderOutputPlaceholder();
-    JA.saveState();
-    JA.toast('Code réinitialisé.');
+    loadProjectSnapshot({
+      exampleId: b.exampleId,
+      projectName: b.projectName || 'java-demo',
+      title: b.title || 'Exemple',
+      files: b.files,
+      order: b.order,
+      folders: b.folders || JA.collectParentFolders(b.order),
+      stdin: b.stdin || '',
+      expected: b.expected || ''
+    });
+    JA.toast('Projet restauré.');
   };
+
+  /* -------------------- Explorateur & Console layout ----------------------- */
+  function applyExplorerWidth() {
+    const pane = JA.$('#playground-pane');
+    if (!pane) return;
+    if (JA.state.explorerWidth) {
+      pane.style.setProperty('--explorer-w', JA.state.explorerWidth + 'px');
+    } else {
+      pane.style.removeProperty('--explorer-w');
+    }
+  }
+
+  function initExplorerResizer() {
+    const resizer = JA.$('#explorer-resizer');
+    const explorer = JA.$('#project-explorer');
+    const pane = JA.$('#playground-pane');
+    if (!resizer || !explorer || !pane) return;
+
+    applyExplorerWidth();
+
+    let drag = null;
+    resizer.addEventListener('pointerdown', function (event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      drag = {
+        startX: event.clientX,
+        startW: explorer.getBoundingClientRect().width
+      };
+      try { resizer.setPointerCapture(event.pointerId); } catch (_e) { /* ignoré */ }
+      resizer.classList.add('is-dragging');
+      document.body.classList.add('is-resizing');
+    });
+
+    resizer.addEventListener('dblclick', function () {
+      JA.state.explorerWidth = null;
+      applyExplorerWidth();
+      JA.saveState();
+      if (JA.runtime.editor) JA.runtime.editor.layout();
+    });
+
+    window.addEventListener('pointermove', function (event) {
+      if (!drag) return;
+      const maxW = Math.min(340, Math.max(200, pane.getBoundingClientRect().width - 280));
+      const w = Math.round(JA.clamp(drag.startW + (event.clientX - drag.startX), 176, maxW));
+      JA.state.explorerWidth = w;
+      applyExplorerWidth();
+      if (JA.runtime.editor) JA.runtime.editor.layout();
+    });
+
+    function endDrag() {
+      if (!drag) return;
+      drag = null;
+      resizer.classList.remove('is-dragging');
+      document.body.classList.remove('is-resizing');
+      JA.saveState();
+    }
+
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+  }
+
+  function toggleExplorer(force) {
+    const next = typeof force === 'boolean' ? force : !JA.state.explorerOpen;
+    JA.state.explorerOpen = next;
+    const explorer = JA.$('#project-explorer');
+    const resizer = JA.$('#explorer-resizer');
+    const btn = JA.$('#btn-explorer-toggle');
+    if (explorer) explorer.classList.toggle('is-collapsed', !next);
+    if (resizer) resizer.hidden = !next;
+    if (btn) {
+      btn.setAttribute('aria-pressed', String(next));
+      btn.classList.toggle('active', next);
+    }
+    JA.saveSoon();
+    setTimeout(function () { if (JA.runtime.editor) JA.runtime.editor.layout(); }, 180);
+  }
+  JA.toggleExplorer = toggleExplorer;
+
+  function setConsoleCollapsed(collapsed) {
+    JA.state.consoleCollapsed = !!collapsed;
+    const pane = JA.$('#console-view');
+    const resizer = JA.$('#console-resizer');
+    if (pane) {
+      pane.classList.toggle('is-collapsed', JA.state.consoleCollapsed);
+      pane.style.height = JA.state.consoleCollapsed ? '' : (JA.state.consoleHeight + 'px');
+    }
+    if (resizer) resizer.hidden = JA.state.consoleCollapsed;
+    JA.saveSoon();
+    setTimeout(function () { if (JA.runtime.editor) JA.runtime.editor.layout(); }, 120);
+  }
+  JA.setConsoleCollapsed = setConsoleCollapsed;
+
+  function setStdinOpen(open) {
+    JA.state.stdinOpen = !!open;
+    const panel = JA.$('#stdin-panel');
+    const btn = JA.$('#btn-toggle-stdin');
+    if (panel) panel.hidden = !JA.state.stdinOpen;
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(JA.state.stdinOpen));
+      btn.classList.toggle('is-active', JA.state.stdinOpen);
+    }
+    if (JA.state.stdinOpen && JA.state.consoleCollapsed) setConsoleCollapsed(false);
+    JA.saveSoon();
+  }
+
+  function updateStdinIndicator() {
+    const dot = JA.$('#stdin-indicator');
+    if (!dot) return;
+    dot.hidden = !String(JA.state.stdin || '').trim();
+  }
+
+  function initConsoleResizer() {
+    const resizer = JA.$('#console-resizer');
+    const consoleView = JA.$('#console-view');
+    const pgBody = JA.$('#pg-body');
+    if (!resizer || !consoleView || !pgBody) return;
+
+    resizer.addEventListener('pointerdown', function (event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      JA.runtime.consoleDrag = {
+        startY: event.clientY,
+        startH: consoleView.getBoundingClientRect().height,
+        maxH: Math.max(180, pgBody.getBoundingClientRect().height - 160)
+      };
+      try { resizer.setPointerCapture(event.pointerId); } catch (_e) { /* ignoré */ }
+      resizer.classList.add('is-dragging');
+      document.body.classList.add('is-resizing-h');
+    });
+
+    resizer.addEventListener('dblclick', function () {
+      JA.state.consoleHeight = 200;
+      setConsoleCollapsed(false);
+    });
+
+    window.addEventListener('pointermove', function (event) {
+      const d = JA.runtime.consoleDrag;
+      if (!d) return;
+      const nextH = JA.clamp(Math.round(d.startH + (d.startY - event.clientY)), 110, d.maxH);
+      JA.state.consoleHeight = nextH;
+      consoleView.style.height = nextH + 'px';
+      if (JA.runtime.editor) JA.runtime.editor.layout();
+    });
+
+    function endDrag() {
+      if (!JA.runtime.consoleDrag) return;
+      JA.runtime.consoleDrag = null;
+      resizer.classList.remove('is-dragging');
+      document.body.classList.remove('is-resizing-h');
+      JA.saveState();
+    }
+
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+  }
 
   /* ----------------------------- Console : rendu --------------------------- */
   JA.providerDisplayText = function (result) {
@@ -241,52 +1092,53 @@
 
   JA.outputPlaceholderHtml = function () {
     return '<div class="output-empty">' +
-      '<div class="output-empty-icon" aria-hidden="true">▶</div>' +
-      '<div><strong>Prêt à exécuter</strong>' +
-      '<p>Cliquez sur <em>Exécuter</em> (ou <kbd>Ctrl</kbd> + <kbd>Entrée</kbd>) pour compiler et lancer <code>Main.java</code>.<br>' +
-      'Pour les programmes avec <code>Scanner</code>, renseignez l’entrée standard ci-dessus.</p></div></div>';
+      '<span>Appuyez sur <kbd>Ctrl</kbd> + <kbd>Entrée</kbd> ou cliquez sur Exécuter pour compiler le projet.</span>' +
+      '</div>';
   };
 
   JA.renderOutputPlaceholder = function () {
     const el = JA.$('#output-area');
     if (el) el.innerHTML = JA.outputPlaceholderHtml();
+    const timing = JA.$('#console-timing');
+    if (timing) timing.textContent = '';
     JA.runtime.lastOutputText = '';
   };
 
   JA.renderRunning = function (chain) {
+    setConsoleCollapsed(false);
     const el = JA.$('#output-area');
     if (!el) return;
     let label = 'moteur Java';
     if (chain && chain.length) {
       if (chain[0] === 'local') label = 'Serveur local (JDK)';
-      else if (chain[0] === 'judge0') label = 'Judge0 CE (cloud)';
+      else if (chain[0] === 'judge0') label = 'Judge0 CE';
       else if (chain[0] === 'piston') label = 'Piston';
     }
-    el.innerHTML = '<div class="run-status"><span class="run-badge running">Compilation &amp; exécution…</span><span>' + esc(label) + '</span></div>' +
-      '<div class="output-hint">Envoi du code, compilation avec <code>javac</code> puis exécution de <code>Main</code>. La réponse prend généralement 1 à 3 secondes.</div>';
+    el.innerHTML = '<div class="run-status"><span class="run-badge running">Compilation…</span><span class="run-meta">' + esc(label) + '</span></div>';
   };
 
   function buildHints(result, compileFailed) {
     const all = String(result.compileOutput || '') + '\n' + String(result.stderr || '');
     const hints = [];
-    if (result.timedOut) hints.push('Délai dépassé : vérifiez la condition d’arrêt de vos boucles et les lectures <code>Scanner</code> qui attendent une entrée absente.');
-    if (/NoSuchElementException|No line found/i.test(all)) hints.push('Le programme attend une entrée avec <code>Scanner</code> : renseignez le champ « Entrée standard » (une valeur par ligne), puis relancez.');
-    if (/InputMismatchException/i.test(all)) hints.push('Le type lu par <code>Scanner</code> ne correspond pas à la saisie (par exemple <code>nextInt()</code> avec du texte).');
+    if (result.timedOut) hints.push('Délai dépassé : vérifiez les conditions d’arrêt des boucles et les lectures <code>Scanner</code>.');
+    if (/NoSuchElementException|No line found/i.test(all)) hints.push('Le programme attend une saisie <code>Scanner</code> : ouvrez « Entrée stdin » dans la barre de console et renseignez une valeur par ligne.');
+    if (/InputMismatchException/i.test(all)) hints.push('Le type lu par <code>Scanner</code> ne correspond pas à la saisie fournie.');
     if (/NumberFormatException/i.test(all)) hints.push('La valeur fournie ne correspond pas au type numérique attendu.');
     if (/ArrayIndexOutOfBoundsException/i.test(all)) hints.push('Indice hors limites : un tableau de taille <code>n</code> se parcourt de <code>0</code> à <code>n - 1</code>.');
-    if (/NullPointerException/i.test(all)) hints.push('NullPointerException : un objet ou tableau est encore <code>null</code> au moment de l’appel.');
-    if (/class \w+ is public, should be declared in a file named/i.test(all)) hints.push('Une seule classe <code>public</code> par programme : gardez <code>public</code> sur <code>Main</code> et retirez-le des autres classes (comme dans <code>DatabaseUtils.java</code>).');
-    if (/cannot find symbol/i.test(all) && !/class \w+ is public/i.test(all)) hints.push('Symbole introuvable : vérifiez l’orthographe, la casse, les imports et la portée de la variable ou méthode.');
-    if (/incompatible types|lossy conversion/i.test(all)) hints.push('Types incompatibles : vérifiez le type de la variable (un <code>double</code> ne rentre pas dans un <code>int</code> sans cast explicite).');
-    if (/non-static (variable|method)|cannot be referenced from a static context/i.test(all)) hints.push('Contexte statique : depuis <code>main</code> (static), appelez une méthode d’instance via un objet, ou déclarez la méthode <code>static</code>.');
-    if (/missing return statement/i.test(all)) hints.push('Une méthode non <code>void</code> doit renvoyer une valeur sur tous les chemins d’exécution.');
-    if (/reached end of file while parsing|illegal start of|expected .* but found|unclosed/i.test(all)) hints.push('Erreur de syntaxe : vérifiez les accolades <code>{ }</code>, les parenthèses et les points-virgules.');
-    if (compileFailed && /package .* does not exist/i.test(all)) hints.push('Le package importé n’est pas disponible dans l’environnement d’exécution standard (JDK).');
-    return hints.slice(0, 3);
+    if (/NullPointerException/i.test(all)) hints.push('NullPointerException : un objet ou tableau est encore <code>null</code> lors de l’appel.');
+    if (/class \w+ is public, should be declared in a file named/i.test(all)) hints.push('Une classe <code>public</code> doit porter exactement le même nom que son fichier <code>.java</code>.');
+    if (/cannot find symbol/i.test(all) && !/class \w+ is public/i.test(all)) hints.push('Symbole introuvable : vérifiez la casse, les <code>import</code> et la déclaration <code>package</code>.');
+    if (/incompatible types|lossy conversion/i.test(all)) hints.push('Types incompatibles : vérifiez le type de la variable ou ajoutez un cast explicite.');
+    if (/non-static (variable|method)|cannot be referenced from a static context/i.test(all)) hints.push('Contexte statique : depuis <code>main</code>, instanciez la classe ou déclarez la méthode <code>static</code>.');
+    if (/missing return statement/i.test(all)) hints.push('Une méthode non <code>void</code> doit renvoyer une valeur sur tous les chemins.');
+    if (/reached end of file while parsing|illegal start of|expected .* but found|unclosed/i.test(all)) hints.push('Erreur de syntaxe : vérifiez les accolades <code>{ }</code>, parenthèses et points-virgules.');
+    if (compileFailed && /package .* does not exist/i.test(all)) hints.push('Package introuvable : vérifiez que le dossier correspond au nom du package ou utilisez le serveur local.');
+    return hints.slice(0, 2);
   }
 
   JA.renderResult = function (result, info) {
     info = info || {};
+    setConsoleCollapsed(false);
     const el = JA.$('#output-area');
     if (!el) return;
 
@@ -305,58 +1157,56 @@
       badgeText = 'Exécution réussie';
     } else if (result.exitCode == null) {
       badgeClass = 'warn';
-      badgeText = 'Exécution interrompue' + (result.signal ? ' (' + result.signal + ')' : '');
+      badgeText = 'Interrompu' + (result.signal ? ' (' + result.signal + ')' : '');
     } else {
       badgeClass = 'err';
       badgeText = 'Erreur d’exécution (code ' + result.exitCode + ')';
     }
 
     const timeText = JA.formatTime(result.timeMs);
+    const timingEl = JA.$('#console-timing');
+    if (timingEl) timingEl.textContent = timeText ? timeText : '';
+
     let html = '<div class="run-status">';
     html += '<span class="run-badge ' + badgeClass + '">' + esc(badgeText) + '</span>';
-    html += '<span>' + esc(JA.providerDisplayText(result)) + '</span>';
-    if (timeText) html += '<span>· ' + esc(timeText) + '</span>';
-    if (info.expectedMatch === true) html += '<span class="run-badge ok">✓ Sortie conforme à l’attendu</span>';
-    else if (info.expectedMatch === false && badgeClass === 'ok') html += '<span class="run-badge warn">⚠ Différente de l’attendu</span>';
+    if (result.mainClass) html += '<span class="run-meta">' + esc(result.mainClass) + '</span>';
+    html += '<span class="run-meta">' + esc(JA.providerDisplayText(result)) + '</span>';
+    if (timeText) html += '<span class="run-meta">' + esc(timeText) + '</span>';
+    if (info.expectedMatch === true) html += '<span class="run-badge ok">Conforme à l’attendu</span>';
+    else if (info.expectedMatch === false && badgeClass === 'ok') html += '<span class="run-badge warn">Différente de l’attendu</span>';
     html += '</div>';
 
     const parts = [];
 
     if (result.compileOutput) {
-      if (compileFailed) {
-        html += '<div class="output-section"><div class="output-section-label err">Erreur de compilation</div><pre class="output-pre compile">' + esc(result.compileOutput) + '</pre></div>';
-        parts.push(result.compileOutput);
-      } else {
-        html += '<div class="output-section"><div class="output-section-label warn">Avertissements de compilation</div><pre class="output-pre compile">' + esc(result.compileOutput) + '</pre></div>';
-        parts.push(result.compileOutput);
-      }
+      const cls = compileFailed ? 'err' : 'warn';
+      const lbl = compileFailed ? 'Erreur de compilation' : 'Avertissements';
+      html += '<div class="output-section"><div class="output-section-label ' + cls + '">' + lbl + '</div><pre class="output-pre compile">' + esc(result.compileOutput) + '</pre></div>';
+      parts.push(result.compileOutput);
     }
 
     if (result.stdout) {
-      html += '<div class="output-section"><div class="output-section-label ok">Sortie standard (stdout)</div><pre class="output-pre">' + esc(result.stdout) + '</pre>';
-      if (!/\n$/.test(result.stdout)) html += '<div class="output-no-newline">(sortie sans saut de ligne final)</div>';
-      html += '</div>';
+      html += '<div class="output-section"><pre class="output-pre">' + esc(result.stdout) + '</pre></div>';
       parts.push(result.stdout);
     }
 
     if (result.stderr) {
-      html += '<div class="output-section"><div class="output-section-label err">Erreur standard (stderr)</div><pre class="output-pre stderr">' + esc(result.stderr) + '</pre></div>';
+      html += '<div class="output-section"><div class="output-section-label err">Stderr</div><pre class="output-pre stderr">' + esc(result.stderr) + '</pre></div>';
       parts.push(result.stderr);
     }
 
     if (!result.stdout && !result.stderr && !result.compileOutput) {
       if (result.timedOut) {
-        html += '<div class="output-hint">Le programme a dépassé le temps d’exécution autorisé et a été arrêté.</div>';
+        html += '<div class="output-hint">Le programme a dépassé le temps autorisé.</div>';
       } else if (result.exitCode === 0) {
-        html += '<div class="output-hint">Le programme s’est terminé correctement mais n’a rien affiché. Utilisez <code>System.out.println(...)</code> pour afficher un résultat.</div>';
+        html += '<div class="output-hint">Programme terminé sans sortie. Utilisez <code>System.out.println(...)</code>.</div>';
       } else if (!compileFailed) {
-        html += '<div class="output-hint">Le programme s’est terminé avec le code ' + esc(String(result.exitCode)) + ' sans message d’erreur.</div>';
+        html += '<div class="output-hint">Code de sortie : ' + esc(String(result.exitCode)) + '.</div>';
       }
     }
 
-    const hints = buildHints(result, compileFailed);
-    hints.forEach(function (h) {
-      html += '<div class="output-hint">💡 ' + h + '</div>';
+    buildHints(result, compileFailed).forEach(function (h) {
+      html += '<div class="output-hint">' + h + '</div>';
     });
 
     el.innerHTML = html;
@@ -364,146 +1214,266 @@
   };
 
   JA.renderReferenceOutput = function (error) {
+    setConsoleCollapsed(false);
     const expected = (JA.state.baseline && JA.state.baseline.expected) || '';
     JA.runtime.lastOutputText = expected;
     const attempts = (error && error.attempts) || [];
     const reasons = attempts.map(function (a) {
-      const label = JA.providerLabel ? JA.providerLabel(a.provider) : a.provider;
-      return label + ' — ' + a.message;
+      return (JA.providerLabel ? JA.providerLabel(a.provider) : a.provider) + ' — ' + a.message;
     }).join(' · ');
     const el = JA.$('#output-area');
     if (!el) return;
-    el.innerHTML = '<div class="run-status"><span class="run-badge warn">Sortie de référence</span><span>Moteur d’exécution indisponible · code non exécuté</span></div>' +
+    el.innerHTML = '<div class="run-status"><span class="run-badge warn">Sortie de référence</span><span class="run-meta">Moteur indisponible</span></div>' +
       '<div class="output-section"><div class="output-section-label ok">Sortie attendue (exemple non modifié)</div><pre class="output-pre ref">' + esc(expected) + '</pre></div>' +
-      '<div class="output-hint">' + (reasons ? '<strong>Détail :</strong> ' + esc(reasons) + '<br><br>' : '') +
-      '<strong>Astuce :</strong> ce code n’a pas été exécuté. Lancez <code>node server.js</code> à la racine du projet (nécessite un JDK 17+) puis ouvrez <code>http://localhost:3000</code> pour une exécution 100 % locale, ou vérifiez votre connexion Internet pour utiliser Judge0 CE.</div>';
+      '<div class="output-hint">' + (reasons ? esc(reasons) + ' — ' : '') + 'Lancez <code>node server.js</code> pour compiler localement.</div>';
   };
 
   JA.renderFailure = function (error) {
+    setConsoleCollapsed(false);
     JA.runtime.lastOutputText = '';
     const attempts = (error && error.attempts) || [];
     const details = attempts.length
       ? attempts.map(function (a) {
-          const label = JA.providerLabel ? JA.providerLabel(a.provider) : a.provider;
-          return '- ' + label + ' : ' + a.message;
-        }).join('<br>')
-      : esc(error && error.message ? error.message : 'Erreur inconnue');
+          return '- ' + (JA.providerLabel ? JA.providerLabel(a.provider) : a.provider) + ' : ' + a.message;
+        }).join('\n')
+      : (error && error.message ? error.message : 'Erreur inconnue');
     const el = JA.$('#output-area');
     if (!el) return;
-    el.innerHTML = '<div class="run-status"><span class="run-badge err">Exécution impossible</span><span>Aucun moteur d’exécution disponible</span></div>' +
-      '<div class="output-section"><div class="output-section-label err">Détails</div><pre class="output-pre stderr">' + details + '</pre></div>' +
-      '<div class="output-hint">Le code ayant été modifié, aucune sortie de référence ne peut être affichée.<br><br>' +
-      '<strong>Solutions :</strong><br>' +
-      '• Lancez le serveur local : <code>node server.js</code> puis ouvrez <code>http://localhost:3000</code> (nécessite un JDK 17+).<br>' +
-      '• Vérifiez votre connexion Internet : le mode automatique utilise Judge0 CE (cloud).<br>' +
-      '• Configurez une instance Piston compatible dans ⚙︎ Paramètres.</div>';
+    el.innerHTML = '<div class="run-status"><span class="run-badge err">Exécution impossible</span><span class="run-meta">Aucun moteur disponible</span></div>' +
+      '<div class="output-section"><pre class="output-pre stderr">' + esc(details) + '</pre></div>' +
+      '<div class="output-hint">Lancez <code>node server.js</code> (JDK 17+) ou vérifiez votre connexion pour Judge0 CE.</div>';
   };
 
-  /* ------------------------- Éditeur : transformations --------------------- */
-  function handleEditorChanged() {
-    JA.syncEditorToState();
-    JA.updateGutter();
-    JA.updateEditorMeta();
-    JA.updateCursor();
-    JA.renderTabs();
-    JA.saveSoon();
-  }
-
-  function transformLines(value, selStart, selEnd, mode) {
-    const startLineStart = value.lastIndexOf('\n', selStart - 1) + 1;
-    let endIdx = selEnd;
-    if (endIdx > selStart && value.charAt(endIdx - 1) === '\n') endIdx--;
-    let endLineEnd = value.indexOf('\n', endIdx);
-    if (endLineEnd === -1) endLineEnd = value.length;
-
-    const block = value.slice(startLineStart, endLineEnd);
-    const lines = block.split('\n');
-    let deltaFirst = 0;
-    const newLines = lines.map(function (line, i) {
-      if (mode === 'indent') {
-        if (i === 0) deltaFirst += 4;
-        return '    ' + line;
-      }
-      const m = (line.match(/^ {1,4}/) || [''])[0].length;
-      if (i === 0) deltaFirst -= m;
-      return line.slice(m);
-    });
-    const newBlock = newLines.join('\n');
-    const newValue = value.slice(0, startLineStart) + newBlock + value.slice(endLineEnd);
-
-    let newStart;
-    let newEnd;
-    if (selStart === selEnd) {
-      newStart = newEnd = Math.max(startLineStart, selStart + deltaFirst);
-    } else {
-      newStart = startLineStart;
-      newEnd = startLineStart + newBlock.length;
-    }
-    return { value: newValue, selStart: newStart, selEnd: newEnd };
-  }
-
-  /* -------------------------- Initialisation du playground ---------------- */
+  /* -------------------------- Initialisation du studio --------------------- */
   JA.initPlayground = function () {
     const tabs = JA.$('#file-tabs');
-    const ta = JA.$('#code-editor');
-    const gutter = JA.$('#editor-gutter');
+    const tree = JA.$('#file-tree');
     const stdinEl = JA.$('#stdin-input');
 
+    // Initialiser Monaco + fallback textarea
+    JA.runtime.editor = JA.initCodeEditor({
+      container: JA.$('#monaco-container'),
+      fallbackWrap: JA.$('#fallback-editor-wrap'),
+      textarea: JA.$('#code-editor'),
+      gutter: JA.$('#editor-gutter'),
+      initialValue: JA.state.codeByFile[JA.state.activeTab] || '',
+      initialFile: JA.state.activeTab,
+      onChange: function (val) {
+        if (JA.state.activeTab) {
+          JA.state.codeByFile[JA.state.activeTab] = val;
+        }
+        JA.updateEditorMeta();
+        JA.renderTabs();
+        JA.renderFileTree();
+        JA.saveSoon();
+      },
+      onCursor: function (line, col) {
+        JA.updateCursor(line, col);
+      },
+      onRun: function () {
+        if (JA.runCode) JA.runCode();
+      }
+    });
+
+    // Onglets de fichiers
     if (tabs) {
       tabs.addEventListener('click', function (event) {
-        const closeBtn = event.target.closest('[data-close-file]');
+        const closeBtn = event.target.closest('[data-close-tab]');
         if (closeBtn) {
           event.stopPropagation();
-          JA.closeFile(closeBtn.dataset.closeFile);
+          JA.closeFile(closeBtn.dataset.closeTab);
           return;
         }
         const tab = event.target.closest('[data-tab]');
-        if (tab) JA.setActiveTab(tab.dataset.tab);
+        if (tab) JA.openFile(tab.dataset.tab);
       });
     }
 
-    if (ta) {
-      ta.addEventListener('input', handleEditorChanged);
-
-      ta.addEventListener('scroll', function () {
-        if (gutter) gutter.scrollTop = ta.scrollTop;
-      }, { passive: true });
-
-      ta.addEventListener('keydown', function (event) {
-        if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-          event.preventDefault();
-          const res = transformLines(ta.value, ta.selectionStart, ta.selectionEnd, event.shiftKey ? 'unindent' : 'indent');
-          ta.value = res.value;
-          ta.selectionStart = res.selStart;
-          ta.selectionEnd = res.selEnd;
-          handleEditorChanged();
+    // Explorateur de fichiers : clic & actions CRUD
+    if (tree) {
+      tree.addEventListener('click', function (event) {
+        const actBtn = event.target.closest('[data-action]');
+        if (actBtn) {
+          event.stopPropagation();
+          const action = actBtn.dataset.action;
+          const target = actBtn.dataset.target;
+          if (action === 'new-file') {
+            openInlineForm('new-file', target, '', 'NomClasse.java');
+          } else if (action === 'new-folder') {
+            openInlineForm('new-folder', target, '', 'package');
+          } else if (action === 'rename-file') {
+            openInlineForm('rename-file', target, JA.baseName(target), 'NouveauNom.java');
+          } else if (action === 'rename-folder') {
+            openInlineForm('rename-folder', target, JA.baseName(target), 'nouveau-dossier');
+          } else if (action === 'delete-file') {
+            deleteProjectFile(target);
+          } else if (action === 'delete-folder') {
+            deleteProjectFolder(target);
+          }
           return;
         }
-        if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-          const start = ta.selectionStart;
-          const end = ta.selectionEnd;
-          if (start !== end) return;
-          const before = ta.value.slice(0, start);
-          const lineStart = before.lastIndexOf('\n') + 1;
-          const line = before.slice(lineStart);
-          const indent = (line.match(/^[ \t]*/) || [''])[0];
-          let ins = '\n' + indent;
-          if (/[{(]\s*$/.test(line)) ins += '    ';
-          event.preventDefault();
-          ta.setRangeText(ins, start, end, 'end');
-          handleEditorChanged();
-        }
-        // Ctrl+Entrée est géré globalement dans app.js
-      });
 
-      ['keyup', 'click', 'select', 'focus'].forEach(function (evt) {
-        ta.addEventListener(evt, JA.updateCursor);
+        const folderRow = event.target.closest('[data-folder-path]');
+        if (folderRow) {
+          const path = folderRow.dataset.folderPath;
+          JA.state.expandedFolders[path] = JA.state.expandedFolders[path] === false;
+          JA.state.selectedFolder = path;
+          JA.renderFileTree();
+          JA.saveSoon();
+          return;
+        }
+
+        const fileRow = event.target.closest('[data-file-path]');
+        if (fileRow) {
+          JA.openFile(fileRow.dataset.filePath);
+          return;
+        }
+
+        // Clic sur l'espace vide de l'explorateur : sélectionne la racine du projet
+        if (JA.state.selectedFolder !== '') {
+          JA.state.selectedFolder = '';
+          JA.renderFileTree();
+          JA.saveSoon();
+        }
       });
     }
 
+    const projectNameEl = JA.$('#project-name');
+    if (projectNameEl) {
+      projectNameEl.style.cursor = 'pointer';
+      projectNameEl.addEventListener('click', function () {
+        JA.state.selectedFolder = '';
+        JA.renderFileTree();
+        JA.saveSoon();
+      });
+    }
+
+    // Boutons d'en-tête de l'explorateur
+    const btnNewFile = JA.$('#btn-new-file');
+    if (btnNewFile) {
+      btnNewFile.addEventListener('click', function () {
+        openInlineForm('new-file', JA.state.selectedFolder || '', '', 'Classe.java');
+      });
+    }
+
+    const btnNewFolder = JA.$('#btn-new-folder');
+    if (btnNewFolder) {
+      btnNewFolder.addEventListener('click', function () {
+        openInlineForm('new-folder', JA.state.selectedFolder || '', '', 'models');
+      });
+    }
+
+    const btnOpenFolder = JA.$('#btn-open-folder');
+    if (btnOpenFolder) {
+      btnOpenFolder.addEventListener('click', function () {
+        const pop = JA.$('#project-popover');
+        const btn = JA.$('#btn-project-menu');
+        if (pop) pop.hidden = true;
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        openLocalFolder();
+      });
+    }
+
+    const localFolderInput = JA.$('#local-folder-input');
+    if (localFolderInput) {
+      localFolderInput.addEventListener('change', function () {
+        handleFolderInputFiles(localFolderInput.files);
+      });
+    }
+
+    // Popover menu projet (modèles + export/import)
+    const btnProjMenu = JA.$('#btn-project-menu');
+    const projPopover = JA.$('#project-popover');
+    if (btnProjMenu && projPopover) {
+      btnProjMenu.addEventListener('click', function (event) {
+        event.stopPropagation();
+        const open = projPopover.hidden;
+        projPopover.hidden = !open;
+        btnProjMenu.setAttribute('aria-expanded', String(open));
+      });
+      projPopover.addEventListener('click', function (event) {
+        const tmplBtn = event.target.closest('[data-template]');
+        if (tmplBtn) {
+          const tpl = JA.PROJECT_TEMPLATES[tmplBtn.dataset.template];
+          if (tpl) {
+            loadProjectSnapshot(tpl);
+            JA.toast('Modèle chargé : ' + tpl.title);
+          }
+          projPopover.hidden = true;
+          btnProjMenu.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('click', function (event) {
+        if (!projPopover.hidden && !projPopover.contains(event.target) && !btnProjMenu.contains(event.target)) {
+          projPopover.hidden = true;
+          btnProjMenu.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    const btnExport = JA.$('#btn-export-project');
+    if (btnExport) {
+      btnExport.addEventListener('click', function () {
+        if (projPopover) projPopover.hidden = true;
+        exportProjectJson();
+      });
+    }
+
+    const btnImport = JA.$('#btn-import-json');
+    const importInput = JA.$('#import-json-input');
+    if (btnImport && importInput) {
+      btnImport.addEventListener('click', function () {
+        if (projPopover) projPopover.hidden = true;
+        importInput.value = '';
+        importInput.click();
+      });
+      importInput.addEventListener('change', function () {
+        if (importInput.files && importInput.files[0]) importProjectJsonFile(importInput.files[0]);
+      });
+    }
+
+    // Formulaire inline
+    const inlineForm = JA.$('#tree-inline-form');
+    const inlineCancel = JA.$('#tree-inline-cancel');
+    const inlineInput = JA.$('#tree-inline-input');
+    if (inlineForm) inlineForm.addEventListener('submit', handleInlineSubmit);
+    if (inlineCancel) inlineCancel.addEventListener('click', closeInlineForm);
+    if (inlineInput) {
+      inlineInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeInlineForm();
+        }
+      });
+    }
+
+    // Sélecteur de classe main
+    const mainSelect = JA.$('#main-class-select');
+    if (mainSelect) {
+      mainSelect.addEventListener('change', function () {
+        JA.state.mainClass = mainSelect.value;
+        JA.saveSoon();
+      });
+    }
+
+    // Bouton explorateur
+    const btnExplorer = JA.$('#btn-explorer-toggle');
+    if (btnExplorer) btnExplorer.addEventListener('click', function () { toggleExplorer(); });
+
+    // Console controls
+    const btnConsoleToggle = JA.$('#btn-console-toggle');
+    const btnConsoleChevron = JA.$('#btn-console-chevron');
+    if (btnConsoleToggle) btnConsoleToggle.addEventListener('click', function () { setConsoleCollapsed(!JA.state.consoleCollapsed); });
+    if (btnConsoleChevron) btnConsoleChevron.addEventListener('click', function () { setConsoleCollapsed(!JA.state.consoleCollapsed); });
+
+    const btnStdin = JA.$('#btn-toggle-stdin');
+    if (btnStdin) btnStdin.addEventListener('click', function () { setStdinOpen(!JA.state.stdinOpen); });
+
     if (stdinEl) {
+      stdinEl.value = JA.state.stdin || '';
       stdinEl.addEventListener('input', function () {
         JA.state.stdin = stdinEl.value;
+        updateStdinIndicator();
         JA.saveSoon();
       });
     }
@@ -523,26 +1493,29 @@
           return;
         }
         JA.copyText(text).then(function (ok) {
-          JA.toast(ok ? 'Sortie copiée dans le presse-papiers.' : 'Copie impossible dans ce navigateur.');
+          JA.toast(ok ? 'Sortie copiée.' : 'Copie impossible.');
         });
       });
     }
 
     const btnClear = JA.$('#btn-clear-output');
-    if (btnClear) {
-      btnClear.addEventListener('click', function () {
-        JA.renderOutputPlaceholder();
-      });
-    }
+    if (btnClear) btnClear.addEventListener('click', JA.renderOutputPlaceholder);
 
     const btnBack = JA.$('#btn-back-to-code');
     if (btnBack) {
       btnBack.addEventListener('click', function () {
-        JA.setActiveTab('Main.java');
+        if (JA.runtime.editor) JA.runtime.editor.focus();
       });
     }
 
-    if (stdinEl) stdinEl.value = JA.state.stdin || '';
+    initExplorerResizer();
+    initConsoleResizer();
+    toggleExplorer(JA.state.explorerOpen);
+    setConsoleCollapsed(JA.state.consoleCollapsed);
+    setStdinOpen(JA.state.stdinOpen);
+    updateStdinIndicator();
+
+    JA.renderFileTree();
     JA.renderTabs();
     JA.applyActiveTabToView();
     JA.renderOutputPlaceholder();

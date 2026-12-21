@@ -7,14 +7,15 @@
   'use strict';
 
   const CALLOUT_META = {
-    exam: { icon: '🎯', fallback: 'À retenir pour l’examen' },
-    tip: { icon: '✅', fallback: 'Astuce' },
-    astuce: { icon: '💡', fallback: 'Astuce' },
-    warning: { icon: '⚠️', fallback: 'Attention' },
-    piege: { icon: '⚠️', fallback: 'Piège classique' },
-    definition: { icon: '📘', fallback: 'Définition' },
-    info: { icon: 'ℹ️', fallback: 'Bon à savoir' },
-    memo: { icon: '🧠', fallback: 'Moyen mnémotechnique' }
+    exam: { fallback: 'À retenir pour l’examen' },
+    tip: { fallback: 'Astuce' },
+    astuce: { fallback: 'Astuce' },
+    warning: { fallback: 'Attention' },
+    piege: { fallback: 'Piège classique' },
+    definition: { fallback: 'Définition' },
+    info: { fallback: 'Bon à savoir' },
+    memo: { fallback: 'Moyen mnémotechnique' },
+    diagram: { fallback: 'Schéma' }
   };
 
   const JAVA_KEYWORDS = 'abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|var|record|sealed|permits|yield|true|false|null';
@@ -61,9 +62,11 @@
     });
     s = escapeHtml(s);
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-    s = s.replace(/(^|[\s(«"])\*([^*\n]+)\*(?=$|[\s).,;:!?»"])/g, '$1<em>$2</em>');
+    // Gras : autorise les asters simples imbriqués (ex. **WORA (*Write Once*)**).
+    s = s.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/__(?=\S)([\s\S]*?\S)__/g, '<strong>$1</strong>');
+    // Italique : bornes élargies pour fonctionner à l'intérieur d'un <strong>.
+    s = s.replace(/(^|[\s(«"'>*])\*(?=\S)([^*\n]+?)\*(?=$|[\s).,;:!?»"<])/g, '$1<em>$2</em>');
     s = s.replace(/==([^=]+)==/g, '<mark>$1</mark>');
     s = s.replace(/\u0001(\d+)\u0001/g, function (_m, i) {
       return '<code>' + escapeHtml(codes[Number(i)]) + '</code>';
@@ -206,11 +209,11 @@
           i++;
         }
         i++; // fermeture :::
-        const meta = CALLOUT_META[type] || { icon: 'ℹ️', fallback: 'Note' };
+        const meta = CALLOUT_META[type] || { fallback: 'Note' };
         const title = customTitle || meta.fallback;
         out.push(
           '<div class="callout callout-' + escapeHtml(type) + '">' +
-            '<div class="callout-title"><span class="callout-icon" aria-hidden="true">' + meta.icon + '</span>' + escapeHtml(title) + '</div>' +
+            '<div class="callout-title">' + escapeHtml(title) + '</div>' +
             '<div class="callout-body">' + parseBlocks(buf) + '</div>' +
           '</div>'
         );
@@ -332,11 +335,93 @@
       .trim();
   }
 
+  /**
+   * Découpe le Markdown d'un sujet en « L'essentiel » (première section ##)
+   * et contenu approfondi (à partir de la deuxième section ##).
+   * Respecte les blocs de code clôturés et les encadrés ::: pour ne jamais
+   * couper à l'intérieur d'un exemple ou d'un callout.
+   */
+  function splitEssential(markdown) {
+    const raw = String(markdown == null ? '' : markdown).replace(/\r\n?/g, '\n');
+    const lines = raw.split('\n');
+    const h2List = [];
+    let inFence = false;
+    let fenceToken = '';
+    let inCallout = false;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      if (inFence) {
+        if (new RegExp('^\\s*' + fenceToken).test(line)) {
+          inFence = false;
+          fenceToken = '';
+        }
+        continue;
+      }
+
+      const fenceMatch = line.match(/^\s*(```|~~~)/);
+      if (fenceMatch) {
+        inFence = true;
+        fenceToken = fenceMatch[1];
+        continue;
+      }
+
+      if (inCallout) {
+        if (/^:::\s*$/.test(trimmed)) inCallout = false;
+        continue;
+      }
+
+      if (/^:::\s*[a-zA-Z-]+/.test(trimmed)) {
+        inCallout = true;
+        continue;
+      }
+
+      const h2 = trimmed.match(/^##\s+(.*)$/);
+      if (h2) {
+        h2List.push({
+          lineIndex: i,
+          title: h2[1].replace(/\s+#+\s*$/, '').trim()
+        });
+      }
+    }
+
+    if (h2List.length < 2) {
+      return {
+        hasDeep: false,
+        isEssentialTitled: false,
+        essentialMd: raw.trim(),
+        deepMd: '',
+        deepHeadings: []
+      };
+    }
+
+    const splitAt = h2List[1].lineIndex;
+    const normFirst = h2List[0].title
+      .replace(/[\u2018\u2019\u02BC]/g, "'")
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+
+    return {
+      hasDeep: true,
+      isEssentialTitled: /^l'essentiel\b/.test(normFirst),
+      essentialMd: lines.slice(0, splitAt).join('\n').trim(),
+      deepMd: lines.slice(splitAt).join('\n').trim(),
+      deepHeadings: h2List.slice(1).map(function (h) {
+        return h.title.replace(/[*_`]/g, '').trim();
+      })
+    };
+  }
+
   global.JavaMarkdown = {
     render: render,
     renderInline: renderInline,
     highlightJava: highlightJava,
     escapeHtml: escapeHtml,
-    plain: plain
+    plain: plain,
+    splitEssential: splitEssential
   };
 })(typeof window !== 'undefined' ? window : globalThis);

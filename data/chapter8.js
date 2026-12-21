@@ -2,1637 +2,1209 @@ window.JAVA_ACADEMY_CHAPTERS = window.JAVA_ACADEMY_CHAPTERS || [];
 window.JAVA_ACADEMY_CHAPTERS.push({
   id: 'ch8',
   number: 8,
-  title: 'Interfaces Graphiques avec JavaFX',
-  duration: '3 h 30',
-  description: 'Construire des interfaces modernes avec JavaFX : cycle de vie d’une Application, composants et layouts, FXML, événements et binding, MVC avec TableView, CSS et tâches de fond sans bloquer le thread graphique.',
+  title: 'Composants Swing',
+  duration: '4 h 00',
+  description: 'Maîtriser les composants graphiques Swing (JFrame, JPanel, JMenu, Look & Feel), les Layout Managers, la gestion des événements (ActionListener, KeyListener, MouseListener), les contrôles de saisie et de sélection, JTable avec DefaultTableModel/RowFilter, l’export/import Excel (TSV) et les sujets d’examen StoreDB et contrôle d’accès.',
   topics: [
     {
-      id: 'ch8-cycle-vie',
-      title: 'JavaFX : architecture, Application et cycle de vie',
-      content: `## De AWT/Swing à JavaFX
+      id: 'ch8-conteneurs-jframe-jpanel',
+      title: 'Conteneurs Swing : JFrame, JPanel, JMenu et Look & Feel',
+      content: `## L'essentiel
 
-JavaFX est la **bibliothèque d’interface graphique moderne** de la plateforme Java. Elle succède à **AWT** (1995, composants natifs « heavyweight ») puis à **Swing** (1997, composants dessinés en Java « lightweight »). JavaFX 2.0 (2011) a introduit un **graphe de scène**, le **CSS**, le **binding** de propriétés et la possibilité de définir l’interface en **FXML**. Depuis **Java 11**, JavaFX n’est plus livré avec le JDK : c’est le projet séparé **OpenJFX**, distribué en modules Maven/Gradle.
+- Les conteneurs *top-level* (**\`JFrame\`**, \`JDialog\`) possèdent un **\`contentPane\`** qui héberge tous les composants visibles, ainsi qu’une barre de menu optionnelle (\`setJMenuBar\`).
+- Les quatre appels incontournables sur un \`JFrame\` : \`setTitle\`, \`setSize\`, \`setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE)\` (ou \`DISPOSE_ON_CLOSE\` pour une fenêtre secondaire), et \`setVisible(true)\` en dernier.
+- **\`JPanel\`** est le conteneur intermédiaire servant à regrouper des composants (formulaire, barre de boutons, zone de recherche) avec des dispositions indépendantes.
+- Une barre de menu combine **\`JMenuBar\` → \`JMenu\` → \`JMenuItem\`**.
+- Le **\`LookAndFeel\`** (Metal par défaut, Nimbus, Motif, Windows) se configure via \`UIManager.setLookAndFeel(...)\` **avant** d’instancier le moindre composant Swing.
 
-| Aspect | AWT | Swing | JavaFX |
-|---|---|---|---|
-| Rendu | Composants natifs | Dessin Java | Graphe de scène accéléré |
-| Look | Dépend de l’OS | Look and Feel | **CSS** et thèmes |
-| Mise en page | LayoutManagers | LayoutManagers | **Panes** + contraintes |
-| Données | Peu intégré | Peu intégré | **Properties + binding** |
-| Interface | Code | Code | Code **ou FXML** |
-| Statut | Historique | Maintenu | **Recommandé** |
-
-## Modules et dépendances Maven
-
-JavaFX est découpé en modules : \`javafx.base\` (propriétés, collections observables), \`javafx.graphics\` (Stage, Scene, Node), \`javafx.controls\` (Button, TableView…), \`javafx.fxml\` (FXMLLoader), \`javafx.media\`, \`javafx.web\`.
-
-\`\`\`xml
-<dependency>
-    <groupId>org.openjfx</groupId>
-    <artifactId>javafx-controls</artifactId>
-    <version>21.0.2</version>
-</dependency>
-<dependency>
-    <groupId>org.openjfx</groupId>
-    <artifactId>javafx-fxml</artifactId>
-    <version>21.0.2</version>
-</dependency>
-\`\`\`
-
-Le plugin \`org.openjfx:javafx-maven-plugin\` lance l’application avec le module-path correct (\`mvn javafx:run\`). Sans lui, il faut passer \`--module-path\` et \`--add-modules javafx.controls,javafx.fxml\` à la JVM.
-
-## Le thread JavaFX (FX Application Thread)
-
-Toute modification de l’interface doit se faire sur **un seul thread** : le *JavaFX Application Thread*. Les nœuds (\`Node\`) ne sont **pas thread-safe**. Depuis un autre thread, on publie une tâche avec \`Platform.runLater(Runnable)\` ; elle sera exécutée dès que possible sur le thread FX. \`Platform.exit()\` arrête la boucle d’événements et déclenche \`stop()\`.
-
-\`\`\`java
-new Thread(() -> {
-    String resultat = calculLong();
-    Platform.runLater(() -> label.setText(resultat)); // obligatoire
-}).start();
-\`\`\`
-
-## Cycle de vie d’une Application
+## Structure d’une fenêtre Swing (projet Gestion Universitaire)
 
 \`\`\`diagram
-launch(args)
-   │  (thread "JavaFX-Launcher")
-   ▼
-init()            ← préparation, PAS de nœuds UI
-   │
-   ▼
-start(Stage)      ← thread FX : construire Scene + show()
-   │
-   ▼
-boucle d'événements (affichage, clics, runLater…)
-   │
-   ▼
-stop()            ← thread FX : sauvegarde, fermeture
+JFrame ("GESTION UNIVERSITAIRE - FS Tétouan")
+ ├── JMenuBar
+ │    ├── JMenu("Fichier")  ──▶ JMenuItem("Accueil"), Separator, JMenuItem("Quitter")
+ │    ├── JMenu("Gestion")  ──▶ Départements, Professeurs, Filières, Modules, Étudiants, Notes
+ │    └── JMenu("Aide")     ──▶ JMenuItem("À propos de l'application")
+ └── ContentPane (BorderLayout par défaut)
+      └── JPanel (centre)   ──▶ JLabel("Bienvenue"), ImageIcon(logo_fst_tetouan)
 \`\`\`
 
-| Méthode | Thread d’exécution | Rôle |
-|---|---|---|
-| \`launch(args)\` | appelant | Démarre le toolkit, appelle \`init\` puis \`start\` |
-| \`init()\` | Launcher | Chargement des données, pas de composants graphiques |
-| \`start(Stage)\` | **FX** | Construit la scène et affiche la fenêtre (\`stage.show()\`) |
-| \`stop()\` | **FX** | Libère les ressources à la fermeture |
+### Code Swing réel (inspiré de \`FenetrePrincipale.java\`)
 
 \`\`\`java
-import javafx.application.Application;
-import javafx.application.Platform;
-import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
-import javafx.stage.Stage;
-
-public class HelloApp extends Application {
-    @Override
-    public void init() {
-        System.out.println("init : préparation des données");
-    }
-
-    @Override
-    public void start(Stage stage) {
-        Label label = new Label("Bonjour JavaFX !");
-        Scene scene = new Scene(new StackPane(label), 320, 120);
-        stage.setTitle("Hello");
-        stage.setScene(scene);
-        stage.show();
-        Platform.runLater(() -> System.out.println("tâche exécutée sur le thread FX"));
-    }
-
-    @Override
-    public void stop() {
-        System.out.println("stop : fermeture propre");
-    }
-
-    public static void main(String[] args) {
-        launch(args); // point d'entrée JavaFX
-    }
-}
-\`\`\`
-
-:::exam Cycle de vie
-- \`launch()\` est **statique** et ne revient qu’à la fin de l’application ; \`start()\` est **abstraite** et doit être redéfinie.
-- \`init()\` et \`stop()\` sont **optionnelles** ; \`start(Stage)\` est **obligatoire**.
-- Une \`Stage\` est une **fenêtre** ; une \`Scene\` est son **contenu** ; la racine de la scène est un \`Parent\` (souvent un \`Pane\`).
-- \`stage.show()\` rend la fenêtre visible ; \`stage.setScene(scene)\` doit être appelé avant.
-- \`Platform.exit()\` termine l’application ; \`System.exit()\` est brutal et contourne \`stop()\`.
-:::
-
-:::piege Ne pas confondre
-\`Application\` n’est pas un \`Stage\`. On ne crée pas de \`new Stage()\` dans \`main\` : c’est JavaFX qui fournit la \`Stage\` principale à \`start\`. Et on ne touche **jamais** à un composant depuis \`init()\` : la scène n’existe pas encore.
-:::
-
-:::astuce module-info
-En projet modulaire, déclarez \`requires javafx.controls; requires javafx.fxml;\` et \`opens mon.paquet to javafx.fxml;\` pour que \`FXMLLoader\` puisse injecter les champs \`@FXML\` par réflexion. En classpath simple, ces directives ne sont pas nécessaires.
-:::
-`,
-      examples: [
-        {
-          id: 'ch8-cycle-vie-demo',
-          title: 'Simulation du cycle de vie : launch(), init(), start(Stage), stop()',
-          code: `import java.util.ArrayDeque;
-import java.util.Queue;
-
-public class Main {
-
-    // --- Simulation minimaliste du toolkit JavaFX (JDK seul) ---
-    static class Platform {
-        private static final Queue<Runnable> fileFx = new ArrayDeque<>();
-        private static boolean actif = true;
-
-        static void runLater(Runnable tache) {
-            fileFx.add(tache);
-            System.out.println("[Platform] runLater : tache ajoutee a la file FX");
-        }
-
-        static void drainer() {
-            Runnable tache;
-            while ((tache = fileFx.poll()) != null) {
-                tache.run();
-            }
-        }
-
-        static void exit() {
-            actif = false;
-            System.out.println("[Platform] exit() : boucle d'evenements arretee");
-        }
-
-        static boolean estActif() { return actif; }
-    }
-
-    static class Scene {
-        private final String racine;
-        Scene(String racine) { this.racine = racine; }
-        public String toString() { return "Scene[" + racine + "]"; }
-    }
-
-    static class Stage {
-        private String titre = "";
-        private Scene scene;
-
-        void setTitle(String titre) {
-            this.titre = titre;
-            System.out.println("[Stage] setTitle(\\"" + titre + "\\")");
-        }
-
-        void setScene(Scene scene) {
-            this.scene = scene;
-            System.out.println("[Stage] setScene(" + scene + ")");
-        }
-
-        void show() {
-            System.out.println("[Stage] show() : fenetre visible — " + titre);
-        }
-    }
-
-    static abstract class Application {
-        void init() { }
-        abstract void start(Stage stage);
-        void stop() { }
-    }
-
-    static class Launcher {
-        static void launch(Application app, String... args) {
-            System.out.println("[Toolkit] launch() : demarrage du toolkit JavaFX simule");
-            System.out.println("[Thread principal] appel de init() hors thread FX");
-            app.init();
-            System.out.println("[FX Application Thread] appel de start(Stage)");
-            Stage stage = new Stage();
-            app.start(stage);
-            Platform.drainer();
-            stage.show();
-            Platform.drainer();
-            System.out.println("[FX Application Thread] fermeture demandee");
-            app.stop();
-            Platform.exit();
-        }
-    }
-
-    static class HelloApp extends Application {
-        private int compteur = 0;
-
-        public void init() {
-            System.out.println("  init() : chargement de la configuration (compteur = " + compteur + ")");
-        }
-
-        public void start(Stage stage) {
-            stage.setTitle("Demo cycle de vie");
-            stage.setScene(new Scene("VBox[Label]"));
-            Platform.runLater(() -> System.out.println("[FX] tache 1 : label.setText(\\"Bienvenue\\")"));
-            Platform.runLater(() -> System.out.println("[FX] tache 2 : compteur = " + (++compteur)));
-        }
-
-        public void stop() {
-            System.out.println("  stop() : sauvegarde puis liberation des ressources");
-        }
-    }
-
-    public static void main(String[] args) {
-        Launcher.launch(new HelloApp(), args);
-        System.out.println("Application terminee, la JVM peut se fermer.");
-    }
-}
-`,
-          expected: `[Toolkit] launch() : demarrage du toolkit JavaFX simule
-[Thread principal] appel de init() hors thread FX
-  init() : chargement de la configuration (compteur = 0)
-[FX Application Thread] appel de start(Stage)
-[Stage] setTitle("Demo cycle de vie")
-[Stage] setScene(Scene[VBox[Label]])
-[Platform] runLater : tache ajoutee a la file FX
-[Platform] runLater : tache ajoutee a la file FX
-[FX] tache 1 : label.setText("Bienvenue")
-[FX] tache 2 : compteur = 1
-[Stage] show() : fenetre visible — Demo cycle de vie
-[FX Application Thread] fermeture demandee
-  stop() : sauvegarde puis liberation des ressources
-[Platform] exit() : boucle d'evenements arretee
-Application terminee, la JVM peut se fermer.
-`,
-          note: 'Simulation en Java pur du toolkit JavaFX (aucune dépendance) : `launch` appelle `init` puis `start(Stage)` sur le « thread FX », les tâches `Platform.runLater` sont mises en file et exécutées dans l’ordre avant `show()`, puis `stop()` et `Platform.exit()`. Le vrai code JavaFX correspondant figure dans la leçon.'
-        }
-      ]
-    },
-    {
-      id: 'ch8-composants',
-      title: 'Composants, conteneurs et layouts JavaFX (+ FXML)',
-      content: `## Le graphe de scène
-
-Une interface JavaFX est un **arbre de nœuds**. \`Stage\` contient une \`Scene\`, dont la **racine** est un \`Parent\` (conteneur). Chaque \`Parent\` peut contenir des enfants ; les \`Control\` (boutons, champs…) sont des feuilles ou de petits sous-arbres.
-
-\`\`\`diagram
-Stage (fenêtre)
- └── Scene
-      └── BorderPane (racine)
-           ├── top    : MenuBar
-           ├── center : TableView
-           └── bottom : HBox
-                         ├── Button "Annuler"
-                         └── Button "Valider"
-\`\`\`
-
-Hiérarchie des classes principales :
-
-\`\`\`diagram
-Node
- ├── Parent
- │    ├── Region
- │    │    ├── Pane (VBox, HBox, BorderPane, GridPane, StackPane…)
- │    │    └── Control (Button, Label, TextField, TableView…)
- │    └── Group
- └── Shape, ImageView, Text…
-\`\`\`
-
-## Contrôles usuels
-
-| Contrôle | Usage | Événement / propriété clé |
-|---|---|---|
-| \`Label\` | Texte non éditable | \`text\` |
-| \`Button\` | Action | \`setOnAction\` |
-| \`TextField\` | Saisie une ligne | \`textProperty()\` |
-| \`PasswordField\` | Mot de passe masqué | \`text\` |
-| \`TextArea\` | Saisie multi-lignes | \`text\` |
-| \`CheckBox\` | Case à cocher | \`selectedProperty()\` |
-| \`RadioButton\` | Choix exclusif via \`ToggleGroup\` | \`selected\` |
-| \`ComboBox<T>\` | Liste déroulante | \`getSelectionModel()\` |
-| \`ListView<T>\` | Liste | \`getSelectionModel()\` |
-| \`TableView<T>\` | Tableau de colonnes | \`getItems()\`, \`getSelectionModel()\` |
-| \`Slider\` | Valeur numérique glissante | \`valueProperty()\` |
-| \`ProgressBar\` | Progression | \`progressProperty()\` |
-| \`DatePicker\` | Date | \`valueProperty()\` |
-| \`MenuBar\` | Menus | \`Menu\`, \`MenuItem\` |
-
-## Conteneurs et layouts
-
-| Layout | Principe | Cas d’usage |
-|---|---|---|
-| \`VBox\` | Empile **verticalement** | Formulaire, menu latéral |
-| \`HBox\` | Aligne **horizontalement** | Barre d’outils, boutons |
-| \`BorderPane\` | 5 zones : top, bottom, left, right, center | Fenêtre principale |
-| \`GridPane\` | Grille ligne/colonne avec contraintes | Formulaires alignés |
-| \`FlowPane\` | Flux qui passe à la ligne | Galerie, étiquettes |
-| \`StackPane\` | Superpose au centre | Calque, message par-dessus |
-| \`AnchorPane\` | Ancre les enfants aux bords | Redimensionnement libre |
-| \`TilePane\` | Tuiles de taille uniforme | Cartes, vignettes |
-
-Les marges et espacements se règlent avec \`setSpacing\`, \`setPadding\`, \`setVgap\`/\`setHgap\`, \`VBox.setVgrow\`, \`HBox.setHgrow\` et \`setAlignment(Pos.CENTER)\`.
-
-\`\`\`java
-VBox formulaire = new VBox(10);
-formulaire.setPadding(new Insets(16));
-
-HBox ligneNom = new HBox(6, new Label("Nom :"), new TextField());
-HBox actions = new HBox(8, new Button("Annuler"), new Button("Valider"));
-actions.setAlignment(Pos.CENTER_RIGHT);
-
-formulaire.getChildren().addAll(new Label("Inscription"), ligneNom, actions);
-\`\`\`
-
-## FXML et Scene Builder
-
-**FXML** est un format XML déclaratif qui décrit la scène. **Scene Builder** est l’éditeur visuel qui produit ce XML. Le fichier est chargé par \`FXMLLoader\`, qui **instancie** les composants et **injecte** les champs annotés \`@FXML\` dans le contrôleur.
-
-\`\`\`xml
-<?xml version="1.0" encoding="UTF-8"?>
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
-
-<VBox xmlns:fx="http://javafx.com/fxml"
-      fx:controller="mon.app.InscriptionController"
-      spacing="10" prefWidth="360">
-    <Label text="Inscription" styleClass="titre"/>
-    <TextField fx:id="champNom" promptText="Votre nom"/>
-    <Button text="Valider" onAction="#valider"/>
-</VBox>
-\`\`\`
-
-\`\`\`java
-public class InscriptionController {
-    @FXML private TextField champNom; // même nom que fx:id
-    @FXML private Label message;
-
-    @FXML
-    private void valider(ActionEvent event) {
-        String nom = champNom.getText().trim();
-        if (nom.isEmpty()) {
-            message.setText("Le nom est obligatoire");
-        } else {
-            message.setText("Bienvenue " + nom);
-        }
-    }
-}
-\`\`\`
-
-Chargement :
-
-\`\`\`java
-FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/inscription.fxml"));
-Parent racine = loader.load();
-InscriptionController ctrl = loader.getController();
-stage.setScene(new Scene(racine));
-\`\`\`
-
-:::exam FXML
-- \`fx:id="champNom"\` correspond au champ Java \`@FXML private TextField champNom;\` (même nom, visibilité privée acceptée).
-- \`onAction="#valider"\` appelle la méthode \`@FXML\` du contrôleur ; elle peut prendre un \`ActionEvent\` ou aucun paramètre.
-- \`FXMLLoader.load()\` peut lever \`IOException\` : à traiter avec \`try/catch\` ou \`throws\`.
-- \`getClass().getResource("/fxml/...")\` cherche dans le **classpath** ; le chemin commence par \`/\` pour partir de la racine.
-- Le contrôleur est instancié **par le loader** : ne pas faire \`new InscriptionController()\` soi-même.
-:::
-
-:::piege Layouts
-\`setPrefWidth\` n’est qu’une **préférence** : un \`BorderPane\` ou un \`HBox\` peut étirer ou compresser un enfant. Pour qu’un enfant occupe l’espace restant, utilisez \`HBox.setHgrow(noeud, Priority.ALWAYS)\` et \`setMaxWidth(Double.MAX_VALUE)\`. Un \`Node\` ne peut apparaître qu’**une seule fois** dans le graphe : le réutiliser ailleurs le déplace.
-:::
-
-:::astuce Choix du layout
-Partez d’un \`BorderPane\` pour la structure générale, mettez un \`VBox\`/\`GridPane\` dans la zone centrale, et des \`HBox\` pour les barres d’actions. Réservez \`AnchorPane\` aux positions absolues et \`StackPane\` aux superpositions (spinner, message d’erreur).
-:::
-`,
-      examples: [
-        {
-          id: 'ch8-layout-demo',
-          title: 'Arbre de scène et conteneurs : rendu ASCII d’un formulaire VBox/HBox',
-          code: `import java.util.ArrayList;
-import java.util.List;
-
-public class Main {
-
-    static abstract class Node {
-        final String type;
-        final List<Node> children = new ArrayList<>();
-        Node(String type) { this.type = type; }
-
-        Node add(Node... noeuds) {
-            for (Node n : noeuds) children.add(n);
-            return this;
-        }
-
-        abstract String description();
-
-        int count() {
-            int total = 1;
-            for (Node n : children) total += n.count();
-            return total;
-        }
-
-        int depth() {
-            int max = 0;
-            for (Node n : children) max = Math.max(max, n.depth());
-            return 1 + max;
-        }
-    }
-
-    static class Label extends Node {
-        final String texte;
-        Label(String texte) { super("Label"); this.texte = texte; }
-        String description() { return "Label \\"" + texte + "\\""; }
-    }
-
-    static class Button extends Node {
-        final String texte;
-        Button(String texte) { super("Button"); this.texte = texte; }
-        String description() { return "Button \\"" + texte + "\\""; }
-    }
-
-    static class TextField extends Node {
-        final String prompt;
-        TextField(String prompt) { super("TextField"); this.prompt = prompt; }
-        String description() { return "TextField (prompt=\\"" + prompt + "\\")"; }
-    }
-
-    static class RadioButton extends Node {
-        final String texte;
-        RadioButton(String texte) { super("RadioButton"); this.texte = texte; }
-        String description() { return "RadioButton \\"" + texte + "\\""; }
-    }
-
-    static class Pane extends Node {
-        final String options;
-        Pane(String type, String options) { super(type); this.options = options; }
-        String description() { return type + " (" + options + ")"; }
-    }
-
-    static void render(Node n, String prefix, boolean dernier, StringBuilder sb) {
-        sb.append(prefix).append(dernier ? "└── " : "├── ").append(n.description()).append("\\n");
-        String sousPrefixe = prefix + (dernier ? "    " : "│   ");
-        for (int i = 0; i < n.children.size(); i++) {
-            render(n.children.get(i), sousPrefixe, i == n.children.size() - 1, sb);
-        }
-    }
-
-    static int compterControles(Node n) {
-        int total = (n instanceof Button || n instanceof TextField || n instanceof RadioButton) ? 1 : 0;
-        for (Node enfant : n.children) total += compterControles(enfant);
-        return total;
-    }
-
-    public static void main(String[] args) {
-        Pane racine = new Pane("VBox", "spacing=8, padding=12");
-        racine.add(new Label("Inscription"));
-
-        Pane ligneNom = new Pane("HBox", "spacing=6");
-        ligneNom.add(new Label("Nom :"), new TextField("Votre nom"));
-        racine.add(ligneNom);
-
-        Pane ligneNote = new Pane("HBox", "spacing=6");
-        ligneNote.add(new Label("Note :"), new TextField("0-20"));
-        racine.add(ligneNote);
-
-        racine.add(new Label("Civilite"));
-
-        Pane ligneRadio = new Pane("HBox", "spacing=6");
-        ligneRadio.add(new RadioButton("Mme"), new RadioButton("M."));
-        racine.add(ligneRadio);
-
-        Pane actions = new Pane("HBox", "spacing=8, align=RIGHT");
-        actions.add(new Button("Annuler"), new Button("Valider"));
-        racine.add(actions);
-
-        System.out.println("=== Arbre de scene (wireframe) ===");
-        System.out.println(racine.description());
-
-        StringBuilder arbre = new StringBuilder();
-        for (int i = 0; i < racine.children.size(); i++) {
-            render(racine.children.get(i), "", i == racine.children.size() - 1, arbre);
-        }
-        System.out.print(arbre);
-
-        System.out.println("Nombre total de noeuds : " + racine.count());
-        System.out.println("Profondeur maximale : " + racine.depth());
-        System.out.println("Controles interactifs : " + compterControles(racine));
-    }
-}
-`,
-          expected: `=== Arbre de scene (wireframe) ===
-VBox (spacing=8, padding=12)
-├── Label "Inscription"
-├── HBox (spacing=6)
-│   ├── Label "Nom :"
-│   └── TextField (prompt="Votre nom")
-├── HBox (spacing=6)
-│   ├── Label "Note :"
-│   └── TextField (prompt="0-20")
-├── Label "Civilite"
-├── HBox (spacing=6)
-│   ├── RadioButton "Mme"
-│   └── RadioButton "M."
-└── HBox (spacing=8, align=RIGHT)
-    ├── Button "Annuler"
-    └── Button "Valider"
-Nombre total de noeuds : 15
-Profondeur maximale : 3
-Controles interactifs : 6
-`,
-          note: 'Simulation en Java pur d’un graphe de scène : `Pane` (VBox/HBox), `Label`, `TextField`, `RadioButton` et `Button`. Le parcours récursif produit le wireframe ASCII, le nombre de nœuds, la profondeur et le nombre de contrôles interactifs. Dans la vraie application, ces nœuds sont les classes `javafx.scene.control.*` et `javafx.scene.layout.*`.'
-        }
-      ]
-    },
-    {
-      id: 'ch8-evenements',
-      title: 'Événements, propriétés et binding en JavaFX',
-      content: `## Le modèle d’événements
-
-Un **événement** (\`Event\`) représente une action : clic, touche, changement de fenêtre. JavaFX le propage le long du graphe de scène en trois phases :
-
-\`\`\`diagram
-1. CAPTURING : racine ───────────────▶ cible   (filtres)
-2. TARGET    :                cible            (handler de la cible)
-3. BUBBLING  : cible ───────────────▶ racine   (handlers)
-\`\`\`
-
-- \`addEventFilter(type, handler)\` : phase de **capture** (descendante), utile pour intercepter avant les enfants.
-- \`addEventHandler(type, handler)\` : phase de **remontée** (bubbling), comportement par défaut.
-- \`setOnAction(...)\` est un raccourci pour l’événement principal d’un contrôle (\`ActionEvent\` pour un bouton).
-- \`event.consume()\` arrête la propagation : le parent ne recevra pas l’événement.
-
-| Événement | Déclencheur | Propriétés utiles |
-|---|---|---|
-| \`ActionEvent\` | Bouton, menu, \`TextField\` (Entrée) | \`getSource()\` |
-| \`MouseEvent\` | Clic, survol, glisser | \`getX()\`, \`getY()\`, \`getButton()\` |
-| \`KeyEvent\` | Touche pressée/relâchée | \`getCode()\`, \`isControlDown()\` |
-| \`WindowEvent\` | Fermeture de fenêtre | \`WINDOW_CLOSE_REQUEST\` |
-| \`ListChangeListener\` | Modification d’\`ObservableList\` | \`wasAdded()\`, \`getAddedSubList()\` |
-
-\`\`\`java
-Button valider = new Button("Valider");
-valider.setOnAction(e -> enregistrer());          // lambda = EventHandler<ActionEvent>
-
-scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {  // capture
-    if (e.getCode() == KeyCode.ESCAPE) {
-        Platform.exit();
-    }
-});
-
-champNom.textProperty().addListener((obs, ancien, nouveau) -> {
-    System.out.println("saisie : " + ancien + " -> " + nouveau);
-});
-\`\`\`
-
-## Propriétés observables
-
-Une **propriété** encapsule une valeur et **notifie** ses observateurs lorsqu’elle change. C’est la brique de base du binding et de la réactivité de l’interface.
-
-| Type | Implémentation simple | Valeur |
-|---|---|---|
-| \`StringProperty\` | \`SimpleStringProperty\` | \`String\` |
-| \`IntegerProperty\` | \`SimpleIntegerProperty\` | \`int\` |
-| \`DoubleProperty\` | \`SimpleDoubleProperty\` | \`double\` |
-| \`BooleanProperty\` | \`SimpleBooleanProperty\` | \`boolean\` |
-| \`ObjectProperty<T>\` | \`SimpleObjectProperty<T>\` | objet |
-
-Un contrôle expose ses propriétés : \`label.textProperty()\`, \`slider.valueProperty()\`, \`checkBox.selectedProperty()\`, \`progressBar.progressProperty()\`, \`tableView.getSelectionModel().selectedItemProperty()\`.
-
-## ChangeListener vs InvalidationListener
-
-| | \`ChangeListener<T>\` | \`InvalidationListener\` |
-|---|---|---|
-| Reçoit | ancienne **et** nouvelle valeur | aucune valeur |
-| Déclenchement | à chaque changement effectif | quand la valeur devient invalide |
-| Usage | affichage, journal | recalcul paresseux, binding |
-
-\`\`\`java
-label.textProperty().addListener((obs, avant, apres) ->
-        System.out.println(avant + " -> " + apres));   // ChangeListener
-totalBinding.addListener(obs -> recalculer());          // InvalidationListener
-\`\`\`
-
-## Binding : lier des valeurs
-
-\`bind\` relie une propriété **cible** à une source : la cible devient **en lecture seule** et se met à jour automatiquement.
-
-\`\`\`java
-Label prix = new Label();
-prix.textProperty().bind(Bindings.concat("Prix : ", champPrix.textProperty(), " DH"));
-
-IntegerProperty quantite = new SimpleIntegerProperty(2);
-IntegerProperty prixUnitaire = new SimpleIntegerProperty(100);
-IntegerProperty total = new SimpleIntegerProperty();
-total.bind(prixUnitaire.multiply(quantite)); // 200
-
-champNom.textProperty().bindBidirectional(champPseudo.textProperty()); // dans les deux sens
-\`\`\`
-
-\`Bindings\` fournit aussi \`add\`, \`subtract\`, \`divide\`, \`concat\`, \`format\`, \`createStringBinding\`, \`and\`, \`or\`, \`not\`, \`when(cond).then(a).otherwise(b)\`, \`min\`, \`max\`.
-
-:::exam Propriétés et binding
-- \`bind()\` rend la propriété **liée** : appeler \`set()\` dessus lève \`RuntimeException\` (« A bound value cannot be set »). Utilisez \`unbind()\` pour reprendre la main.
-- \`bindBidirectional()\` met à jour les **deux** propriétés ; \`unbindBidirectional()\` défait le lien.
-- Un \`ChangeListener\` n’est **pas** appelé si la nouvelle valeur est égale à l’ancienne (pour les types standard) ; un \`InvalidationListener\` peut l’être.
-- \`Bindings.concat(a, b)\` produit une \`StringBinding\` **observable** : elle se recalcule quand \`a\` ou \`b\` change.
-- Une propriété JavaFX n’est **pas thread-safe** : la modifier depuis un autre thread exige \`Platform.runLater\`.
-:::
-
-:::piege Fuites de listeners
-Un listener conserve une **référence forte** vers son objet cible. Si vous ajoutez un listener à un modèle de longue durée (singleton, service) depuis une vue détruite, la vue n’est **jamais** libérée : fuite mémoire. Retirez systématiquement avec \`removeListener(...)\` (gardez la référence du listener) ou utilisez des **WeakListener** (\`WeakChangeListener\`). Les bindings doivent aussi être coupés (\`unbind\`) quand la vue disparaît.
-:::
-
-:::astuce Calculs dérivés
-Pour un total, ne dupliquez pas la logique dans chaque handler : créez un binding (\`Bindings.multiply\`) ou une \`ObservableValue\` dérivée. L’interface reste cohérente même si la valeur change par un autre chemin.
-:::
-`,
-      examples: [
-        {
-          id: 'ch8-binding-demo',
-          title: 'Propriétés observables, listeners et binding simulés',
-          code: `import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.function.Consumer;
-
-public class Main {
-
-    static class Property<T> {
-        private T valeur;
-        private final List<Consumer<T>> ecouteurs = new ArrayList<>();
-
-        Property(T valeur) { this.valeur = valeur; }
-
-        T get() { return valeur; }
-
-        void set(T nouvelle) {
-            if (!Objects.equals(valeur, nouvelle)) {
-                valeur = nouvelle;
-                for (Consumer<T> e : new ArrayList<>(ecouteurs)) {
-                    e.accept(nouvelle);
-                }
-            }
-        }
-
-        void addListener(Consumer<T> e) { ecouteurs.add(e); }
-        void removeListener(Consumer<T> e) { ecouteurs.remove(e); }
-        int nbEcouteurs() { return ecouteurs.size(); }
-    }
-
-    // Equivalent simplifie de Bindings.concat(a, b)
-    static Property<String> concat(Property<String> a, Property<String> b) {
-        Property<String> resultat = new Property<>(a.get() + b.get());
-        a.addListener(v -> resultat.set(a.get() + b.get()));
-        b.addListener(v -> resultat.set(a.get() + b.get()));
-        return resultat;
-    }
-
-    // Equivalent simplifie de Bindings.multiply(a, b)
-    static Property<Integer> multiply(Property<Integer> a, Property<Integer> b) {
-        Property<Integer> resultat = new Property<>(a.get() * b.get());
-        a.addListener(v -> resultat.set(a.get() * b.get()));
-        b.addListener(v -> resultat.set(a.get() * b.get()));
-        return resultat;
-    }
-
-    // Equivalent simplifie de bindBidirectional
-    static void bindBidirectional(Property<String> a, Property<String> b) {
-        a.addListener(b::set);
-        b.addListener(a::set);
-    }
-
-    public static void main(String[] args) {
-        Property<Integer> prix = new Property<>(100);
-        Property<Integer> quantite = new Property<>(2);
-        Property<Integer> total = multiply(prix, quantite);
-
-        System.out.println("prix = 100, quantite = 2 -> total = " + total.get());
-
-        quantite.set(3);
-        System.out.println("quantite.set(3) -> total = " + total.get() + " (binding recalcule)");
-
-        prix.set(120);
-        System.out.println("prix.set(120) -> total = " + total.get());
-
-        System.out.println("Ecouteurs sur prix : " + prix.nbEcouteurs() + " ; sur quantite : " + quantite.nbEcouteurs());
-
-        Property<String> prenom = new Property<>("Amina");
-        Property<String> nom = new Property<>("El Amrani");
-        Property<String> identite = concat(concat(prenom, new Property<>(" ")), nom);
-        System.out.println("identite = \\"" + identite.get() + "\\"");
-
-        prenom.set("Yassine");
-        System.out.println("prenom.set(\\"Yassine\\") -> \\"" + identite.get() + "\\"");
-
-        Property<String> pseudo = new Property<>("amina17");
-        Property<String> miroir = new Property<>("amina17");
-        bindBidirectional(pseudo, miroir);
-        miroir.set("salma_ens");
-        System.out.println("bindBidirectional : pseudo = " + pseudo.get() + " ; miroir = " + miroir.get());
-
-        Property<Integer> note = new Property<>(10);
-        Consumer<Integer> affichage = v -> System.out.println("  [ChangeListener] note -> " + v);
-        note.addListener(affichage);
-        note.set(12);
-        note.removeListener(affichage);
-        note.set(15);
-        System.out.println("Listener retire : note = " + note.get() + ", aucune notification affichee.");
-        System.out.println("Ecouteurs restants sur note : " + note.nbEcouteurs());
-    }
-}
-`,
-          expected: `prix = 100, quantite = 2 -> total = 200
-quantite.set(3) -> total = 300 (binding recalcule)
-prix.set(120) -> total = 360
-Ecouteurs sur prix : 1 ; sur quantite : 1
-identite = "Amina El Amrani"
-prenom.set("Yassine") -> "Yassine El Amrani"
-bindBidirectional : pseudo = salma_ens ; miroir = salma_ens
-  [ChangeListener] note -> 12
-Listener retire : note = 15, aucune notification affichee.
-Ecouteurs restants sur note : 0
-`,
-          note: 'Simulation en Java pur des `Property<T>` JavaFX : notification des `ChangeListener`, `Bindings.multiply`/`concat`, `bindBidirectional` et retrait d’un listener. Le code réel (`StringProperty`, `Bindings.multiply`, `textProperty().bind(...)`) est présenté dans la leçon ; les classes JavaFX exigent le module OpenJFX.'
-        }
-      ]
-    },
-    {
-      id: 'ch8-mvc',
-      title: 'MVC et TableView : structurer une application JavaFX',
-      content: `## Pourquoi MVC ?
-
-Une application JavaFX devient vite illisible si toute la logique est dans \`start()\`. Le patron **MVC** sépare les responsabilités :
-
-| Couche | Rôle | En JavaFX |
-|---|---|---|
-| **Modèle** | Données, règles métier, validation | \`Etudiant\`, \`ObservableList<Etudiant>\`, service |
-| **Vue** | Affichage, mise en page | FXML, \`TableView\`, \`Label\`, CSS |
-| **Contrôleur** | Réactions aux événements, orchestration | classe \`@FXML\`, handlers \`onAction\` |
-
-Variantes : **MVVM** (le *ViewModel* expose des propriétés liées à la vue), **MVP** (le *Presenter* manipule une interface de vue). En JavaFX, le contrôleur FXML joue souvent le rôle de presenter. Le **modèle ne connaît jamais la vue** ; la vue observe le modèle (\`ObservableList\`, propriétés) ou le contrôleur la met à jour.
-
-\`\`\`diagram
-   Utilisateur
-       │ clic
-       ▼
-  Contrôleur ──────► Modèle (données + règles)
-       │  ▲                  │
-       │  └── notification ─┘
-       ▼
-     Vue (TableView, labels) ──► écran
-\`\`\`
-
-## ObservableList et TableView
-
-\`ObservableList<T>\` est une liste qui **notifie** ses observateurs (\`ListChangeListener\`). \`TableView\` s’y abonne : ajouter ou retirer un élément met le tableau à jour automatiquement.
-
-Une colonne est un \`TableColumn<T, V>\` ; sa \`cellValueFactory\` indique **comment extraire** la valeur d’une ligne :
-
-\`\`\`java
-ObservableList<Etudiant> donnees = FXCollections.observableArrayList(
-        new Etudiant(1, "Amina", 17.5),
-        new Etudiant(2, "Omar", 12.0));
-
-TableColumn<Etudiant, String> colNom = new TableColumn<>("Nom");
-colNom.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getNom()));
-
-TableColumn<Etudiant, Number> colNote = new TableColumn<>("Note");
-colNote.setCellValueFactory(cell -> new SimpleDoubleProperty(cell.getValue().getNote()));
-
-TableView<Etudiant> table = new TableView<>(donnees);
-table.getColumns().addAll(colNom, colNote);
-table.getSelectionModel().selectedItemProperty().addListener(
-        (obs, ancien, selection) -> detail.setText(selection == null ? "" : selection.getNom()));
-\`\`\`
-
-\`PropertyValueFactory<>("nom")\` fonctionne par réflexion si le getter \`getNom()\` existe, mais la **lambda est typée, refactorable et plus sûre** : préférez-la.
-
-## Édition, sélection et formulaire
-
-- \`table.setEditable(true)\` + \`colNote.setCellFactory(TextFieldTableCell.forTableColumn())\` + \`colNote.setOnEditCommit(...)\` pour éditer une cellule.
-- \`table.getSelectionModel().getSelectedItem()\` donne la ligne sélectionnée ; \`setSelectionMode(SelectionMode.MULTIPLE)\` autorise la multi-sélection.
-- Un formulaire lie ses champs au modèle via \`bindBidirectional\` ou copie les valeurs dans un objet à la validation.
-- La **validation** appartient au modèle/service : le contrôleur se contente d’afficher les erreurs (\`Label\` rouge, \`PseudoClass\` \`error\`).
-
-\`\`\`java
-public class EtudiantController {
-    @FXML private TextField champNom;
-    @FXML private TextField champNote;
-    @FXML private TableView<Etudiant> table;
-    @FXML private Label message;
-
-    private final ObservableList<Etudiant> donnees = FXCollections.observableArrayList();
-    private final EtudiantService service = new EtudiantService();
-
-    @FXML
-    private void initialize() {
-        table.setItems(donnees);
-        donnees.setAll(service.lister());
-    }
-
-    @FXML
-    private void ajouter(ActionEvent event) {
-        try {
-            Etudiant e = service.creer(champNom.getText(), champNote.getText());
-            donnees.add(e);
-            message.setText("");
-        } catch (IllegalArgumentException ex) {
-            message.setText(ex.getMessage()); // la vue affiche l'erreur métier
-        }
-    }
-}
-\`\`\`
-
-:::exam MVC et TableView
-- \`ObservableList\` notifie la \`TableView\` : pas besoin de recréer le tableau après un \`add\`.
-- \`cellValueFactory\` retourne une **\`ObservableValue\`** ; \`new SimpleStringProperty(valeur)\` est le cas typique.
-- \`TableColumn\` n’affiche rien sans \`cellValueFactory\` (cellules vides).
-- \`getSelectionModel().selectedItemProperty()\` est une propriété : parfait pour le binding vers un panneau de détail.
-- Le contrôleur ne doit **pas** contenir les règles métier (calcul de moyenne, validation) : elles vont dans le modèle ou un service testable.
-:::
-
-:::piege Pièges classiques
-- Modifier une \`ObservableList\` **hors du thread FX** : utilisez \`Platform.runLater\` ou \`Task\`/\`Service\`.
-- Utiliser \`PropertyValueFactory\` avec un getter mal nommé (\`getNom()\` attendu, pas \`nom()\`).
-- Oublier \`table.setItems(donnees)\` : la table reste vide même si la liste est remplie.
-- Mettre la logique de validation dans le handler : impossible à tester sans lancer l’interface.
-:::
-
-:::astuce Testabilité
-En isolant le **modèle** et le **service** (aucun import JavaFX), on peut les tester avec JUnit sans toolkit graphique. Le contrôleur, lui, se teste avec TestFX ou en extrayant la logique dans des méthodes pures.
-:::
-`,
-      examples: [
-        {
-          id: 'ch8-mvc-demo',
-          title: 'MVC en console : modèle observable, contrôleur et vue en tableau ASCII',
-          code: `import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-
-public class Main {
-
-    static class Etudiant {
-        final int id;
-        final String nom;
-        final double note;
-
-        Etudiant(int id, String nom, double note) {
-            this.id = id;
-            this.nom = nom;
-            this.note = note;
-        }
-
-        String mention() {
-            if (note >= 16) return "Excellent";
-            if (note >= 14) return "Bien";
-            if (note >= 12) return "Assez bien";
-            if (note >= 10) return "Passable";
-            return "Insuffisant";
-        }
-    }
-
-    // Modele observable : toute modification notifie les vues (comme ObservableList)
-    static class ModeleEtudiants {
-        private final List<Etudiant> etudiants = new ArrayList<>();
-        private final List<Runnable> observateurs = new ArrayList<>();
-        private int prochainId = 1;
-
-        void addObserver(Runnable r) { observateurs.add(r); }
-
-        private void notifier() {
-            for (Runnable r : observateurs) r.run();
-        }
-
-        Etudiant ajouter(String nom, double note) {
-            Etudiant e = new Etudiant(prochainId++, nom, note);
-            etudiants.add(e);
-            notifier();
-            return e;
-        }
-
-        boolean supprimer(int id) {
-            boolean retire = etudiants.removeIf(e -> e.id == id);
-            if (retire) notifier();
-            return retire;
-        }
-
-        List<Etudiant> rechercher(String texte) {
-            String cible = texte.toLowerCase(Locale.ROOT);
-            List<Etudiant> resultat = new ArrayList<>();
-            for (Etudiant e : etudiants) {
-                if (e.nom.toLowerCase(Locale.ROOT).contains(cible)) resultat.add(e);
-            }
-            return resultat;
-        }
-
-        List<Etudiant> tous() { return new ArrayList<>(etudiants); }
-
-        double moyenne() {
-            if (etudiants.isEmpty()) return 0;
-            double somme = 0;
-            for (Etudiant e : etudiants) somme += e.note;
-            return somme / etudiants.size();
-        }
-    }
-
-    static class VueEtudiants {
-        private int notifications = 0;
-
-        int getNotifications() { return notifications; }
-
-        void notifier() {
-            notifications++;
-            System.out.println("Vue : notification recue, la liste affichee sera rafraichie");
-        }
-
-        void afficher(List<Etudiant> liste, String titre) {
-            System.out.println("=== " + titre + " ===");
-            System.out.printf("%-4s %-14s %6s  %s%n", "ID", "NOM", "NOTE", "MENTION");
-            for (Etudiant e : liste) {
-                System.out.printf("%-4d %-14s %6.1f  %s%n", e.id, e.nom, e.note, e.mention());
-            }
-            System.out.println("(" + liste.size() + " etudiant(s))");
-        }
-    }
-
-    static class ControleurEtudiants {
-        private final ModeleEtudiants modele;
-        private final VueEtudiants vue;
-
-        ControleurEtudiants(ModeleEtudiants modele, VueEtudiants vue) {
-            this.modele = modele;
-            this.vue = vue;
-            modele.addObserver(vue::notifier);
-        }
-
-        void afficherTout() {
-            vue.afficher(modele.tous(), "Liste des etudiants");
-        }
-
-        void ajouter(String nom, double note) {
-            if (nom == null || nom.isBlank()) {
-                System.out.println("Controleur : ajout refuse (nom vide)");
-                return;
-            }
-            if (note < 0 || note > 20) {
-                System.out.println("Controleur : ajout refuse pour " + nom + " (note " + note + " hors bornes)");
-                return;
-            }
-            Etudiant e = modele.ajouter(nom, note);
-            System.out.println("Controleur : etudiant " + e.id + " ajoute");
-        }
-
-        void supprimer(int id) {
-            if (modele.supprimer(id)) {
-                System.out.println("Controleur : etudiant " + id + " supprime");
-            } else {
-                System.out.println("Controleur : etudiant " + id + " introuvable");
-            }
-        }
-
-        void rechercher(String texte) {
-            vue.afficher(modele.rechercher(texte), "Recherche \\"" + texte + "\\"");
-        }
-    }
-
-    public static void main(String[] args) {
-        ModeleEtudiants modele = new ModeleEtudiants();
-        VueEtudiants vue = new VueEtudiants();
-        ControleurEtudiants controleur = new ControleurEtudiants(modele, vue);
-
-        System.out.println("--- Saisie dans le formulaire ---");
-        controleur.ajouter("Amina", 17.5);
-        controleur.ajouter("Omar", 12.0);
-        controleur.ajouter("Salma", 15.0);
-        controleur.ajouter("Yassine", 8.5);
-        controleur.ajouter("Badr", 25.0);
-
-        controleur.afficherTout();
-
-        controleur.rechercher("am");
-        controleur.rechercher("zz");
-
-        controleur.supprimer(2);
-        controleur.supprimer(42);
-        controleur.afficherTout();
-
-        System.out.printf("Moyenne generale : %.2f%n", modele.moyenne());
-        System.out.println("Notifications envoyees a la vue : " + vue.getNotifications());
-    }
-}
-`,
-          expected: `--- Saisie dans le formulaire ---
-Vue : notification recue, la liste affichee sera rafraichie
-Controleur : etudiant 1 ajoute
-Vue : notification recue, la liste affichee sera rafraichie
-Controleur : etudiant 2 ajoute
-Vue : notification recue, la liste affichee sera rafraichie
-Controleur : etudiant 3 ajoute
-Vue : notification recue, la liste affichee sera rafraichie
-Controleur : etudiant 4 ajoute
-Controleur : ajout refuse pour Badr (note 25.0 hors bornes)
-=== Liste des etudiants ===
-ID   NOM              NOTE  MENTION
-1    Amina            17.5  Excellent
-2    Omar             12.0  Assez bien
-3    Salma            15.0  Bien
-4    Yassine           8.5  Insuffisant
-(4 etudiant(s))
-=== Recherche "am" ===
-ID   NOM              NOTE  MENTION
-1    Amina            17.5  Excellent
-(1 etudiant(s))
-=== Recherche "zz" ===
-ID   NOM              NOTE  MENTION
-(0 etudiant(s))
-Vue : notification recue, la liste affichee sera rafraichie
-Controleur : etudiant 2 supprime
-Controleur : etudiant 42 introuvable
-=== Liste des etudiants ===
-ID   NOM              NOTE  MENTION
-1    Amina            17.5  Excellent
-3    Salma            15.0  Bien
-4    Yassine           8.5  Insuffisant
-(3 etudiant(s))
-Moyenne generale : 13.67
-Notifications envoyees a la vue : 5
-`,
-          note: 'Simulation en Java pur d’une application MVC : `ModeleEtudiants` joue le rôle d’`ObservableList` (observateurs notifiés à chaque ajout/suppression), `ControleurEtudiants` valide et orchestre, `VueEtudiants` affiche une `TableView` en ASCII (colonnes ID, Nom, Note, Mention). L’exemple réel `TableView` + `cellValueFactory` est dans la leçon.'
-        }
-      ]
-    },
-    {
-      id: 'ch8-styles',
-      title: 'CSS, apparence et ressources dans JavaFX',
-      content: `## JavaFX CSS n’est pas du CSS web
-
-JavaFX possède son propre moteur CSS. La syntaxe est proche, mais les propriétés sont **préfixées par \`-fx-\`** et le modèle de boîte diffère. Les feuilles de style portent l’extension \`.css\` et s’appliquent à la scène.
-
-| Web | JavaFX | Rôle |
-|---|---|---|
-| \`background-color\` | \`-fx-background-color\` | Fond |
-| \`color\` | \`-fx-text-fill\` | Couleur du texte |
-| \`font-size\` | \`-fx-font-size\` | Taille de police |
-| \`padding\` | \`-fx-padding\` | Marge interne |
-| \`border-color\` | \`-fx-border-color\` | Bordure |
-| \`border-radius\` | \`-fx-background-radius\` | Arrondi du fond |
-| \`font-weight\` | \`-fx-font-weight\` | Graisse |
-| \`opacity\` | \`-fx-opacity\` | Transparence |
-
-Les valeurs acceptent les couleurs nommées (\`white\`, \`transparent\`), hexadécimales (\`#2ecc71\`), \`rgb()\`/\`rgba()\`, et les tailles en \`px\` ou \`em\`.
-
-## Sélecteurs et spécificité
-
-| Sélecteur | Exemple | Cible |
-|---|---|---|
-| Type | \`Button\` | Tous les boutons |
-| Classe | \`.button\` | Nœuds avec \`styleClass\` \`button\` |
-| Identifiant | \`#btnValider\` | Nœud avec \`setId("btnValider")\` |
-| Pseudo-classe | \`.button:hover\` | Bouton survolé |
-| Descendant | \`VBox .button\` | Boutons dans un \`VBox\` |
-| Multiple | \`.button.primary\` | Les deux classes |
-
-La **spécificité** se calcule comme sur le web : identifiants > classes et pseudo-classes > types. À spécificité égale, la **dernière** règle déclarée gagne. Le style **inline** (\`setStyle\`) est prioritaire sur les feuilles.
-
-\`\`\`css
-/* theme.css */
-.root {
-    -fx-font-family: "Segoe UI", sans-serif;
-    -fx-font-size: 14px;
-}
-
-.button {
-    -fx-padding: 8px 16px;
-    -fx-background-radius: 6px;
-    -fx-cursor: hand;
-}
-
-#btnValider {
-    -fx-background-color: #2ecc71;
-    -fx-text-fill: white;
-}
-
-#btnValider:hover {
-    -fx-background-color: #1e8449;
-}
-
-.titre {
-    -fx-font-size: 20px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #2c3e50;
-}
-\`\`\`
-
-## Appliquer une feuille de style
-
-\`\`\`java
-Scene scene = new Scene(racine, 640, 480);
-scene.getStylesheets().add(getClass().getResource("/css/theme.css").toExternalForm());
-
-Button valider = new Button("Valider");
-valider.setId("btnValider");                 // #btnValider
-valider.getStyleClass().add("primary");      // .primary
-valider.setStyle("-fx-font-size: 16px;");    // inline, prioritaire
-\`\`\`
-
-\`styleClass\` est une **liste** : un nœud peut cumuler \`.button\`, \`.primary\`, \`.danger\`. \`setStyle\` est réservé aux ajustements dynamiques ponctuels ; pour un thème complet, utilisez une feuille externe.
-
-## Ressources, images et polices
-
-Les ressources (CSS, images, FXML, polices) se chargent depuis le **classpath** avec \`getResource\`, jamais avec un chemin absolu du disque :
-
-\`\`\`java
-Image logo = new Image(getClass().getResourceAsStream("/images/logo.png"));
-Font police = Font.loadFont(getClass().getResourceAsStream("/fonts/Inter.ttf"), 14);
-\`\`\`
-
-Pour changer de thème à l’exécution, remplacez le contenu de \`scene.getStylesheets()\` : c’est la base des thèmes clair/sombre.
-
-:::exam CSS JavaFX
-- Le préfixe **\`-fx-\`** est obligatoire : \`background-color\` est ignoré, \`-fx-background-color\` fonctionne.
-- \`.button\` est la classe par défaut des \`Button\` ; \`Button\` cible le **type**.
-- \`:hover\`, \`:pressed\`, \`:focused\`, \`:disabled\` sont des **pseudo-classes** d’état.
-- Une feuille de style s’ajoute à la **\`Scene\`** (ou au \`Parent\`), pas à la \`Stage\`.
-- \`setId\` alimente \`#id\`, \`getStyleClass().add\` alimente \`.classe\`.
-- Les images et CSS doivent être dans \`src/main/resources\` pour être empaquetés dans le JAR.
-:::
-
-:::piege Priorités et oublis
-\`setStyle\` écrase les règles de la feuille pour la propriété concernée : un \`-fx-background-color\` inline empêchera \`:hover\` de changer le fond. De même, une règle \`#id\` bat \`.classe:hover\` (un identifiant pèse plus lourd). Si un style ne s’applique pas, inspectez la spécificité avant de tout mettre en inline.
-:::
-
-:::astuce Thèmes réutilisables
-Définissez les couleurs dans \`.root\` avec des propriétés personnalisées (\`-fx-base\`, ou des \`LOOKUP\` via \`-fx-background-color: -mon-accent;\`), puis déclinez deux feuilles \`clair.css\` / \`sombre.css\`. Toute l’application change d’apparence sans toucher au code Java.
-:::
-`,
-      examples: [
-        {
-          id: 'ch8-css-demo',
-          title: 'Moteur CSS simplifié : sélecteurs, spécificité et styles calculés',
-          code: `import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-
-public class Main {
-
-    static class Node {
-        final String type;
-        final String id;
-        final Set<String> classes = new LinkedHashSet<>();
-        Node parent;
-        boolean survole;
-        boolean focus;
-
-        Node(String type, String id, String... classes) {
-            this.type = type;
-            this.id = id;
-            for (String c : classes) this.classes.add(c);
-        }
-
-        Node dans(Node parent) { this.parent = parent; return this; }
-
-        String etiquette() {
-            StringBuilder sb = new StringBuilder(type);
-            if (id != null) sb.append("#").append(id);
-            for (String c : classes) sb.append(".").append(c);
-            if (survole) sb.append(":hover");
-            if (focus) sb.append(":focus");
-            return sb.toString();
-        }
-    }
-
-    static class Composant {
-        String type;
-        String id;
-        final Set<String> classes = new LinkedHashSet<>();
-        String pseudo;
-    }
-
-    static class Regle {
-        final String selecteur;
-        final List<Composant> composants = new ArrayList<>();
-        final int ids;
-        final int classes;
-        final int types;
-        final Map<String, String> declarations = new LinkedHashMap<>();
-
-        Regle(String selecteur, int ids, int classes, int types, String... decls) {
-            this.selecteur = selecteur;
-            this.ids = ids;
-            this.classes = classes;
-            this.types = types;
-            for (String d : decls) {
-                int i = d.indexOf(':');
-                declarations.put(d.substring(0, i).trim(), d.substring(i + 1).trim());
-            }
-        }
-    }
-
-    static Regle parse(String selecteur, String... decls) {
-        int ids = 0, classes = 0, types = 0;
-        List<Composant> comps = new ArrayList<>();
-        for (String partie : selecteur.trim().split("\\\\s+")) {
-            Composant c = new Composant();
-            String reste = partie;
-            int p = reste.indexOf(':');
-            if (p >= 0) {
-                c.pseudo = reste.substring(p + 1);
-                reste = reste.substring(0, p);
-                classes++;
-            }
-            int i = 0;
-            while (i < reste.length() && Character.isLetter(reste.charAt(i))) i++;
-            if (i > 0) {
-                c.type = reste.substring(0, i);
-                types++;
-            }
-            while (i < reste.length()) {
-                char ch = reste.charAt(i);
-                int j = i + 1;
-                while (j < reste.length() && (Character.isLetterOrDigit(reste.charAt(j)) || reste.charAt(j) == '-' || reste.charAt(j) == '_')) j++;
-                if (ch == '#') {
-                    c.id = reste.substring(i + 1, j);
-                    ids++;
-                } else if (ch == '.') {
-                    c.classes.add(reste.substring(i + 1, j));
-                    classes++;
-                }
-                i = j;
-            }
-            comps.add(c);
-        }
-        Regle r = new Regle(selecteur, ids, classes, types, decls);
-        r.composants.addAll(comps);
-        return r;
-    }
-
-    static boolean correspond(Composant c, Node n) {
-        if (c.type != null && !c.type.equals(n.type)) return false;
-        if (c.id != null && !c.id.equals(n.id)) return false;
-        if (!n.classes.containsAll(c.classes)) return false;
-        if ("hover".equals(c.pseudo) && !n.survole) return false;
-        if ("focused".equals(c.pseudo) && !n.focus) return false;
-        if ("pressed".equals(c.pseudo) && !n.survole) return false;
-        return true;
-    }
-
-    static boolean correspondre(List<Composant> comps, int index, Node n) {
-        if (index < 0) return true;
-        if (n == null) return false;
-        if (!correspond(comps.get(index), n)) return false;
-        if (index == 0) return true;
-        Node ancetre = n.parent;
-        while (ancetre != null) {
-            if (correspond(comps.get(index - 1), ancetre) && correspondre(comps, index - 1, ancetre)) return true;
-            ancetre = ancetre.parent;
-        }
-        return false;
-    }
-
-    static boolean correspondre(Regle r, Node n) {
-        return correspondre(r.composants, r.composants.size() - 1, n);
-    }
-
-    static int comparerSpecificite(Regle a, Regle b) {
-        if (a.ids != b.ids) return Integer.compare(a.ids, b.ids);
-        if (a.classes != b.classes) return Integer.compare(a.classes, b.classes);
-        return Integer.compare(a.types, b.types);
-    }
-
-    static void resoudre(Node n, List<Regle> regles) {
-        List<Regle> applicables = new ArrayList<>();
-        for (Regle r : regles) if (correspondre(r, n)) applicables.add(r);
-        applicables.sort(Main::comparerSpecificite);
-
-        Map<String, String> style = new TreeMap<>();
-        Map<String, Regle> origine = new TreeMap<>();
-        for (Regle r : applicables) {
-            for (Map.Entry<String, String> d : r.declarations.entrySet()) {
-                style.put(d.getKey(), d.getValue());
-                origine.put(d.getKey(), r);
-            }
-        }
-
-        System.out.println("Noeud " + n.etiquette());
-        for (Map.Entry<String, String> e : style.entrySet()) {
-            Regle r = origine.get(e.getKey());
-            System.out.printf("  %-22s = %-12s <- %s (%d-%d-%d)%n",
-                    e.getKey(), e.getValue(), r.selecteur, r.ids, r.classes, r.types);
-        }
-        System.out.println();
-    }
-
-    public static void main(String[] args) {
-        List<Regle> feuille = new ArrayList<>();
-        feuille.add(parse("Button", "-fx-font-size: 14px", "-fx-text-fill: #333333"));
-        feuille.add(parse(".button", "-fx-padding: 8px 16px", "-fx-background-radius: 6px"));
-        feuille.add(parse("#btnValider", "-fx-background-color: #2ecc71", "-fx-text-fill: white"));
-        feuille.add(parse(".button:hover", "-fx-background-color: #27ae60"));
-        feuille.add(parse("#btnValider:hover", "-fx-background-color: #1e8449"));
-        feuille.add(parse("VBox .button", "-fx-font-weight: bold"));
-
-        Node racine = new Node("VBox", "racine");
-        Node valider = new Node("Button", "btnValider", "button", "primary").dans(racine);
-        valider.survole = true;
-        Node annuler = new Node("Button", "btnAnnuler", "button", "secondaire").dans(racine);
-
-        System.out.println("Feuille : theme.css (" + feuille.size() + " regles)");
-        System.out.println("Selecteurs : Button | .button | #btnValider | .button:hover | #btnValider:hover | VBox .button");
-        System.out.println();
-
-        resoudre(valider, feuille);
-        resoudre(annuler, feuille);
-    }
-}
-`,
-          expected: `Feuille : theme.css (6 regles)
-Selecteurs : Button | .button | #btnValider | .button:hover | #btnValider:hover | VBox .button
-
-Noeud Button#btnValider.button.primary:hover
-  -fx-background-color   = #1e8449      <- #btnValider:hover (1-1-0)
-  -fx-background-radius  = 6px          <- .button (0-1-0)
-  -fx-font-size          = 14px         <- Button (0-0-1)
-  -fx-font-weight        = bold         <- VBox .button (0-1-1)
-  -fx-padding            = 8px 16px     <- .button (0-1-0)
-  -fx-text-fill          = white        <- #btnValider (1-0-0)
-
-Noeud Button#btnAnnuler.button.secondaire
-  -fx-background-radius  = 6px          <- .button (0-1-0)
-  -fx-font-size          = 14px         <- Button (0-0-1)
-  -fx-font-weight        = bold         <- VBox .button (0-1-1)
-  -fx-padding            = 8px 16px     <- .button (0-1-0)
-  -fx-text-fill          = #333333      <- Button (0-0-1)
-
-`,
-          note: 'Simulation en Java pur d’un moteur de feuille de style : analyse des sélecteurs (`Button`, `.button`, `#id`, `:hover`, descendant `VBox .button`), calcul de spécificité (id, classe/pseudo-classe, type) et résolution des déclarations `-fx-…`. Le vrai CSS est chargé par `scene.getStylesheets().add(...)` ; l’exemple montre pourquoi `#btnValider:hover` bat `.button:hover`.'
-        }
-      ]
-    },
-    {
-      id: 'ch8-taches',
-      title: 'Tâches de fond et thread JavaFX : Task, Service et Platform.runLater',
-      content: `## La règle d’or : ne jamais bloquer le thread FX
-
-Le thread JavaFX dessine l’interface et distribue les événements. Si vous y exécutez un calcul long, un accès réseau ou un \`Thread.sleep\`, la fenêtre **gèle** (le système affiche « Ne répond pas »). Deux règles :
-
-1. **Jamais de traitement long** sur le thread FX.
-2. **Jamais toucher aux nœuds** depuis un autre thread.
-
-La communication se fait dans un seul sens : le worker publie des mises à jour via \`Platform.runLater\`, ou mieux via \`Task\`/\`Service\` qui le font pour vous.
-
-\`\`\`diagram
-Thread FX                    Thread de fond (Task)
-   │  task = new Task<>()          │
-   │  new Thread(task).start() ───▶│ call() : calcul long
-   │                              │ updateProgress(0.5)
-   │  ◀── Platform.runLater ──────│ updateMessage("50 %")
-   │  ProgressBar se met à jour    │
-   │  onSucceeded : résultat       │ return valeur
-\`\`\`
-
-## Platform.runLater
-
-\`Platform.runLater(Runnable)\` place une tâche dans la **file d’événements** du thread FX. Elle s’exécute dès que le thread est libre, dans l’ordre d’arrivée.
-
-\`\`\`java
-new Thread(() -> {
-    String donnees = lireFichier();          // long, hors thread FX
-    Platform.runLater(() -> label.setText(donnees)); // retour sur le thread FX
-}).start();
-\`\`\`
-
-## Task<T>
-
-\`Task<T>\` est un \`FutureTask\` observable conçu pour JavaFX :
-
-| Élément | Rôle |
-|---|---|
-| \`call()\` | Calcul exécuté sur le thread de fond (à redéfinir) |
-| \`updateProgress(double)\` | Met à jour \`progressProperty\` (0.0 à 1.0) |
-| \`updateMessage(String)\` | Met à jour \`messageProperty\` |
-| \`updateValue(T)\` | Met à jour \`valueProperty\` (intermédiaire) |
-| \`getState()\` | \`READY\`, \`RUNNING\`, \`SUCCEEDED\`, \`FAILED\`, \`CANCELLED\` |
-| \`cancel()\` / \`isCancelled()\` | Demande d’annulation coopérative |
-| \`setOnSucceeded\` / \`setOnFailed\` | Callbacks sur le thread FX |
-| \`progressProperty()\` | Se **lie** à une \`ProgressBar\` |
-
-\`\`\`java
-Task<Long> tache = new Task<>() {
-    @Override
-    protected Long call() throws Exception {
-        updateMessage("Analyse…");
-        long total = 0;
-        for (int i = 1; i <= 100; i++) {
-            if (isCancelled()) break;       // annulation coopérative
-            total += i;
-            updateProgress(i, 100);         // surcharge (valeur, max)
-            Thread.sleep(20);               // simulation d'un traitement
-        }
-        return total;
-    }
-};
-
-progressBar.progressProperty().bind(tache.progressProperty());
-label.textProperty().bind(tache.messageProperty());
-tache.setOnSucceeded(e -> resultat.setText("Total : " + tache.getValue()));
-tache.setOnFailed(e -> erreur.setText(tache.getException().getMessage()));
-new Thread(tache, "calcul-thread").start();
-\`\`\`
-
-## Service<T>
-
-\`Service<T>\` encapsule une \`Task\` et permet de la **relancer** (\`restart()\`), de la **réinitialiser** (\`reset()\`) et d’exposer ses propriétés (\`stateProperty\`, \`progressProperty\`, \`valueProperty\`). Il gère la création d’un nouveau \`Task\` à chaque exécution.
-
-\`\`\`java
-public class ImportService extends Service<Void> {
-    @Override
-    protected Task<Void> createTask() {
-        return new Task<>() {
-            @Override
-            protected Void call() throws Exception {
-                for (int i = 0; i < 10; i++) {
-                    updateProgress(i, 10);
-                    importerLigne(i);
-                }
-                return null;
-            }
-        };
-    }
-}
-
-ImportService service = new ImportService();
-progressBar.progressProperty().bind(service.progressProperty());
-bouton.setOnAction(e -> service.restart());
-\`\`\`
-
-:::exam Task et threads
-- \`updateProgress\`, \`updateMessage\`, \`updateValue\` sont **thread-safe** : appelables depuis \`call()\`.
-- Les callbacks \`setOnSucceeded\`/\`setOnFailed\` s’exécutent sur le **thread FX** : on peut y modifier l’interface.
-- \`Task\` implémente \`Runnable\` : on l’exécute avec \`new Thread(task).start()\` (ou un \`ExecutorService\`).
-- \`cancel()\` ne tue pas le thread : le code doit tester \`isCancelled()\` et s’arrêter.
-- \`progressProperty\` se lie directement à \`ProgressBar.progressProperty()\`.
-- Une exception dans \`call()\` passe l’état à \`FAILED\` ; \`getException()\` la récupère.
-:::
-
-:::piege Erreurs fréquentes
-- Appeler \`updateMessage\` depuis le thread FX ou depuis un autre objet que la \`Task\` : perte de la file interne.
-- Mettre \`Thread.sleep\` dans un handler \`setOnAction\` : l’interface gèle.
-- Modifier \`table.getItems()\` depuis le worker : \`IllegalStateException\` ou corruption ; passez par \`Platform.runLater\`.
-- Créer un \`Task\` et appeler \`run()\` sur le thread FX : le calcul bloque l’interface.
-:::
-
-:::astuce Threads démons
-Les threads de \`Task\` ne sont pas démons par défaut : une application peut ne pas se fermer. Utilisez un \`ExecutorService\` avec des threads démons, ou appelez \`Platform.exit()\` dans \`stop()\`. Pour les opérations d’E/S, préférez \`CompletableFuture\` + \`Platform.runLater\` si vous n’avez pas besoin des propriétés de \`Task\`.
-:::
-`,
-      examples: [
-        {
-          id: 'ch8-taches-demo',
-          title: 'Task simulée : progression, messages et file Platform.runLater',
-          code: `import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
-
-public class Main {
-
-    enum Etat { READY, RUNNING, SUCCEEDED, FAILED, CANCELLED }
-
-    // File "Platform.runLater" : le worker y depose, le thread FX la vide
-    static final Queue<Runnable> fileFx = new ConcurrentLinkedQueue<>();
-
-    static void runLater(Runnable r) { fileFx.add(r); }
-
-    static void viderFileFx() {
-        Runnable r;
-        while ((r = fileFx.poll()) != null) r.run();
-    }
-
-    static class Tache<T> implements Runnable {
-        private final String nom;
-        private Etat etat = Etat.READY;
-        private T valeur;
-        private double progression;
-        private volatile boolean annulee;
-        private String message = "";
-
-        Tache(String nom) { this.nom = nom; }
-
-        protected T call() throws Exception { return null; }
-
-        void updateProgress(double p) {
-            progression = p;
-            runLater(() -> System.out.printf("[Platform.runLater] %s : progression %.0f%%%n", nom, p * 100));
-        }
-
-        void updateMessage(String m) {
-            message = m;
-            runLater(() -> System.out.println("[Platform.runLater] " + nom + " : message = \\"" + m + "\\""));
-        }
-
-        void updateValue(T v) {
-            valeur = v;
-            runLater(() -> System.out.println("[Platform.runLater] " + nom + " : valeur = " + v));
-        }
-
-        void cancel() { annulee = true; }
-        boolean isCancelled() { return annulee; }
-        Etat getState() { return etat; }
-        T getValue() { return valeur; }
-        double getProgress() { return progression; }
-        String getMessage() { return message; }
-
-        public void run() {
-            etat = Etat.RUNNING;
-            runLater(() -> System.out.println("[Platform.runLater] " + nom + " : etat = RUNNING"));
-            try {
-                T resultat = call();
-                if (annulee) {
-                    etat = Etat.CANCELLED;
-                    runLater(() -> System.out.println("[Platform.runLater] " + nom + " : etat = CANCELLED"));
-                } else {
-                    updateValue(resultat);
-                    updateProgress(1.0);
-                    etat = Etat.SUCCEEDED;
-                    runLater(() -> System.out.println("[Platform.runLater] " + nom + " : etat = SUCCEEDED"));
-                }
-            } catch (Exception e) {
-                etat = Etat.FAILED;
-                updateMessage("Echec : " + e.getMessage());
-                runLater(() -> System.out.println("[Platform.runLater] " + nom + " : etat = FAILED (" + e.getMessage() + ")"));
-            }
-        }
-    }
-
-    static class TacheSommeCarres extends Tache<Long> {
-        private final int n;
-
-        TacheSommeCarres(int n) {
-            super("sommeCarres");
-            this.n = n;
-        }
-
-        protected Long call() throws Exception {
-            updateMessage("Analyse des donnees");
-            long somme = 0;
-            for (int i = 1; i <= n; i++) {
-                somme += (long) i * i;
-                if (i % 3 == 0) {
-                    updateProgress((double) i / n);
-                    updateMessage("Etape " + i + "/" + n);
-                }
-                Thread.sleep(1);
-            }
-            return somme;
-        }
-    }
-
-    static class TacheEchouee extends Tache<String> {
-        TacheEchouee() { super("import"); }
-
-        protected String call() throws Exception {
-            updateProgress(0.5);
-            throw new IllegalStateException("fichier introuvable");
-        }
+import javax.swing.*;
+import java.awt.*;
+
+public class FenetrePrincipale extends JFrame {
+    public FenetrePrincipale() {
+        setTitle("GESTION UNIVERSITAIRE - FS Tétouan");
+        setSize(1000, 700);
+        setLocationRelativeTo(null); // centre la fenêtre à l'écran
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        JMenuBar barre = new JMenuBar();
+        JMenu menuFichier = new JMenu("Fichier");
+        JMenuItem mQuitter = new JMenuItem("Quitter");
+        menuFichier.add(new JMenuItem("Accueil"));
+        menuFichier.addSeparator();
+        menuFichier.add(mQuitter);
+
+        JMenu menuGestion = new JMenu("Gestion");
+        menuGestion.add(new JMenuItem("Professeurs"));
+        menuGestion.add(new JMenuItem("Étudiants"));
+
+        barre.add(menuFichier);
+        barre.add(menuGestion);
+        setJMenuBar(barre);
+
+        mQuitter.addActionListener(e -> System.exit(0));
     }
 
     public static void main(String[] args) throws Exception {
-        System.out.println("[Thread JavaFX] ProgressBar liee a progressProperty : 0%");
+        // Toujours AVANT la création de la JFrame
+        UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
+        SwingUtilities.invokeLater(() -> new FenetrePrincipale().setVisible(true));
+    }
+}
+\`\`\`
 
-        TacheSommeCarres tache = new TacheSommeCarres(10);
-        Thread worker = new Thread(tache, "worker-1");
-        worker.start();
-        worker.join();
+## Look & Feel (*Apparence et Comportement*)
 
-        System.out.println("[Thread JavaFX] file FX videe apres join :");
-        viderFileFx();
-        System.out.println("[Thread JavaFX] ProgressBar : " + (int) (tache.getProgress() * 100) + "%");
-        System.out.println("[Thread JavaFX] resultat final : " + tache.getValue() + " (etat " + tache.getState() + ")");
+Le **Look** définit l’apparence graphique des composants ; le **Feel** définit leur comportement interactif. Chaque L&F est identifié par son nom de classe complet :
 
-        System.out.println();
+| Look & Feel | Nom de classe complet | Remarque |
+|---|---|---|
+| **Metal** (défaut) | \`javax.swing.plaf.metal.MetalLookAndFeel\` | Portable, chargé par défaut |
+| **Nimbus** | \`javax.swing.plaf.nimbus.NimbusLookAndFeel\` | Moderne, portable (JDK 6u10+) |
+| **Motif** | \`com.sun.java.swing.plaf.motif.MotifLookAndFeel\` | Style Unix classique |
+| **Windows** | \`com.sun.java.swing.plaf.windows.WindowsLookAndFeel\` | Uniquement disponible sous Windows |
+| **Système courant** | \`UIManager.getSystemLookAndFeelClassName()\` | S’adapte automatiquement à l’OS |
 
-        TacheEchouee importation = new TacheEchouee();
-        Thread worker2 = new Thread(importation, "worker-2");
-        worker2.start();
-        worker2.join();
-        viderFileFx();
-        System.out.println("[Thread JavaFX] importation : etat " + importation.getState()
-                + ", message = \\"" + importation.getMessage() + "\\"");
+:::piege EXIT_ON_CLOSE vs DISPOSE_ON_CLOSE
+Sur la **fenêtre principale** (\`FenetrePrincipale\`), on utilise \`JFrame.EXIT_ON_CLOSE\` pour arrêter la JVM à la fermeture. Sur une **fenêtre secondaire** (\`GestionProfesseur\`, \`GestionEtudiant\`), il faut utiliser **\`JFrame.DISPOSE_ON_CLOSE\`**, sinon fermer la sous-fenêtre ferme toute l’application !
+:::
+
+:::exam Règle du LookAndFeel
+L’appel à \`UIManager.setLookAndFeel(...)\` doit impérativement précéder l’instanciation des classes Swing, sinon c’est le thème **Metal** par défaut qui est appliqué.
+:::`,
+      examples: [
+        {
+          id: 'ch8-hierarchie-conteneurs',
+          title: 'Simulation de l’arborescence JFrame / JMenuBar / JPanel et Look & Feel',
+          code: `import java.util.*;
+
+public class Main {
+    static class SimNode {
+        final String type, label;
+        final List<SimNode> enfants = new ArrayList<>();
+        SimNode(String type, String label) { this.type = type; this.label = label; }
+        SimNode add(SimNode n) { enfants.add(n); return this; }
+        void afficher(String indent) {
+            System.out.println(indent + type + "(\\"" + label + "\\")");
+            for (SimNode e : enfants) e.afficher(indent + "  ");
+        }
+    }
+
+    static class SimApp {
+        private String laf = "javax.swing.plaf.metal.MetalLookAndFeel";
+        private boolean frameCree = false;
+
+        void setLookAndFeel(String classeLaf) {
+            if (frameCree) {
+                System.out.println("[AVERTISSEMENT] setLookAndFeel appelé trop tard : L&F reste " + laf);
+                return;
+            }
+            this.laf = classeLaf;
+            System.out.println("[UIManager] LookAndFeel configuré : " + laf);
+        }
+
+        SimNode creerFenetrePrincipale() {
+            frameCree = true;
+            SimNode frame = new SimNode("JFrame", "GESTION UNIVERSITAIRE - FS Tétouan [EXIT_ON_CLOSE]");
+            SimNode menuBar = new SimNode("JMenuBar", "barre");
+            menuBar.add(new SimNode("JMenu", "Fichier")
+                .add(new SimNode("JMenuItem", "Accueil"))
+                .add(new SimNode("JMenuItem", "Quitter")));
+            menuBar.add(new SimNode("JMenu", "Gestion")
+                .add(new SimNode("JMenuItem", "Départements"))
+                .add(new SimNode("JMenuItem", "Professeurs"))
+                .add(new SimNode("JMenuItem", "Étudiants")));
+            SimNode contentPane = new SimNode("ContentPane", "BorderLayout");
+            contentPane.add(new SimNode("JPanel", "centre [BoxLayout.Y_AXIS]")
+                .add(new SimNode("JLabel", "Bienvenue")));
+            return frame.add(menuBar).add(contentPane);
+        }
+    }
+
+    public static void main(String[] args) {
+        SimApp app = new SimApp();
+        app.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
+        SimNode principale = app.creerFenetrePrincipale();
+        app.setLookAndFeel("com.sun.java.swing.plaf.motif.MotifLookAndFeel");
+        principale.afficher("");
     }
 }
 `,
-          expected: `[Thread JavaFX] ProgressBar liee a progressProperty : 0%
-[Thread JavaFX] file FX videe apres join :
-[Platform.runLater] sommeCarres : etat = RUNNING
-[Platform.runLater] sommeCarres : message = "Analyse des donnees"
-[Platform.runLater] sommeCarres : progression 30%
-[Platform.runLater] sommeCarres : message = "Etape 3/10"
-[Platform.runLater] sommeCarres : progression 60%
-[Platform.runLater] sommeCarres : message = "Etape 6/10"
-[Platform.runLater] sommeCarres : progression 90%
-[Platform.runLater] sommeCarres : message = "Etape 9/10"
-[Platform.runLater] sommeCarres : valeur = 385
-[Platform.runLater] sommeCarres : progression 100%
-[Platform.runLater] sommeCarres : etat = SUCCEEDED
-[Thread JavaFX] ProgressBar : 100%
-[Thread JavaFX] resultat final : 385 (etat SUCCEEDED)
-
-[Platform.runLater] import : etat = RUNNING
-[Platform.runLater] import : progression 50%
-[Platform.runLater] import : message = "Echec : fichier introuvable"
-[Platform.runLater] import : etat = FAILED (fichier introuvable)
-[Thread JavaFX] importation : etat FAILED, message = "Echec : fichier introuvable"
+          expected: `[UIManager] LookAndFeel configuré : javax.swing.plaf.nimbus.NimbusLookAndFeel
+[AVERTISSEMENT] setLookAndFeel appelé trop tard : L&F reste javax.swing.plaf.nimbus.NimbusLookAndFeel
+JFrame("GESTION UNIVERSITAIRE - FS Tétouan [EXIT_ON_CLOSE]")
+  JMenuBar("barre")
+    JMenu("Fichier")
+      JMenuItem("Accueil")
+      JMenuItem("Quitter")
+    JMenu("Gestion")
+      JMenuItem("Départements")
+      JMenuItem("Professeurs")
+      JMenuItem("Étudiants")
+  ContentPane("BorderLayout")
+    JPanel("centre [BoxLayout.Y_AXIS]")
+      JLabel("Bienvenue")
 `,
-          note: 'Simulation en Java pur d’une `Task<T>` : un thread worker exécute `call()`, publie `updateMessage`, `updateProgress`, `updateValue`, et le thread « JavaFX » vide la file `Platform.runLater` après `join()`. La sortie est déterministe ; le vrai code `Task`/`Service` avec `progressProperty().bind(...)` est dans la leçon.'
+          note: 'Vérifie l’ordre d’appel de `setLookAndFeel` avant création de la `JFrame` et montre l’emboîtement exact `JFrame -> JMenuBar / ContentPane -> JPanel` de `FenetrePrincipale`.'
+        }
+      ]
+    },
+    {
+      id: 'ch8-layout-managers',
+      title: 'Gestionnaires de disposition (Layout Managers) et setBounds()',
+      content: `## L'essentiel
+
+- Un **Layout Manager** automatise le positionnement et le redimensionnement des composants dans un conteneur via \`setLayout(...)\`.
+- Dispositions par défaut à connaître : **\`BorderLayout\`** pour un \`JFrame\` (5 zones : \`NORTH\`, \`SOUTH\`, \`EAST\`, \`WEST\`, \`CENTER\`) et **\`FlowLayout\`** pour un \`JPanel\`.
+- Les 6 layouts du cours : \`FlowLayout\`, \`BorderLayout\`, \`GridLayout\`, \`BoxLayout\`, \`GridBagLayout\` et \`GroupLayout\`.
+- Sans layout (\`setLayout(null)\`), on positionne manuellement chaque composant avec **\`setBounds(x, y, width, height)\`**, pratique pour un croquis rapide mais non adaptatif au redimensionnement.
+
+## Panorama des Layout Managers Swing/AWT
+
+| Layout Manager | Comportement | Exemple d’usage dans *Gestion Universitaire* |
+|---|---|---|
+| **\`FlowLayout\`** | Aligne les composants ligne par ligne (flux gauche→droite). Défaut de \`JPanel\`. | Barre de boutons CRUD (\`Ajouter\`, \`Modifier\`, \`Supprimer\`, \`Vider\`), boutons radio genre |
+| **\`BorderLayout\`** | Découpe en 5 régions (\`NORTH\`, \`SOUTH\`, \`EAST\`, \`WEST\`, \`CENTER\`), **1 seul composant par zone**. Défaut de \`JFrame\`. | Structure globale de \`GestionProfesseur\` (haut = formulaire, centre = \`JTable\`) |
+| **\`GridLayout(r, c, h, v)\`** | Grille rectangulaire de \`r\` lignes × \`c\` colonnes, cellules de **même taille**. | Formulaire \`GridLayout(6, 2, 10, 10)\` : étiquette à gauche, champ à droite |
+| **\`BoxLayout\`** | Empile verticalement (\`Y_AXIS\`) ou horizontalement (\`X_AXIS\`). | Page d’accueil centrée dans \`FenetrePrincipale\` |
+| **\`GridBagLayout\`** | Grille très flexible (cellules fusionnables \`gridwidth\`, poids \`weightx/y\`). | Formulaires complexes alignés finement |
+| **\`GroupLayout\`** | Regroupement hiérarchique par groupes séquentiels/parallèles. | Utilisé par les éditeurs visuels (NetBeans Matisse) |
+
+### Combiner plusieurs Layouts grâce aux \`JPanel\`
+
+\`\`\`java
+// Organisation réelle de GestionProfesseur.java (TD5)
+JPanel formulaire = new JPanel(new GridLayout(6, 2, 10, 10)); // 6 lignes, 2 colonnes
+JPanel boutons    = new JPanel(new FlowLayout(FlowLayout.CENTER));
+JPanel recherche  = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
+JPanel haut = new JPanel(new BorderLayout());
+haut.add(formulaire, BorderLayout.CENTER);
+haut.add(boutons, BorderLayout.SOUTH);
+
+JPanel bas = new JPanel(new BorderLayout());
+bas.add(recherche, BorderLayout.NORTH);
+bas.add(new JScrollPane(table), BorderLayout.CENTER);
+
+frame.setLayout(new BorderLayout());
+frame.add(haut, BorderLayout.NORTH);
+frame.add(bas, BorderLayout.CENTER);
+\`\`\`
+
+### Positionnement absolu avec \`setBounds()\`
+
+\`\`\`java
+frame.setLayout(null); // désactive le Layout Manager
+JLabel lbl = new JLabel("Nom :");
+lbl.setBounds(20, 20, 100, 25);   // x=20, y=20, largeur=100, hauteur=25
+JTextField txt = new JTextField();
+txt.setBounds(130, 20, 180, 25);
+frame.add(lbl);
+frame.add(txt);
+\`\`\`
+
+:::piege Piège classique de BorderLayout
+Dans \`BorderLayout\`, ajouter deux composants dans la **même région** (ex. deux boutons dans \`BorderLayout.SOUTH\`) fait que **le second écrase le premier** ! Solution : placer les deux boutons dans un \`JPanel\` (qui utilise \`FlowLayout\`) puis ajouter ce \`JPanel\` en \`BorderLayout.SOUTH\`.
+:::
+
+:::astuce À l’examen écrit
+Pour coder rapidement un formulaire propre sur copie d’examen (ex. \`StoreDB\` ou inscription \`User\`), combinez **\`BorderLayout\`** sur la fenêtre principale, **\`GridLayout(n, 2, 8, 8)\`** pour le panneau formulaire et **\`FlowLayout\`** pour le panneau des boutons.
+:::`,
+      examples: [
+        {
+          id: 'ch8-layouts-calcul',
+          title: 'Calcul de géométrie (x, y, w, h) pour GridLayout, BorderLayout et setBounds',
+          code: `import java.util.*;
+
+public class Main {
+    record Rect(String nom, int x, int y, int w, int h) {
+        @Override public String toString() {
+            return String.format("%-14s -> x=%3d, y=%3d, w=%3d, h=%3d", nom, x, y, w, h);
+        }
+    }
+
+    static List<Rect> simulerGridLayout(int largeur, int hauteur, int rows, int cols, int gap, List<String> noms) {
+        List<Rect> res = new ArrayList<>();
+        int cellW = (largeur - (cols - 1) * gap) / cols;
+        int cellH = (hauteur - (rows - 1) * gap) / rows;
+        for (int i = 0; i < noms.size(); i++) {
+            int r = i / cols, c = i % cols;
+            res.add(new Rect(noms.get(i), c * (cellW + gap), r * (cellH + gap), cellW, cellH));
+        }
+        return res;
+    }
+
+    static List<Rect> simulerBorderLayout(int W, int H, int northH, int southH) {
+        return List.of(
+            new Rect("NORTH (form)", 0, 0, W, northH),
+            new Rect("CENTER (table)", 0, northH, W, H - northH - southH),
+            new Rect("SOUTH (btns)", 0, H - southH, W, southH)
+        );
+    }
+
+    public static void main(String[] args) {
+        System.out.println("=== GridLayout(2, 2, gap=10) dans 410x70 ===");
+        List<String> champs = List.of("lblNom", "txtNom", "lblPrix", "spPrix");
+        for (Rect r : simulerGridLayout(410, 70, 2, 2, 10, champs)) System.out.println("  " + r);
+
+        System.out.println("=== BorderLayout dans 800x600 ===");
+        for (Rect r : simulerBorderLayout(800, 600, 180, 50)) System.out.println("  " + r);
+
+        System.out.println("=== setLayout(null) + setBounds ===");
+        System.out.println("  " + new Rect("btnSave", 130, 220, 120, 30));
+    }
+}
+`,
+          expected: `=== GridLayout(2, 2, gap=10) dans 410x70 ===
+  lblNom         -> x=  0, y=  0, w=200, h= 30
+  txtNom         -> x=210, y=  0, w=200, h= 30
+  lblPrix        -> x=  0, y= 40, w=200, h= 30
+  spPrix         -> x=210, y= 40, w=200, h= 30
+=== BorderLayout dans 800x600 ===
+  NORTH (form)   -> x=  0, y=  0, w=800, h=180
+  CENTER (table) -> x=  0, y=180, w=800, h=370
+  SOUTH (btns)   -> x=  0, y=550, w=800, h= 50
+=== setLayout(null) + setBounds ===
+  btnSave        -> x=130, y=220, w=120, h= 30
+`,
+          note: 'Montre comment `GridLayout` répartit uniformément les cellules en tenant compte du `gap`, comment `BorderLayout` donne l’espace restant à `CENTER`, et comment `setBounds` fixe des coordonnées absolues.'
+        }
+      ]
+    },
+    {
+      id: 'ch8-composants-texte-boutons',
+      title: 'Composants de texte, boutons et boîtes de dialogue (JOptionPane)',
+      content: `## L'essentiel
+
+- **\`JLabel\`** affiche un texte court, une image (\`ImageIcon\`) ou les deux ; alignement via \`JLabel.LEFT\`, \`JLabel.CENTER\`, \`JLabel.RIGHT\`.
+- **\`JTextField\`** (saisie 1 ligne, \`getText()\`), **\`JPasswordField\`** (mot de passe masqué, \`new String(getPassword())\`) et **\`JTextArea\`** (zone multiligne à placer dans un \`JScrollPane\`).
+- **\`JButton\`** déclenche une action au clic via un \`ActionListener\`.
+- **\`JOptionPane\`** affiche des messages d’information/erreur (\`showMessageDialog\`) et des confirmations Oui/Non (\`showConfirmDialog\`) avant toute suppression.
+
+## Les composants de saisie de l’Examen Rattrapage 2026 (Q1)
+
+Dans l’examen de rattrapage (*Gestion des utilisateurs*), le formulaire d’inscription rassemble précisément ces composants :
+
+\`\`\`java
+// Extrait du formulaire d'inscription User (Examen Rattrapage 2026, Q1)
+JTextField txtNom     = new JTextField(20);
+JTextField txtLogin   = new JTextField(20);
+JPasswordField txtPass = new JPasswordField(20);
+JTextField txtEmail   = new JTextField(20);
+JTextField txtTel     = new JTextField(20);
+JTextArea txtAdresse  = new JTextArea(3, 20);
+JButton btnSave       = new JButton("Enregistrer");
+
+// Lecture sécurisée des champs
+String nom     = txtNom.getText().trim();
+String login   = txtLogin.getText().trim();
+String passwd  = new String(txtPass.getPassword()); // préférer getPassword() à getText()
+String adresse = txtAdresse.getText().trim();
+
+btnSave.addActionListener(e -> saveuser());
+\`\`\`
+
+### Boîtes de dialogue \`JOptionPane\` (TD5 & Examens)
+
+| Méthode | Usage typique | Exemple du cours / TD5 |
+|---|---|---|
+| \`JOptionPane.showMessageDialog(this, msg)\` | Confirmation ou erreur | \`"Ajouté avec succès !"\`, \`"Veuillez vérifier les informations saisies."\` |
+| \`JOptionPane.showConfirmDialog(this, msg, titre, JOptionPane.YES_NO_OPTION)\` | Confirmation avant suppression | Retourne \`JOptionPane.YES_OPTION\` si l’utilisateur confirme |
+| \`JOptionPane.showInputDialog(this, msg)\` | Saisie rapide dans une popup | Demander un identifiant ou un mot-clé |
+
+\`\`\`java
+// Confirmation obligatoire avant suppression (TD5 & Examen Rattrapage Q5)
+int rep = JOptionPane.showConfirmDialog(
+    this,
+    "Confirmer la suppression de l'utilisateur #" + idUser + " ?",
+    "Confirmation",
+    JOptionPane.YES_NO_OPTION
+);
+if (rep == JOptionPane.YES_OPTION) {
+    supprimerUtilisateur(idUser);
+    JOptionPane.showMessageDialog(this, "Supprimé avec succès !");
+}
+\`\`\`
+
+:::piege JPasswordField.getText() est déprécié !
+\`JPasswordField.getPassword()\` retourne un \`char[]\` (qui peut être effacé en mémoire avec \`Arrays.fill(chars, '\\0')\` après usage), contrairement à \`String\` qui reste immuable dans le *String pool*. En examen, utilisez \`new String(txtPass.getPassword())\` pour récupérer le mot de passe proprement.
+:::
+
+:::exam Messages standard du TD5
+Le TD5 insiste sur le retour utilisateur via \`JOptionPane\` : « *Ajouté avec succès !* », « *Modifié avec succès !* », « *Supprimé avec succès !* » et « *Veuillez vérifier les informations saisies.* » après validation des champs.
+:::`,
+      examples: [
+        {
+          id: 'ch8-formulaire-inscription',
+          title: 'Simulation du formulaire d’inscription User et confirmation JOptionPane',
+          code: `import java.util.*;
+
+public class Main {
+    static class SimTextField {
+        private String text = "";
+        void setText(String t) { this.text = t == null ? "" : t; }
+        String getText() { return text; }
+    }
+    static class SimPasswordField {
+        private char[] chars = new char[0];
+        void setPassword(String p) { this.chars = p == null ? new char[0] : p.toCharArray(); }
+        char[] getPassword() { return Arrays.copyOf(chars, chars.length); }
+        void clear() { Arrays.fill(chars, '\\0'); chars = new char[0]; }
+    }
+
+    static class FormInscription {
+        final SimTextField txtNom = new SimTextField();
+        final SimTextField txtLogin = new SimTextField();
+        final SimPasswordField txtPass = new SimPasswordField();
+        final SimTextField txtEmail = new SimTextField();
+        final SimTextField txtTel = new SimTextField();
+        final SimTextField txtAdresse = new SimTextField();
+
+        boolean saveuser() {
+            String nom = txtNom.getText().trim();
+            String login = txtLogin.getText().trim();
+            char[] rawPass = txtPass.getPassword();
+            String pass = new String(rawPass);
+            Arrays.fill(rawPass, '\\0');
+            String email = txtEmail.getText().trim();
+
+            if (nom.isEmpty() || login.isEmpty() || pass.length() < 6 || !email.contains("@") || email.contains(" ")) {
+                System.out.println("[JOptionPane.ERROR] Veuillez vérifier les informations saisies.");
+                return false;
+            }
+            System.out.println("[DB User] INSERT (" + nom + ", " + login + ", ***, " + email
+                + ", " + txtTel.getText().trim() + ", " + txtAdresse.getText().trim() + ")");
+            System.out.println("[JOptionPane.INFO] Ajouté avec succès !");
+            txtPass.clear();
+            return true;
+        }
+    }
+
+    public static void main(String[] args) {
+        FormInscription form = new FormInscription();
+
+        // Tentative 1 : mot de passe trop court et email invalide
+        form.txtNom.setText("Nadia El Fassi");
+        form.txtLogin.setText("nelfassi");
+        form.txtPass.setPassword("123");
+        form.txtEmail.setText("nadia fst.ma");
+        form.saveuser();
+
+        // Tentative 2 : données valides
+        form.txtPass.setPassword("Secret2026");
+        form.txtEmail.setText("nadia@uae.ac.ma");
+        form.txtTel.setText("0612345678");
+        form.txtAdresse.setText("Avenue Sebta, Tétouan");
+        form.saveuser();
+    }
+}
+`,
+          expected: `[JOptionPane.ERROR] Veuillez vérifier les informations saisies.
+[DB User] INSERT (Nadia El Fassi, nelfassi, ***, nadia@uae.ac.ma, 0612345678, Avenue Sebta, Tétouan)
+[JOptionPane.INFO] Ajouté avec succès !
+`,
+          note: 'Simule exactement les champs de l’examen Rattrapage 2026 Q1 (`txtNom`, `txtLogin`, `txtPass`, `txtEmail`, `txtTel`, `txtAdresse`), l’usage sécurisé de `getPassword()` et la validation avant insertion.'
+        }
+      ]
+    },
+    {
+      id: 'ch8-evenements-listeners',
+      title: 'Gestion des événements : ActionListener, KeyListener, MouseListener',
+      content: `## L'essentiel
+
+- Un **Event** représente une modification d’état (clic bouton, touche clavier, mouvement souris) définie dans \`java.awt.event\`.
+- Un **Listener** est une interface enregistrée sur un composant via \`addXxxListener(...)\` : \`ActionListener\` (1 méthode : \`actionPerformed\`), \`KeyListener\` (3 méthodes : \`keyPressed\`, \`keyReleased\`, \`keyTyped\`), \`MouseListener\` (5 méthodes).
+- Les classes **Adapter** (\`KeyAdapter\`, \`MouseAdapter\`) implémentent déjà toutes les méthodes à vide pour ne redéfinir que celle dont on a besoin.
+- Dans un \`KeyListener\`, appeler **\`e.consume()\`** bloque la saisie d’un caractère interdit (ex. lettres dans un champ âge ou espaces dans un email).
+
+## Tableau des Events et Listeners (\`java.awt.event\`)
+
+| Classe Event | Interface Listener | Méthode(s) clé(s) | Composants typiques |
+|---|---|---|---|
+| \`ActionEvent\` | \`ActionListener\` | \`actionPerformed(ActionEvent e)\` | \`JButton\`, \`JMenuItem\`, \`JTextField\` (Entrée), \`JComboBox\` |
+| \`KeyEvent\` | \`KeyListener\` / \`KeyAdapter\` | \`keyPressed\`, \`keyReleased\`, \`keyTyped\` | \`JTextField\`, \`JTextArea\` |
+| \`MouseEvent\` | \`MouseListener\` / \`MouseAdapter\` | \`mouseClicked\`, \`mouseEntered\`, \`mouseExited\`, \`mousePressed\`, \`mouseReleased\` | Tous composants (\`JTable\`, \`JPanel\`...) |
+| \`ItemEvent\` | \`ItemListener\` | \`itemStateChanged(ItemEvent e)\` | \`JCheckBox\`, \`JComboBox\`, \`JRadioButton\` |
+| \`ChangeEvent\` (\`javax.swing.event\`) | \`ChangeListener\` | \`stateChanged(ChangeEvent e)\` | \`JSpinner\`, \`JSlider\` |
+| \`WindowEvent\` | \`WindowListener\` / \`WindowAdapter\` | \`windowClosing\`, \`windowOpened\`... | \`JFrame\`, \`JDialog\` |
+
+## Les 3 façons d’implémenter \`ActionListener\` (CH8 slide 35)
+
+\`\`\`java
+// 1. Classe anonyme ou lambda directement dans addActionListener (recommandé en Java 8+)
+btnAjouter.addActionListener(e -> ajouter());
+
+// 2. La classe fenêtre implémente ActionListener
+public class MaFenetre extends JFrame implements ActionListener {
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        if (e.getSource() == btnAjouter) ajouter();
+    }
+}
+
+// 3. Classe dédiée (ex. un Contrôleur MVC)
+class MonActionListener implements ActionListener {
+    @Override
+    public void actionPerformed(ActionEvent e) { /* traitement */ }
+}
+btnAjouter.addActionListener(new MonActionListener());
+\`\`\`
+
+## Filtrer la saisie clavier avec \`KeyAdapter\` et \`e.consume()\`
+
+Exemple authentique du cours (\`SwingJTextKeyListner.java\`) et de \`GestionProfesseur.java\` :
+
+\`\`\`java
+// 1. N'accepter que des chiffres pour l'âge (TD5 SwingJTextKeyListner)
+zoneAge.addKeyListener(new KeyAdapter() {
+    @Override
+    public void keyTyped(KeyEvent e) {
+        char c = e.getKeyChar();
+        if (((c < '0') || (c > '9')) && (c != KeyEvent.VK_BACK_SPACE)) {
+            e.consume(); // ignore le caractère saisi
+        }
+    }
+});
+
+// 2. Empêcher les espaces dans l'email (GestionProfesseur.java)
+txtEmail.addKeyListener(new KeyAdapter() {
+    @Override
+    public void keyTyped(KeyEvent e) {
+        if (Character.isWhitespace(e.getKeyChar())) {
+            e.consume();
+        }
+    }
+});
+\`\`\`
+
+:::exam À retenir pour l’examen
+- \`ActionListener\` est une **interface fonctionnelle** (une seule méthode abstraite \`actionPerformed\`) → compatible avec les expressions lambda \`e -> ...\`.
+- \`MouseListener\` a **5 méthodes** ; \`KeyListener\` en a **3** → utilisez \`MouseAdapter\` / \`KeyAdapter\` pour éviter d’écrire des méthodes vides.
+- \`e.consume()\` dans \`keyTyped(KeyEvent e)\` empêche le caractère d’être inséré dans le \`JTextField\`.
+:::`,
+      examples: [
+        {
+          id: 'ch8-listeners-consume',
+          title: 'Simulation de KeyAdapter (e.consume()) et ActionListener sur un formulaire',
+          code: `import java.util.*;
+
+public class Main {
+    static class SimKeyEvent {
+        final char keyChar;
+        private boolean consumed = false;
+        SimKeyEvent(char c) { this.keyChar = c; }
+        char getKeyChar() { return keyChar; }
+        void consume() { this.consumed = true; }
+        boolean isConsumed() { return consumed; }
+    }
+
+    interface KeyFilter { void keyTyped(SimKeyEvent e); }
+
+    static class ChampFiltre {
+        final String nom;
+        private final StringBuilder buffer = new StringBuilder();
+        private final List<KeyFilter> listeners = new ArrayList<>();
+
+        ChampFiltre(String nom) { this.nom = nom; }
+        void addKeyListener(KeyFilter f) { listeners.add(f); }
+
+        void simulerFrappe(String saisie) {
+            for (char c : saisie.toCharArray()) {
+                SimKeyEvent ev = new SimKeyEvent(c);
+                for (KeyFilter f : listeners) f.keyTyped(ev);
+                if (!ev.isConsumed()) buffer.append(c);
+            }
+        }
+        String getText() { return buffer.toString(); }
+    }
+
+    public static void main(String[] args) {
+        // Cas 1 : champ âge (uniquement chiffres, cf. SwingJTextKeyListner.java)
+        ChampFiltre zoneAge = new ChampFiltre("zoneAge");
+        zoneAge.addKeyListener(e -> {
+            char c = e.getKeyChar();
+            if (c < '0' || c > '9') e.consume();
+        });
+        zoneAge.simulerFrappe("2a1b ans");
+        System.out.println("zoneAge après filtrage   : \\"" + zoneAge.getText() + "\\"");
+
+        // Cas 2 : champ email (sans espaces, cf. GestionProfesseur.java)
+        ChampFiltre txtEmail = new ChampFiltre("txtEmail");
+        txtEmail.addKeyListener(e -> {
+            if (Character.isWhitespace(e.getKeyChar())) e.consume();
+        });
+        txtEmail.simulerFrappe(" o.abdoun @uae.ac.ma ");
+        System.out.println("txtEmail après filtrage  : \\"" + txtEmail.getText() + "\\"");
+
+        // Cas 3 : ActionListener en lambda
+        Runnable btnValider = () -> System.out.println("[ActionListener] Validation -> âge="
+            + zoneAge.getText() + ", email=" + txtEmail.getText());
+        btnValider.run();
+    }
+}
+`,
+          expected: `zoneAge après filtrage   : "21"
+txtEmail après filtrage  : "o.abdoun@uae.ac.ma"
+[ActionListener] Validation -> âge=21, email=o.abdoun@uae.ac.ma
+`,
+          note: 'Reproduit fidèlement le mécanisme `e.consume()` des deux exemples du cours (`SwingJTextKeyListner.java` pour l’âge numérique et `GestionProfesseur.java` pour l’email sans espaces).'
+        }
+      ]
+    },
+    {
+      id: 'ch8-composants-selection',
+      title: 'Composants de sélection : JSpinner, JSlider, JRadioButton, JComboBox, JCheckBox',
+      content: `## L'essentiel
+
+- **\`JSpinner\`** + \`SpinnerNumberModel(init, min, max, pas)\` : saisie numérique incrémentale (ex. \`spPrix\` dans *StoreDB*), écoutée par \`ChangeListener\`.
+- **\`JSlider(min, max, init)\`** : curseur borné avec graduations (\`setMajorTickSpacing\`, \`setPaintTicks(true)\`, \`setPaintLabels(true)\`), ex. \`slPromo\` de 0 % à 50 % par pas de 10 % dans *StoreDB*.
+- **\`JRadioButton\`** : choix **exclusif** obligatoire avec **\`ButtonGroup\`** ; récupération via \`isSelected()\` ou \`group.getSelection().getActionCommand()\`.
+- **\`JComboBox<T>\`** : liste déroulante à **sélection unique** (\`getSelectedItem()\`), idéale pour les **clés étrangères** (\`Departement\`, \`Categorie\`).
+- **\`JCheckBox\`** : cases à cocher à **sélection multiple** (\`isSelected()\`, \`setSelected(boolean)\`).
+
+## Code Swing réel de chaque composant (TD5 & Examen Normale 2026)
+
+\`\`\`java
+// 1. JSpinner : prix initial 100.0, min 0.0, max 100000.0, pas 10.0 (StoreDB Q2)
+SpinnerModel modelPrix = new SpinnerNumberModel(100.0, 0.0, 100000.0, 10.0);
+JSpinner spPrix = new JSpinner(modelPrix);
+spPrix.addChangeListener(e -> System.out.println("Prix : " + spPrix.getValue()));
+
+// 2. JSlider : promotion de 0% à 50% avec un pas de 10% (StoreDB Q2)
+JSlider slPromo = new JSlider(0, 50, 0);
+slPromo.setMajorTickSpacing(10);
+slPromo.setSnapToTicks(true);
+slPromo.setPaintTicks(true);
+slPromo.setPaintLabels(true);
+slPromo.addChangeListener(e -> System.out.println("Promo : " + slPromo.getValue() + "%"));
+
+// 3. JRadioButton + ButtonGroup : choix exclusif du genre (GestionProfesseur.java)
+JRadioButton rbMasculin = new JRadioButton("Masculin", true);
+JRadioButton rbFeminin  = new JRadioButton("Féminin", false);
+rbMasculin.setActionCommand("Masculin");
+rbFeminin.setActionCommand("Féminin");
+ButtonGroup groupeGenre = new ButtonGroup();
+groupeGenre.add(rbMasculin);
+groupeGenre.add(rbFeminin);
+String genre = groupeGenre.getSelection().getActionCommand();
+
+// 4. JComboBox typée pour clé étrangère (Departement / Categorie)
+JComboBox<Departement> cbDep = new JComboBox<>();
+cbDep.addItem(new Departement(1, "Informatique")); // affiche Departement.toString()
+Departement choisi = (Departement) cbDep.getSelectedItem();
+
+// 5. JCheckBox : choix multiples indépendants
+JCheckBox chkFacture = new JCheckBox("Facture PDF", true);
+JCheckBox chkGarantie = new JCheckBox("Extension garantie", false);
+boolean avecFacture = chkFacture.isSelected();
+\`\`\`
+
+## Quand choisir quel composant ?
+
+| Besoin utilisateur | Composant Swing | Cardinalité | Écouteur principal |
+|---|---|---|---|
+| Nombre précis avec +/- | \`JSpinner\` | 1 valeur | \`ChangeListener\` |
+| Valeur dans un intervalle visuel | \`JSlider\` | 1 valeur | \`ChangeListener\` |
+| Choix exclusif (2–4 options visibles) | \`JRadioButton\` + \`ButtonGroup\` | 1 seul choix | \`ActionListener\` / \`ItemListener\` |
+| Choix unique dans une liste (ex. BD) | \`JComboBox<T>\` | 1 seul choix | \`ActionListener\` / \`ItemListener\` |
+| Options indépendantes activables | \`JCheckBox\` | 0, 1 ou plusieurs | \`ItemListener\` |
+
+:::piege Ne pas oublier ButtonGroup !
+Ajouter des \`JRadioButton\` dans un même \`JPanel\` ne les rend **pas** mutuellement exclusifs ! Il faut impérativement les ajouter à un même **\`ButtonGroup\`** (qui est un objet logique, **pas** un composant graphique : on ne l’ajoute jamais au \`JPanel\`).
+:::
+
+:::astuce JComboBox et objets métier
+Pour afficher « Informatique » dans un \`JComboBox<Departement>\` tout en conservant son \`idDepartement\` pour l’\`INSERT\` SQL, redéfinissez **\`toString()\`** dans la classe \`Departement\` pour qu’elle retourne \`nomdep\` !
+:::`,
+      examples: [
+        {
+          id: 'ch8-composants-selection-sim',
+          title: 'Simulation des 5 contrôles de sélection sur un formulaire StoreDB',
+          code: `import java.util.*;
+import java.util.function.Consumer;
+
+public class Main {
+    record Categorie(int idCat, String nomCat) {
+        @Override public String toString() { return nomCat; }
+    }
+
+    static class SimSpinner {
+        private double value;
+        private final double min, max, step;
+        private final List<Consumer<Double>> listeners = new ArrayList<>();
+        SimSpinner(double init, double min, double max, double step) {
+            this.value = init; this.min = min; this.max = max; this.step = step;
+        }
+        void addChangeListener(Consumer<Double> l) { listeners.add(l); }
+        void nextValue() { setValue(Math.min(max, value + step)); }
+        void setValue(double v) {
+            if (v < min || v > max) throw new IllegalArgumentException("Hors bornes");
+            this.value = v;
+            for (var l : listeners) l.accept(value);
+        }
+        double getValue() { return value; }
+    }
+
+    static class SimSlider {
+        private int value;
+        private final int min, max, majorTick;
+        SimSlider(int min, int max, int init, int majorTick) {
+            this.min = min; this.max = max; this.value = init; this.majorTick = majorTick;
+        }
+        void setValue(int v) {
+            int clamped = Math.max(min, Math.min(max, v));
+            this.value = Math.round((float) clamped / majorTick) * majorTick; // snapToTicks
+        }
+        int getValue() { return value; }
+    }
+
+    static class SimButtonGroup {
+        private final Map<String, Boolean> boutons = new LinkedHashMap<>();
+        void add(String cmd, boolean selected) {
+            if (selected) boutons.replaceAll((k, v) -> false);
+            boutons.put(cmd, selected);
+        }
+        void select(String cmd) {
+            if (!boutons.containsKey(cmd)) throw new IllegalArgumentException("Inconnu: " + cmd);
+            boutons.replaceAll((k, v) -> k.equals(cmd));
+        }
+        String getSelectedCommand() {
+            return boutons.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).findFirst().orElse("");
+        }
+    }
+
+    public static void main(String[] args) {
+        SimSpinner spPrix = new SimSpinner(500.0, 0.0, 50000.0, 50.0);
+        spPrix.addChangeListener(v -> System.out.printf("[ChangeListener] spPrix = %.2f DH%n", v));
+        spPrix.nextValue(); // 550.0
+
+        SimSlider slPromo = new SimSlider(0, 50, 0, 10);
+        slPromo.setValue(23); // arrondi au cran 20% (pas de 10%)
+
+        List<Categorie> cbCat = List.of(new Categorie(1, "Informatique"), new Categorie(2, "Périphériques"));
+        Categorie selectedCat = cbCat.get(0);
+
+        SimButtonGroup groupePaiement = new SimButtonGroup();
+        groupePaiement.add("Espèces", true);
+        groupePaiement.add("Carte", false);
+        groupePaiement.select("Carte");
+
+        Map<String, Boolean> checkBoxes = new LinkedHashMap<>();
+        checkBoxes.put("Livraison", true);
+        checkBoxes.put("Garantie 2 ans", true);
+
+        double net = spPrix.getValue() * (1.0 - slPromo.getValue() / 100.0);
+        System.out.println("Catégorie (JComboBox)   : " + selectedCat + " (idCat=" + selectedCat.idCat() + ")");
+        System.out.println("Promo (JSlider)         : " + slPromo.getValue() + "%");
+        System.out.printf("Prix net                : %.2f DH%n", net);
+        System.out.println("Paiement (ButtonGroup)  : " + groupePaiement.getSelectedCommand());
+        System.out.println("Options (JCheckBox)     : " + checkBoxes);
+    }
+}
+`,
+          expected: `[ChangeListener] spPrix = 550.00 DH
+Catégorie (JComboBox)   : Informatique (idCat=1)
+Promo (JSlider)         : 20%
+Prix net                : 440.00 DH
+Paiement (ButtonGroup)  : Carte
+Options (JCheckBox)     : {Livraison=true, Garantie 2 ans=true}
+`,
+          note: 'Illustre l’interaction des 5 composants de sélection (JSpinner, JSlider à pas de 10 %, JComboBox typée, ButtonGroup exclusif et JCheckBox multiples) tels que demandés dans StoreDB et TD5.'
+        }
+      ]
+    },
+    {
+      id: 'ch8-jtable-crud',
+      title: 'JTable, DefaultTableModel, filtrage RowFilter et opérations CRUD',
+      content: `## L'essentiel
+
+- **\`JTable\`** est la **vue** d’un tableau 2D ; les données sont stockées dans son modèle **\`DefaultTableModel\`** (architecture MVC interne à Swing).
+- Placez **toujours** la \`JTable\` dans un **\`JScrollPane\`**, sinon les en-têtes de colonnes n’apparaissent pas et le défilement est impossible.
+- Opérations clés du \`DefaultTableModel\` : \`addRow(Object[])\`, \`setValueAt(val, row, col)\`, \`removeRow(row)\`, \`setRowCount(0)\` (pour vider avant rechargement).
+- Recherche dynamique : attacher un **\`TableRowSorter<DefaultTableModel>\`** et filtrer avec **\`sorter.setRowFilter(RowFilter.regexFilter("(?i)" + mot))\`**.
+- Pour afficher des clés étrangères (TD5 & StoreDB Q4), utilisez un **\`INNER JOIN\`** en SQL afin d’afficher le nom du département/catégorie au lieu de l’ID technique.
+
+## Configuration complète d’une \`JTable\` (modèle \`GestionProfesseur.java\`)
+
+\`\`\`java
+String[] colonnes = { "ID", "Nom", "Prénom", "Email", "Spécialité", "Genre", "Département" };
+
+DefaultTableModel modele = new DefaultTableModel(colonnes, 0) {
+    @Override
+    public boolean isCellEditable(int row, int column) {
+        return false; // empêche la modification directe dans les cellules
+    }
+};
+
+JTable table = new JTable(modele);
+table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+// 1. Filtrage dynamique avec TableRowSorter + RowFilter
+TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(modele);
+table.setRowSorter(sorter);
+// Lors d'une recherche :
+sorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(txtRecherche.getText())));
+
+// 2. Sélection d'une ligne -> remplir le formulaire
+table.getSelectionModel().addListSelectionListener(e -> {
+    if (!e.getValueIsAdjusting() && table.getSelectedRow() != -1) {
+        int vueRow = table.getSelectedRow();
+        int modelRow = table.convertRowIndexToModel(vueRow); // crucial si tri/filtre actif !
+        int id = Integer.parseInt(modele.getValueAt(modelRow, 0).toString());
+        txtNom.setText(modele.getValueAt(modelRow, 1).toString());
+    }
+});
+
+// 3. Toujours dans un JScrollPane
+add(new JScrollPane(table), BorderLayout.CENTER);
+\`\`\`
+
+## Remplir un \`JTable\` depuis MySQL (\`loadproduct()\` — Examen Normale Q4)
+
+\`\`\`java
+public void loadproduct() {
+    modele.setRowCount(0); // vider les anciennes lignes avant rechargement
+    String sql = "SELECT p.IdPrd, p.NomPrd, p.Prix, c.NomCat " +
+                 "FROM Produit p INNER JOIN Categorie c ON p.RefCategorie = c.IdCat";
+    try (Connection cn = ConnexionBD.getConnection();
+         PreparedStatement ps = cn.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+            modele.addRow(new Object[]{
+                rs.getInt("IdPrd"),
+                rs.getString("NomPrd"),
+                rs.getDouble("Prix"),
+                rs.getString("NomCat") // nom de la catégorie au lieu de RefCategorie
+            });
+        }
+    } catch (SQLException ex) {
+        JOptionPane.showMessageDialog(this, "Erreur chargement : " + ex.getMessage());
+    }
+}
+\`\`\`
+
+:::piege Deux pièges classiques sur JTable
+1. **Oublier \`convertRowIndexToModel\`** quand un \`TableRowSorter\` filtre ou trie la table : \`table.getSelectedRow()\` renvoie l’indice **affiché**, qui peut différer de l’indice dans \`DefaultTableModel\`.
+2. **Oublier \`!e.getValueIsAdjusting()\`** dans \`ListSelectionListener\` : sans ce test, un clic souris déclenche l’écouteur **deux fois** (appui puis relâchement).
+:::
+
+:::exam Méthodes du DefaultTableModel à mémoriser
+\`addRow(Object[])\`, \`removeRow(int row)\`, \`setValueAt(Object val, int row, int col)\`, \`getValueAt(int row, int col)\`, \`setRowCount(0)\`, \`getRowCount()\`.
+:::`,
+      examples: [
+        {
+          id: 'ch8-jtable-crud-sim',
+          title: 'Simulation de DefaultTableModel + RowFilter avec opérations CRUD complètes',
+          code: `import java.util.*;
+
+public class Main {
+    static class SimTableModel {
+        final String[] columns;
+        final List<Object[]> rows = new ArrayList<>();
+
+        SimTableModel(String... columns) { this.columns = columns; }
+        void addRow(Object[] row) { rows.add(Arrays.copyOf(row, columns.length)); }
+        void setValueAt(Object val, int r, int c) { rows.get(r)[c] = val; }
+        void removeRow(int r) { rows.remove(r); }
+        void setRowCount(int n) { while (rows.size() > n) rows.remove(rows.size() - 1); }
+
+        void afficher(String filtreRegexInsensible) {
+            System.out.println(String.join(" | ", columns));
+            String q = filtreRegexInsensible == null ? "" : filtreRegexInsensible.toLowerCase();
+            int affiches = 0;
+            for (Object[] row : rows) {
+                boolean match = q.isEmpty();
+                if (!match) {
+                    for (Object cell : row) {
+                        if (String.valueOf(cell).toLowerCase().contains(q)) { match = true; break; }
+                    }
+                }
+                if (match) {
+                    System.out.println(String.join(" | ", Arrays.stream(row).map(String::valueOf).toList()));
+                    affiches++;
+                }
+            }
+            System.out.println("-> " + affiches + " ligne(s) affichée(s)");
+        }
+    }
+
+    public static void main(String[] args) {
+        SimTableModel modele = new SimTableModel("ID", "Nom", "Spécialité", "Département");
+
+        // CREATE (addRow)
+        modele.addRow(new Object[]{1, "Abdoun", "Génie Logiciel", "Informatique"});
+        modele.addRow(new Object[]{2, "El Amrani", "Analyse", "Mathématiques"});
+        modele.addRow(new Object[]{3, "Bennani", "IA & Java", "Informatique"});
+
+        // UPDATE (setValueAt)
+        modele.setValueAt("Java & IA", 2, 2);
+
+        System.out.println("=== Tableau complet après ajout + modification ===");
+        modele.afficher("");
+
+        System.out.println("=== RowFilter(\\"info\\") ===");
+        modele.afficher("info");
+
+        // DELETE (removeRow)
+        modele.removeRow(1);
+        System.out.println("=== Après removeRow(1) ===");
+        modele.afficher("");
+    }
+}
+`,
+          expected: `=== Tableau complet après ajout + modification ===
+ID | Nom | Spécialité | Département
+1 | Abdoun | Génie Logiciel | Informatique
+2 | El Amrani | Analyse | Mathématiques
+3 | Bennani | Java & IA | Informatique
+-> 3 ligne(s) affichée(s)
+=== RowFilter("info") ===
+ID | Nom | Spécialité | Département
+1 | Abdoun | Génie Logiciel | Informatique
+3 | Bennani | Java & IA | Informatique
+-> 2 ligne(s) affichée(s)
+=== Après removeRow(1) ===
+ID | Nom | Spécialité | Département
+1 | Abdoun | Génie Logiciel | Informatique
+3 | Bennani | Java & IA | Informatique
+-> 2 ligne(s) affichée(s)
+`,
+          note: 'Reproduit les méthodes fondamentales de `DefaultTableModel` (`addRow`, `setValueAt`, `removeRow`) et le filtrage dynamique insensible à la casse de `RowFilter`.'
+        }
+      ]
+    },
+    {
+      id: 'ch8-jtable-excel-db',
+      title: 'Export/Import Excel (TSV) et fenêtre d’authentification Swing',
+      content: `## L'essentiel
+
+- Pour **exporter un \`JTable\` vers Excel** (CH8 slide 48), on écrit un fichier **TSV** (*Tab-Separated Values*) : les cellules d’une ligne sont séparées par \`\\t\` et chaque ligne se termine par \`\\n\`.
+- Pour **importer depuis Excel** (\`listprd.xls\`, Examen Normale Q5), on lit le fichier ligne par ligne avec \`BufferedReader\`, on découpe avec \`line.split("\\t")\` et on insère chaque ligne via \`PreparedStatement\`.
+- En **authentification Swing** (TD5 Partie 2 & Rattrapage Q4), on associe \`JTextField\` (login), \`JPasswordField\` (mot de passe), éventuellement \`JComboBox\` (profil : \`Administrateur\`, \`Professeur\`, \`Étudiant\`), puis on vérifie en base via **\`PreparedStatement\`** et on journalise la connexion dans \`Connect\`.
+
+## Exporter une \`JTable\` en Excel (TSV — CH8 slide 48)
+
+\`\`\`java
+public void exporterExcel(JTable table, File fichier) throws IOException {
+    TableModel model = table.getModel();
+    try (BufferedWriter bw = new BufferedWriter(new FileWriter(fichier))) {
+        // 1. Ligne d'en-têtes
+        for (int c = 0; c < model.getColumnCount(); c++) {
+            bw.write(model.getColumnName(c) + (c < model.getColumnCount() - 1 ? "\\t" : ""));
+        }
+        bw.newLine();
+        // 2. Lignes de données
+        for (int r = 0; r < model.getRowCount(); r++) {
+            for (int c = 0; c < model.getColumnCount(); c++) {
+                bw.write(String.valueOf(model.getValueAt(r, c))
+                        + (c < model.getColumnCount() - 1 ? "\\t" : ""));
+            }
+            bw.newLine();
+        }
+    }
+}
+\`\`\`
+
+## Importer un fichier \`listprd.xls\` en base (Examen Normale Q5)
+
+Format imposé par l’examen : \`NomPrd \\t Prix \\t RefCategorie \\n\`.
+
+\`\`\`java
+public void importproducts() {
+    String sql = "INSERT INTO Produit (NomPrd, Prix, RefCategorie) VALUES (?, ?, ?)";
+    try (Connection cn = ConnexionBD.getConnection();
+         PreparedStatement ps = cn.prepareStatement(sql);
+         BufferedReader br = new BufferedReader(new FileReader("listprd.xls"))) {
+        String ligne;
+        int compteur = 0;
+        while ((ligne = br.readLine()) != null) {
+            if (ligne.trim().isEmpty()) continue;
+            String[] cols = ligne.split("\\t");
+            if (cols.length < 3) continue;
+            ps.setString(1, cols[0].trim());
+            ps.setDouble(2, Double.parseDouble(cols[1].trim()));
+            ps.setInt(3, Integer.parseInt(cols[2].trim()));
+            ps.executeUpdate();
+            compteur++;
+        }
+        loadproduct(); // recharger la JTable
+        JOptionPane.showMessageDialog(this, compteur + " produit(s) importé(s) avec succès !");
+    } catch (Exception ex) {
+        JOptionPane.showMessageDialog(this, "Erreur import : " + ex.getMessage());
+    }
+}
+\`\`\`
+
+## Authentification Swing + journalisation \`Connect\` (Rattrapage Q4 & TD5)
+
+\`\`\`java
+// Vérification sécurisée par PreparedStatement (jamais de concaténation SQL !)
+String sqlAuth = "SELECT IDUser FROM User WHERE Login = ? AND Passwd = ?";
+String sqlLog  = "INSERT INTO Connect (IDUser, DateConnect, HeureConnect) VALUES (?, CURDATE(), CURTIME())";
+\`\`\`
+
+Dans le TD5 (Partie 2), l’écran d’authentification inclut un \`JComboBox<String>\` proposant les **trois profils** (\`Administrateur\`, \`Professeur\`, \`Étudiant\`) pour ouvrir le menu adapté au rôle de l’utilisateur connecté.
+
+:::piege Ne jamais concaténer le login dans la requête SQL !
+Écrire \`"SELECT * FROM User WHERE Login='" + login + "' AND Passwd='" + pass + "'"\` ouvre une faille critique d’**injection SQL** (ex. \`' OR '1'='1' -- \`). Utilisez **toujours** \`PreparedStatement\` et le hachage BCrypt en production (détaillé au Chapitre 9).
+:::`,
+      examples: [
+        {
+          id: 'ch8-excel-tsv-sim',
+          title: 'Simulation d’export TSV depuis une JTable et d’import de listprd.xls',
+          code: `import java.util.*;
+
+public class Main {
+    record Produit(int id, String nom, double prix, int refCat) {}
+
+    public static void main(String[] args) {
+        Map<Integer, String> categories = Map.of(1, "Informatique", 2, "Bureautique");
+        List<Produit> base = new ArrayList<>();
+        int nextId = 1;
+
+        // Contenu simulé de listprd.xls (NomPrd \\t Prix \\t RefCategorie)
+        String fichierExcelTsv =
+            "Clavier Mécanique\\t450.0\\t1\\n" +
+            "Ramette Papier A4\\t55.5\\t2\\n" +
+            "LigneCorrompue\\tABC\\t1\\n" +
+            "Écran 27 pouces\\t2300.0\\t1\\n";
+
+        int importes = 0, ignores = 0;
+        for (String ligne : fichierExcelTsv.split("\\\\n")) {
+            if (ligne.isBlank()) continue;
+            String[] cols = ligne.split("\\\\t");
+            try {
+                String nom = cols[0].trim();
+                double prix = Double.parseDouble(cols[1].trim());
+                int refCat = Integer.parseInt(cols[2].trim());
+                if (!categories.containsKey(refCat)) throw new IllegalArgumentException("Catégorie inconnue");
+                base.add(new Produit(nextId++, nom, prix, refCat));
+                importes++;
+            } catch (Exception e) {
+                ignores++;
+            }
+        }
+        System.out.println("[Import] " + importes + " produit(s) importé(s), " + ignores + " ligne(s) ignorée(s).");
+
+        // Export TSV de la JTable (avec nom de catégorie)
+        StringBuilder tsvOut = new StringBuilder("ID\\tNomPrd\\tPrix\\tCategorie\\n");
+        for (Produit p : base) {
+            tsvOut.append(p.id()).append('\\t')
+                  .append(p.nom()).append('\\t')
+                  .append(String.format(Locale.US, "%.2f", p.prix())).append('\\t')
+                  .append(categories.get(p.refCat())).append('\\n');
+        }
+        System.out.println("=== Export TSV généré ===");
+        System.out.print(tsvOut);
+    }
+}
+`,
+          expected: `[Import] 3 produit(s) importé(s), 1 ligne(s) ignorée(s).
+=== Export TSV généré ===
+ID	NomPrd	Prix	Categorie
+1	Clavier Mécanique	450.00	Informatique
+2	Ramette Papier A4	55.50	Bureautique
+3	Écran 27 pouces	2300.00	Informatique
+`,
+          note: 'Simule l’importation de `listprd.xls` séparé par tabulations (avec rejet propre d’une ligne mal formée) puis l’export TSV de la `JTable` incluant le nom de la catégorie.'
+        }
+      ]
+    },
+    {
+      id: 'ch8-td-examen',
+      title: 'TD & Examen — StoreDB (Normale 2026) et Utilisateurs (Rattrapage 2026)',
+      content: `## L'essentiel
+
+- Ce sujet réunit les corrigés essentiels des deux examens 2026 de la FS Tétouan en **Swing + JDBC**.
+- **Examen Normale 2026 — *Gestion de Store* (Q1–Q5, 12 pts)** : \`ConnexionBD\`, interface Swing (\`txtNom\`, \`spPrix\`, \`slPromo\`, \`cbCat\`, \`jtProduit\`, \`btnAdd\`/\`btnLoad\`/\`btnImport\`), \`addproduct()\` transactionnel (\`setAutoCommit(false)\`, \`commit\`, \`rollback\`), \`loadproduct()\` avec \`INNER JOIN\`, et \`importproducts()\` depuis \`listprd.xls\`.
+- **Examen Rattrapage 2026 — *Contrôle d’accès* (Q1, Q2, Q4, Q5, 16 pts)** : inscription \`User\` + écriture dans \`User.xls\`, authentification + enregistrement \`Connect\` (Date/Heure), suppression par \`IDUser\` avec \`JOptionPane.showConfirmDialog\`.
+
+## Exercice 1 — Examen Normale 2026 : \`ConnexionBD\` et \`addproduct()\` transactionnel
+
+> **Rappel du schéma** : \`Categorie(IdCat, NomCat)\` et \`Produit(IdPrd, NomPrd, Prix, RefCategorie)\`.
+
+\`\`\`java
+// Q1 : ConnexionBD (2 pts)
+public class ConnexionBD {
+    private static final String URL  = "jdbc:mysql://localhost:3306/StoreDB?useSSL=false";
+    private static final String USER = "root";
+    private static final String PASS = "";
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASS);
+    }
+}
+
+// Q3 : addproduct() avec validation + transaction + mise à jour JTable (3 pts)
+public void addproduct() {
+    String nom = txtNom.getText().trim();
+    double prix = ((Number) spPrix.getValue()).doubleValue();
+    int promo = slPromo.getValue();
+    double prixFinal = prix * (1.0 - promo / 100.0);
+    Categorie cat = (Categorie) cbCat.getSelectedItem();
+
+    if (nom.isEmpty() || prix <= 0 || cat == null) {
+        JOptionPane.showMessageDialog(this, "Veuillez vérifier les informations saisies.");
+        return;
+    }
+
+    Connection cn = null;
+    try {
+        cn = ConnexionBD.getConnection();
+        cn.setAutoCommit(false); // début de transaction
+        String sql = "INSERT INTO Produit (NomPrd, Prix, RefCategorie) VALUES (?, ?, ?)";
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setString(1, nom);
+            ps.setDouble(2, prixFinal);
+            ps.setInt(3, cat.getIdCat());
+            ps.executeUpdate();
+        }
+        cn.commit(); // validation de la transaction
+        loadproduct();
+        JOptionPane.showMessageDialog(this, "Produit ajouté avec succès !");
+    } catch (SQLException ex) {
+        if (cn != null) {
+            try { cn.rollback(); } catch (SQLException ignored) {}
+        }
+        JOptionPane.showMessageDialog(this, "Erreur SQL (transaction annulée) : " + ex.getMessage());
+    } finally {
+        if (cn != null) {
+            try { cn.setAutoCommit(true); cn.close(); } catch (SQLException ignored) {}
+        }
+    }
+}
+\`\`\`
+
+## Exercice 2 — Examen Rattrapage 2026 : \`saveuser()\` (BD + \`User.xls\`) et suppression confirmée
+
+\`\`\`java
+// Q2 : Insertion dans table User + ajout dans fichier User.xls (mode append = true)
+public void saveuser() {
+    String nom = txtNom.getText().trim(), login = txtLogin.getText().trim();
+    String pass = new String(txtPass.getPassword()), email = txtEmail.getText().trim();
+    String tel = txtTel.getText().trim(), adr = txtAdresse.getText().trim();
+
+    String sql = "INSERT INTO User (NomComplet, Login, Passwd, Email, Telephone, Adresse) VALUES (?,?,?,?,?,?)";
+    try (Connection cn = ConnexionBD.getConnection();
+         PreparedStatement ps = cn.prepareStatement(sql);
+         BufferedWriter bw = new BufferedWriter(new FileWriter("User.xls", true))) {
+        ps.setString(1, nom); ps.setString(2, login); ps.setString(3, pass);
+        ps.setString(4, email); ps.setString(5, tel); ps.setString(6, adr);
+        ps.executeUpdate();
+
+        bw.write(nom + "\\t" + login + "\\t" + email + "\\t" + tel + "\\t" + adr);
+        bw.newLine();
+        JOptionPane.showMessageDialog(this, "Utilisateur enregistré (BD + User.xls) !");
+    } catch (Exception ex) {
+        JOptionPane.showMessageDialog(this, "Erreur : " + ex.getMessage());
+    }
+}
+\`\`\`
+
+:::exam Points qui font la différence à l’examen
+1. **Mode append** \`new FileWriter("User.xls", true)\` : sans \`true\`, chaque inscription écrase le fichier précédent !
+2. **Rollback explicite** dans le \`catch\` de \`addproduct()\` dès que l’énoncé mentionne « *en cas d’erreur, annule la transaction* ».
+3. **Jointure SQL** dans \`loadproduct()\` pour afficher \`NomCat\` et non \`RefCategorie\`.
+:::`,
+      examples: [
+        {
+          id: 'ch8-exam-storedb-complet',
+          title: 'Simulation complète StoreDB : addproduct (transaction), loadproduct, importproducts',
+          code: `import java.util.*;
+
+public class Main {
+    record Categorie(int idCat, String nomCat) {}
+    record Produit(int idPrd, String nomPrd, double prix, int refCat) {}
+
+    static class StoreDBSim {
+        final Map<Integer, Categorie> categories = new LinkedHashMap<>();
+        final List<Produit> tableProduit = new ArrayList<>();
+        private int seq = 1;
+
+        StoreDBSim() {
+            categories.put(1, new Categorie(1, "Informatique"));
+            categories.put(2, new Categorie(2, "Audio"));
+        }
+
+        // Q3 : addproduct() transactionnel avec rollback simulé
+        void addproduct(String nom, double prix, int promoPct, int idCat) {
+            if (nom == null || nom.isBlank() || prix <= 0) {
+                System.out.println("[Validation] Champs invalides, insertion annulée.");
+                return;
+            }
+            List<Produit> snapshot = new ArrayList<>(tableProduit);
+            int savedSeq = seq;
+            try {
+                if (!categories.containsKey(idCat)) throw new IllegalStateException("FK RefCategorie=" + idCat + " introuvable");
+                double prixFinal = prix * (1.0 - promoPct / 100.0);
+                tableProduit.add(new Produit(seq++, nom.trim(), prixFinal, idCat));
+                System.out.println("[COMMIT] Ajouté : " + nom.trim() + " (" + String.format(Locale.US, "%.2f", prixFinal) + " DH)");
+            } catch (Exception ex) {
+                tableProduit.clear();
+                tableProduit.addAll(snapshot);
+                seq = savedSeq;
+                System.out.println("[ROLLBACK] " + ex.getMessage());
+            }
+        }
+
+        // Q5 : importproducts() depuis TSV
+        void importproducts(String tsvContent) {
+            int count = 0;
+            for (String line : tsvContent.split("\\\\n")) {
+                if (line.isBlank()) continue;
+                String[] c = line.split("\\\\t");
+                addproduct(c[0], Double.parseDouble(c[1]), 0, Integer.parseInt(c[2]));
+                count++;
+            }
+            System.out.println("[Import] Traitement terminé (" + count + " lignes lues).");
+        }
+
+        // Q4 : loadproduct() avec jointure NomCat
+        void loadproduct() {
+            System.out.println("=== JTable jtProduit (INNER JOIN Categorie) ===");
+            System.out.println("IdPrd | NomPrd           | Prix     | NomCat");
+            for (Produit p : tableProduit) {
+                System.out.printf(Locale.US, "%-5d | %-16s | %8.2f | %s%n",
+                    p.idPrd(), p.nomPrd(), p.prix(), categories.get(p.refCat()).nomCat());
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        StoreDBSim app = new StoreDBSim();
+        app.addproduct("Laptop Pro", 9000.0, 10, 1);   // succès (8100.00)
+        app.addproduct("Produit Err", 300.0, 0, 99);   // rollback FK
+        app.importproducts("Casque BT\\t650.0\\t2\\nSSD 1To\\t890.0\\t1\\n");
+        app.loadproduct();
+    }
+}
+`,
+          expected: `[COMMIT] Ajouté : Laptop Pro (8100.00 DH)
+[ROLLBACK] FK RefCategorie=99 introuvable
+[COMMIT] Ajouté : Casque BT (650.00 DH)
+[COMMIT] Ajouté : SSD 1To (890.00 DH)
+[Import] Traitement terminé (2 lignes lues).
+=== JTable jtProduit (INNER JOIN Categorie) ===
+IdPrd | NomPrd           | Prix     | NomCat
+1     | Laptop Pro       |  8100.00 | Informatique
+2     | Casque BT        |   650.00 | Audio
+3     | SSD 1To          |   890.00 | Informatique
+`,
+          note: 'Enchaîne les 3 méthodes de l’examen Normale 2026 (`addproduct` avec rollback sur clé étrangère invalide, `importproducts` TSV et `loadproduct` affichant `NomCat`).'
         }
       ]
     }
