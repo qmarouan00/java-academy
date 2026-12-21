@@ -2,1000 +2,878 @@ window.JAVA_ACADEMY_CHAPTERS = window.JAVA_ACADEMY_CHAPTERS || [];
 window.JAVA_ACADEMY_CHAPTERS.push({
   id: 'ch5',
   number: 5,
-  title: 'Entrées/Sorties, Fichiers et Sérialisation',
-  duration: '3 h 30',
-  description: 'Lire et écrire des octets et des caractères, manipuler fichiers et chemins avec NIO.2, utiliser try-with-resources, sérialiser des objets et produire des sorties formatées ou JSON.',
+  title: 'Manipulation de la base de données avec JDBC',
+  duration: '4 h 00',
+  description: 'Connecter une application Java à MySQL avec JDBC : pilote Connector/J, les 5 étapes, classe DBConnection, Statement, ResultSet, PreparedStatement, CallableStatement, métadonnées et CRUD TD3/TD4/StoreDB.',
   topics: [
     {
-      id: 'ch5-flux',
-      title: 'Flux d’octets et flux de caractères : InputStream/OutputStream vs Reader/Writer',
-      content: `## Deux familles de flux
+      id: 'ch5-architecture-jdbc',
+      title: 'Architecture JDBC, driver MySQL Connector/J et les 5 étapes',
+      content: `## L'essentiel
 
-Un **flux d’octets** manipule des \`byte\` : il ignore le sens du contenu. Un **flux de caractères** manipule des \`char\` et s’appuie sur un **charset** pour convertir octets ↔ caractères (UTF-8, ISO-8859-1…).
+- **JDBC** (*Java Database Connectivity*, package **\`java.sql.*\`**) est l’API standard Java permettant d’envoyer des requêtes SQL vers un SGBDR et d’exploiter leurs résultats.
+- Un **driver JDBC** spécifique au SGBD (ex. **MySQL Connector/J** : \`mysql-connector-j-8.x.jar\` ou dépendance Maven) traduit les appels Java en protocole réseau MySQL.
+- **Les 5 étapes officielles du cours** :
+  1. **Enregistrer le pilote** : \`Class.forName("com.mysql.cj.jdbc.Driver")\` (automatique depuis JDBC 4.0, mais souvent demandé à l’examen).
+  2. **Créer la connexion** : \`DriverManager.getConnection(url, user, password)\`.
+  3. **Créer l’objet de requête** : \`Statement\` ou \`PreparedStatement\`.
+  4. **Exécuter la requête** : \`executeQuery\` (SELECT) ou \`executeUpdate\` (INSERT/UPDATE/DELETE/DDL).
+  5. **Fermer les ressources** : \`close()\` (idéalement automatique via \`try-with-resources\`).
 
-\`\`\`diagram
-InputStream / OutputStream (octets)
- ├── FileInputStream / FileOutputStream
- ├── ByteArrayInputStream / ByteArrayOutputStream
- ├── BufferedInputStream / BufferedOutputStream
- ├── DataInputStream / DataOutputStream
- └── ObjectInputStream / ObjectOutputStream
+## Architecture JDBC et dépendance Maven
 
-Reader / Writer (caractères)
- ├── FileReader / FileWriter          (encodage par défaut !)
- ├── InputStreamReader / OutputStreamWriter  (pont + charset)
- ├── BufferedReader / BufferedWriter  (tampon, readLine/newLine)
- └── PrintWriter                      (print/printf)
-\`\`\`
-
-## Toujours spécifier l’encodage
-
-\`FileReader\` et \`FileWriter\` utilisent l’**encodage par défaut** de la plateforme : un fichier écrit en UTF-8 puis relu avec un défaut différent produit des caractères corrompus (*mojibake*). Depuis Java 18, le défaut est UTF-8 (JEP 400), mais un programme sérieux reste **explicite** :
-
-\`\`\`java
-Reader r = new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8);
-Writer w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8);
-
-// Plus simple avec NIO.2 :
-BufferedReader br = Files.newBufferedReader(path, StandardCharsets.UTF_8);
-\`\`\`
-
-## Bufferiser pour la performance
-
-Chaque appel à \`read()\` sur un \`FileInputStream\` peut déclencher un appel système. \`BufferedInputStream\`/\`BufferedOutputStream\` (et \`BufferedReader\`/\`BufferedWriter\`) lisent par blocs (8 Ko par défaut) : le gain est souvent d’un ordre de grandeur.
-
-| Classe | Rôle |
-|---|---|
-| \`FileInputStream\` / \`FileOutputStream\` | octets bruts d’un fichier |
-| \`BufferedInputStream\` / \`BufferedOutputStream\` | tampon d’octets |
-| \`DataInputStream\` / \`DataOutputStream\` | primitives typées (\`int\`, \`double\`, \`UTF\`) |
-| \`ObjectInputStream\` / \`ObjectOutputStream\` | objets sérialisés |
-| \`FileReader\` / \`FileWriter\` | caractères, encodage par défaut (à éviter) |
-| \`InputStreamReader\` / \`OutputStreamWriter\` | pont octets → caractères avec charset explicite |
-| \`BufferedReader\` / \`BufferedWriter\` | tampon de caractères, \`readLine\`/\`newLine\` |
-| \`PrintWriter\` | \`print\`/\`printf\` pratiques |
-
-## DataInputStream / DataOutputStream
-
-Ils écrivent les primitives dans un format **binaire portable** (big-endian) : \`writeInt\`, \`writeDouble\`, \`writeUTF\`, \`writeBoolean\`. La lecture doit suivre **exactement le même ordre** et les mêmes types, sinon les données sont incohérentes. Une \`EOFException\` signale une lecture au-delà de la fin.
-
-## Octets ou caractères ?
-
-- **Octets** : images (PNG, JPEG), PDF, ZIP, audio, vidéo, fichiers \`.class\`, protocoles binaires.
-- **Caractères** : CSV, JSON, XML, fichiers de configuration, journaux, code source.
-
-Ne convertissez jamais un binaire en \`String\` pour le copier : vous risquez de perdre des octets. Utilisez \`InputStream.transferTo(OutputStream)\` (Java 9+) ou une boucle avec un tableau d’octets.
-
-:::exam À retenir
-- \`InputStream\`/\`OutputStream\` = octets ; \`Reader\`/\`Writer\` = caractères.
-- \`FileReader\`/\`FileWriter\` utilisent l’encodage **par défaut** : préférez un charset explicite.
-- \`read()\` renvoie un \`int\` entre 0 et 255, ou **-1** en fin de flux.
-- Un \`Buffered*\` réduit les appels système ; pensez à \`flush()\` avant de fermer si nécessaire.
-- Fermez toujours les flux avec **try-with-resources**.
+:::diagram
+┌───────────────────────────┐
+│   Application Java        │  import java.sql.*;
+│   (DriverManager,         │
+│    Connection, Statement) │
+└─────────────┬─────────────┘
+              │ API JDBC standard
+              ▼
+┌───────────────────────────┐
+│  Driver MySQL Connector/J │  com.mysql.cj.jdbc.Driver
+│  (mysql-connector-j.jar)  │
+└─────────────┬─────────────┘
+              │ TCP port 3306
+              ▼
+┌───────────────────────────┐
+│      Serveur MySQL        │  DBFSTetouan / StoreDB
+└───────────────────────────┘
 :::
 
-:::piege read() et cast en byte
-\`int n = in.read();\` renvoie -1 à la fin : ne le castez pas en \`byte\` avant de tester, sinon -1 devient 255 et la boucle ne s’arrête jamais. Testez \`while ((n = in.read()) != -1)\` puis utilisez \`(byte) n\`.
+\`\`\`xml
+<!-- Dépendance Maven du pilote MySQL Connector/J (TD 4) -->
+<dependency>
+    <groupId>com.mysql</groupId>
+    <artifactId>mysql-connector-j</artifactId>
+    <version>8.0.33</version>
+</dependency>
+\`\`\`
+
+## Les 5 étapes en code Java réel
+
+\`\`\`java
+import java.sql.*;
+
+// 1. Charger le pilote (optionnel en JDBC 4+, classique à l'examen)
+Class.forName("com.mysql.cj.jdbc.Driver");
+
+// 2. Ouvrir la connexion (URL + utilisateur + mot de passe)
+String url = "jdbc:mysql://localhost:3306/DBFSTetouan?useSSL=false&serverTimezone=UTC";
+Connection conn = DriverManager.getConnection(url, "root", "");
+
+// 3. Créer le Statement
+Statement stmt = conn.createStatement();
+
+// 4. Exécuter la requête et lire le ResultSet
+ResultSet rs = stmt.executeQuery("SELECT idEtudiant, nom FROM ETUDIANT");
+while (rs.next()) {
+    System.out.println(rs.getInt("idEtudiant") + " - " + rs.getString("nom"));
+}
+
+// 5. Fermer la connexion (ferme aussi Statement et ResultSet associés)
+conn.close();
+\`\`\`
+
+:::exam À retenir pour l’examen
+- **Format de l’URL JDBC MySQL** : \`jdbc:mysql://<hôte>:<port>/<nom_base>\` (ex. \`jdbc:mysql://localhost:3306/DBFSTetouan\`).
+- Les 3 informations minimales passées à \`DriverManager.getConnection\` : **URL**, **utilisateur** et **mot de passe**.
+- **Nom du driver MySQL 8+** : \`com.mysql.cj.jdbc.Driver\` (l’ancien \`com.mysql.jdbc.Driver\` est déprécié).
+:::
+
+:::piege Oublier le JAR Connector/J dans le classpath
+Si \`mysql-connector-j\` n’est pas ajouté au projet (ou au \`pom.xml\`), \`Class.forName\` lève \`ClassNotFoundException\` et \`DriverManager.getConnection\` lève \`SQLException: No suitable driver found\`.
 :::`,
       examples: [
         {
-          id: 'ch5-flux-demo',
-          title: 'Écrire et relire des octets puis du texte UTF-8 dans un dossier temporaire',
-          code: `import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.stream.Stream;
+          id: 'ch5-architecture-demo',
+          title: 'Simulation des 5 étapes JDBC sur une URL jdbc:mysql',
+          code: `import java.util.List;
 
 public class Main {
-    public static void main(String[] args) throws IOException {
-        Path dossier = Files.createTempDirectory("demo-flux-");
-        try {
-            Path binaire = dossier.resolve("donnees.bin");
-            byte[] octets = {10, 20, 30, 40, 50};
-            try (BufferedOutputStream out = new BufferedOutputStream(
-                    new FileOutputStream(binaire.toFile()))) {
-                out.write(octets);
+    static class MiniDriverManager {
+        private static boolean driverCharge = false;
+
+        static void chargerPilote(String classePilote) {
+            if (!"com.mysql.cj.jdbc.Driver".equals(classePilote)) {
+                throw new IllegalArgumentException("Pilote inconnu : " + classePilote);
             }
-
-            byte[] relus;
-            try (BufferedInputStream in = new BufferedInputStream(
-                    new FileInputStream(binaire.toFile()))) {
-                relus = in.readAllBytes();
-            }
-            System.out.println("Octets écrits : " + octets.length);
-            System.out.println("Octets relus : " + relus.length);
-            System.out.println("Contenu identique : " + Arrays.equals(octets, relus));
-            System.out.println("Taille du fichier binaire : " + Files.size(binaire));
-
-            Path texte = dossier.resolve("message.txt");
-            try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(
-                    new FileOutputStream(texte.toFile()), StandardCharsets.UTF_8))) {
-                writer.write("Bonjour");
-                writer.newLine();
-                writer.write("Génériques et accents : éàü");
-                writer.newLine();
-            }
-
-            int numero = 0;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    new FileInputStream(texte.toFile()), StandardCharsets.UTF_8))) {
-                String ligne;
-                while ((ligne = reader.readLine()) != null) {
-                    numero++;
-                    System.out.println("Ligne " + numero + " (" + ligne.length() + " car.) : " + ligne);
-                }
-            }
-            System.out.println("Lignes lues : " + numero);
-
-            try (Stream<Path> fichiers = Files.list(dossier)) {
-                fichiers.sorted(Comparator.comparing(p -> p.getFileName().toString()))
-                        .forEach(p -> System.out.println("Fichier : " + p.getFileName()));
-            }
-        } finally {
-            try (Stream<Path> fichiers = Files.walk(dossier)) {
-                fichiers.sorted(Comparator.reverseOrder()).forEach(p -> {
-                    try {
-                        Files.deleteIfExists(p);
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-            }
-        }
-        System.out.println("Dossier supprimé : " + !Files.exists(dossier));
-    }
-}
-`,
-          expected: `Octets écrits : 5
-Octets relus : 5
-Contenu identique : true
-Taille du fichier binaire : 5
-Ligne 1 (7 car.) : Bonjour
-Ligne 2 (27 car.) : Génériques et accents : éàü
-Lignes lues : 2
-Fichier : donnees.bin
-Fichier : message.txt
-Dossier supprimé : true
-`,
-          note: 'Les octets passent par `FileOutputStream` + `BufferedOutputStream`, le texte par un `OutputStreamWriter` en **UTF-8 explicite**. `readAllBytes()` (Java 9+) lit tout le flux, `readLine()` renvoie `null` en fin de fichier. Le dossier temporaire est supprimé dans `finally`.'
-        }
-      ]
-    },
-    {
-      id: 'ch5-nio',
-      title: 'Fichiers et chemins avec NIO.2 : Path et Files',
-      content: `## File historique vs Path moderne
-
-\`java.io.File\` (Java 1.0) mélange chemins et opérations, renvoie des \`boolean\` sans détail d’erreur et gère mal les liens symboliques. **NIO.2** (Java 7+) sépare le **chemin** (\`Path\`) des **opérations** (\`Files\`), lève des exceptions précises et offre des streams.
-
-| Aspect | \`java.io.File\` | \`java.nio.file.Path\` + \`Files\` |
-|---|---|---|
-| Chemin | objet \`File\` | objet \`Path\` immuable |
-| Test d’existence | \`exists()\` | \`Files.exists(p)\` |
-| Création de dossiers | \`mkdir\`/\`mkdirs\` | \`Files.createDirectory\`/\`createDirectories\` |
-| Lecture texte | flux manuels | \`Files.readString\`, \`readAllLines\` |
-| Erreurs | booléens | \`IOException\` explicite |
-| Parcours | \`listFiles\` | \`Files.list\`, \`Files.walk\` (streams) |
-| Liens symboliques | limité | options \`LinkOption\` |
-
-## Construire et manipuler un chemin
-
-\`\`\`java
-Path p = Path.of("data", "notes.txt");     // Java 11+ (Paths.get en Java 7)
-Path abs = p.toAbsolutePath();             // dépend du répertoire courant
-Path propre = Path.of("a/../b/./c").normalize();   // b/c
-Path enfant = dossier.resolve("fichier.txt");      // concaténation
-Path relatif = racine.relativize(fichier);         // chemin relatif à racine
-p.getFileName(); p.getParent(); p.getNameCount(); p.getRoot();
-\`\`\`
-
-Un chemin **relatif** est interprété depuis le **répertoire de travail** (\`System.getProperty("user.dir")\`). \`normalize()\` supprime les \`.\` et \`..\` sans toucher au disque ; \`toRealPath()\` résout en plus les liens symboliques et vérifie l’existence.
-
-## Les opérations de Files
-
-| Méthode | Effet |
-|---|---|
-| \`exists\`, \`notExists\` | test d’existence |
-| \`isDirectory\`, \`isRegularFile\` | type d’entrée |
-| \`createFile\`, \`createDirectory\`, \`createDirectories\` | création (le dernier crée les parents) |
-| \`writeString\`, \`readString\` | texte complet en une fois |
-| \`readAllLines\` | liste de lignes |
-| \`copy\`, \`move\` | copie / déplacement |
-| \`delete\`, \`deleteIfExists\` | suppression |
-| \`size\` | taille en octets |
-| \`list\`, \`walk\` | parcours (stream à fermer) |
-| \`lines\` | stream de lignes (à fermer) |
-
-\`Files.list\` ne parcourt que le **premier niveau** ; \`Files.walk\` descend récursivement. Les deux renvoient un \`Stream<Path>\` qui doit être fermé (try-with-resources), car il garde un descripteur de répertoire ouvert.
-
-## Portabilité
-
-- Utilisez \`Path.of("a", "b")\` ou \`resolve\` plutôt que des \`"/"\` codés en dur.
-- Le séparateur dépend de l’OS : \`File.separator\` ; mais \`Path\` s’en charge.
-- \`Files.move\` sans option échoue si la cible existe ; ajoutez \`StandardCopyOption.REPLACE_EXISTING\` si nécessaire.
-- Les permissions POSIX ne s’appliquent pas à Windows : testez \`Files.getFileStore\` ou utilisez des options portables.
-
-:::exam À retenir
-- \`Path\` décrit un chemin ; \`Files\` réalise les opérations.
-- \`resolve\` **ajoute** un segment, \`relativize\` calcule un chemin **relatif**, \`normalize\` retire \`.\` et \`..\`.
-- \`createDirectories\` crée toute l’arborescence ; \`createDirectory\` exige que le parent existe.
-- \`Files.list\`/\`walk\`/\`lines\` renvoient des streams **à fermer**.
-- \`deleteIfExists\` évite une exception si le fichier est déjà absent.
-:::
-
-:::piege Suppression récursive
-\`Files.delete\` refuse un dossier non vide. Pour nettoyer une arborescence, parcourez-la avec \`Files.walk\`, triez en **ordre inverse** (\`Comparator.reverseOrder()\`) pour supprimer les enfants avant les parents, puis appelez \`deleteIfExists\`. Vérifiez toujours que le chemin est bien celui du dossier temporaire créé.
-:::`,
-      examples: [
-        {
-          id: 'ch5-nio-demo',
-          title: 'Créer une arborescence, lire, copier, déplacer et lister avec Path/Files',
-          code: `import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Comparator;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
-public class Main {
-    public static void main(String[] args) throws IOException {
-        Path racine = Files.createTempDirectory("demo-nio-");
-        try {
-            Path docs = racine.resolve("documents");
-            Path images = racine.resolve("images");
-            Files.createDirectories(docs.resolve("archive"));
-            Files.createDirectories(images);
-
-            Path note = docs.resolve("note.txt");
-            Files.writeString(note, "Première ligne\\nDeuxième ligne\\n", StandardCharsets.UTF_8);
-            Files.writeString(docs.resolve("archive").resolve("ancien.txt"), "vieux", StandardCharsets.UTF_8);
-            Files.writeString(images.resolve("logo.txt"), "image", StandardCharsets.UTF_8);
-
-            System.out.println("note.txt existe : " + Files.exists(note));
-            System.out.println("Taille de note.txt : " + Files.size(note));
-            System.out.println("Est un dossier : " + Files.isDirectory(docs));
-            System.out.println("Contenu :");
-            for (String ligne : Files.readAllLines(note, StandardCharsets.UTF_8)) {
-                System.out.println("  " + ligne);
-            }
-
-            System.out.println("Chemin relatif : " + racine.relativize(note));
-            System.out.println("Nom du fichier : " + note.getFileName());
-            System.out.println("Dossier parent : " + note.getParent().getFileName());
-            System.out.println("Normalisé : " + docs.resolve("../images").normalize().getFileName());
-
-            Path copie = docs.resolve("copie.txt");
-            Files.copy(note, copie);
-            System.out.println("Copie créée : " + Files.exists(copie));
-            Path deplace = docs.resolve("final.txt");
-            Files.move(copie, deplace);
-            System.out.println("Après move, copie existe : " + Files.exists(copie)
-                    + " ; final existe : " + Files.exists(deplace));
-
-            List<String> noms;
-            try (Stream<Path> flux = Files.list(docs)) {
-                noms = flux.map(p -> p.getFileName().toString()).sorted().collect(Collectors.toList());
-            }
-            System.out.println("Contenu de documents : " + noms);
-
-            List<String> tous;
-            try (Stream<Path> flux = Files.walk(racine)) {
-                tous = flux.filter(Files::isRegularFile)
-                        .map(p -> racine.relativize(p).toString())
-                        .sorted()
-                        .collect(Collectors.toList());
-            }
-            System.out.println("Fichiers de l'arborescence : " + tous);
-
-            Files.delete(deplace);
-            System.out.println("final.txt supprimé : " + !Files.exists(deplace));
-            Files.deleteIfExists(copie);
-        } finally {
-            try (Stream<Path> flux = Files.walk(racine)) {
-                flux.sorted(Comparator.reverseOrder()).forEach(p -> {
-                    try {
-                        Files.deleteIfExists(p);
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-            }
-        }
-        System.out.println("Nettoyage terminé : " + !Files.exists(racine));
-    }
-}
-`,
-          expected: `note.txt existe : true
-Taille de note.txt : 32
-Est un dossier : true
-Contenu :
-  Première ligne
-  Deuxième ligne
-Chemin relatif : documents/note.txt
-Nom du fichier : note.txt
-Dossier parent : documents
-Normalisé : images
-Copie créée : true
-Après move, copie existe : false ; final existe : true
-Contenu de documents : [archive, final.txt, note.txt]
-Fichiers de l'arborescence : [documents/archive/ancien.txt, documents/final.txt, documents/note.txt, images/logo.txt]
-final.txt supprimé : true
-Nettoyage terminé : true
-`,
-          note: '`createDirectories` construit toute l’arborescence. `relativize` produit `documents/note.txt`, `normalize` transforme `documents/../images` en `images`. `Files.list` ne voit que le premier niveau, `Files.walk` descend récursivement ; les deux streams sont fermés.'
-        }
-      ]
-    },
-    {
-      id: 'ch5-texte',
-      title: 'Lire et écrire du texte : BufferedReader, BufferedWriter, Scanner et PrintWriter',
-      content: `## Lire ligne par ligne avec BufferedReader
-
-\`\`\`java
-try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-    String ligne;
-    while ((ligne = reader.readLine()) != null) {   // null = fin de fichier
-        System.out.println(ligne);
-    }
-}
-\`\`\`
-
-\`readLine()\` renvoie **\`null\`** à la fin du flux (et non une chaîne vide). Il supprime le séparateur de ligne mais pas les espaces. Pour un gros fichier, préférez le stream paresseux \`Files.lines(path, charset)\` : il faut également le fermer.
-
-\`\`\`java
-try (Stream<String> lignes = Files.lines(path, StandardCharsets.UTF_8)) {
-    long total = lignes.filter(l -> l.startsWith("2026")).count();
-}
-\`\`\`
-
-## Écrire avec BufferedWriter ou PrintWriter
-
-\`\`\`java
-try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-    writer.write("nom;note");
-    writer.newLine();          // séparateur portable
-    writer.write("Amina;18");
-    writer.flush();            // vide le tampon vers le fichier
-}
-\`\`\`
-
-\`BufferedWriter.newLine()\` écrit le séparateur **de la plateforme** (\`\\n\` sur Linux, \`\\r\\n\` sur Windows). \`flush()\` force l’écriture du tampon ; la fermeture l’appelle implicitement.
-
-\`PrintWriter\` ajoute des méthodes pratiques et **n’émet pas d’\`IOException\`** : il faut tester \`checkError()\`.
-
-\`\`\`java
-try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(path, StandardCharsets.UTF_8))) {
-    out.println("Rapport");
-    out.printf(Locale.ROOT, "Moyenne : %.2f%n", 15.5);
-    out.flush();
-    if (out.checkError()) System.err.println("Erreur d'écriture");
-}
-\`\`\`
-
-## Scanner sur un fichier
-
-\`Scanner\` est pratique pour un format simple (mots, nombres), mais plus lent que \`BufferedReader\`.
-
-\`\`\`java
-try (Scanner sc = new Scanner(path, StandardCharsets.UTF_8)) {
-    sc.useDelimiter("[;\\\\n]");
-    while (sc.hasNext()) {
-        System.out.println(sc.next());
-    }
-}
-\`\`\`
-
-\`hasNextLine()\`/\`nextLine()\` fonctionnent ligne par ligne ; \`nextInt()\` laisse le retour à la ligne dans le tampon (même piège qu’avec \`System.in\`). Sans donnée, \`next()\` lève \`NoSuchElementException\`.
-
-## Encodage et performance
-
-- Spécifiez **toujours** \`StandardCharsets.UTF_8\` (ou le charset réel du fichier).
-- N’écrivez pas \`chaine += ligne\` dans une boucle sur un gros fichier : chaque concaténation crée un objet. Utilisez \`StringBuilder\` ou écrivez directement dans le \`BufferedWriter\`.
-- \`System.lineSeparator()\` donne le séparateur courant ; \`%n\` dans \`printf\` fait de même.
-- À la lecture, \`readLine()\` reconnaît \`\\n\`, \`\\r\\n\` et \`\\r\`.
-
-:::exam À retenir
-- \`readLine()\` renvoie \`null\` en fin de fichier.
-- \`Files.newBufferedReader\`/\`newBufferedWriter\` acceptent un **charset explicite**.
-- \`BufferedWriter.newLine()\` est portable ; \`flush()\` vide le tampon.
-- \`PrintWriter\` ne lève pas d’\`IOException\` : contrôlez \`checkError()\`.
-- \`Files.lines\` et \`Files.list\` renvoient des streams à **fermer**.
-:::
-
-:::piege Encodage par défaut et lignes vides
-\`new FileReader(f)\` lit avec l’encodage de la plateforme : sur un fichier UTF-8, les accents peuvent devenir \`Ã©\`. Utilisez \`Files.newBufferedReader(f, UTF_8)\`. Et ne confondez pas \`readLine() == null\` (fin de flux) avec \`readLine().isEmpty()\` (ligne vide) : une ligne vide est une donnée légitime.
-:::`,
-      examples: [
-        {
-          id: 'ch5-texte-demo',
-          title: 'Écrire un CSV, le relire et calculer un total',
-          code: `import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-
-public class Main {
-    record Vente(String produit, int quantite, double prix) {}
-
-    public static void main(String[] args) throws IOException {
-        Path dossier = Files.createTempDirectory("demo-texte-");
-        Path fichier = dossier.resolve("ventes.csv");
-        try {
-            try (BufferedWriter writer = Files.newBufferedWriter(fichier, StandardCharsets.UTF_8)) {
-                writer.write("produit;quantite;prix");
-                writer.newLine();
-                writer.write("clavier;2;25.50");
-                writer.newLine();
-                writer.write("souris;5;12.00");
-                writer.newLine();
-                writer.write("ecran;1;120.00");
-                writer.newLine();
-            }
-
-            List<Vente> ventes = new ArrayList<>();
-            int lignes = 0;
-            try (BufferedReader reader = Files.newBufferedReader(fichier, StandardCharsets.UTF_8)) {
-                String ligne;
-                while ((ligne = reader.readLine()) != null) {
-                    lignes++;
-                    if (ligne.startsWith("produit")) {
-                        continue;
-                    }
-                    String[] champs = ligne.split(";");
-                    ventes.add(new Vente(champs[0], Integer.parseInt(champs[1]),
-                            Double.parseDouble(champs[2])));
-                }
-            }
-
-            System.out.println("Lignes lues (en-tête inclus) : " + lignes);
-            System.out.println("Ventes : " + ventes.size());
-
-            double total = 0;
-            int unites = 0;
-            for (Vente v : ventes) {
-                total += v.quantite() * v.prix();
-                unites += v.quantite();
-            }
-            System.out.printf(Locale.ROOT, "Unités : %d ; total : %.2f%n", unites, total);
-
-            ventes.sort(Comparator.comparing(Vente::produit));
-            for (Vente v : ventes) {
-                System.out.printf(Locale.ROOT, "  %-8s x%d = %.2f%n",
-                        v.produit(), v.quantite(), v.quantite() * v.prix());
-            }
-
-            try (BufferedReader reader = Files.newBufferedReader(fichier, StandardCharsets.UTF_8)) {
-                long nb = reader.lines().filter(l -> l.contains(";")).count();
-                System.out.println("Lignes avec séparateur : " + nb);
-            }
-        } finally {
-            Files.deleteIfExists(fichier);
-            Files.deleteIfExists(dossier);
-        }
-        System.out.println("Fichier supprimé : " + !Files.exists(fichier));
-    }
-}
-`,
-          expected: `Lignes lues (en-tête inclus) : 4
-Ventes : 3
-Unités : 8 ; total : 231.00
-  clavier  x2 = 51.00
-  ecran    x1 = 120.00
-  souris   x5 = 60.00
-Lignes avec séparateur : 4
-Fichier supprimé : true
-`,
-          note: '`newBufferedWriter`/`newBufferedReader` imposent l’UTF-8. `newLine()` écrit le séparateur portable, `readLine()` renvoie `null` à la fin. Le CSV est découpé avec `split(";")`, les totaux calculés puis triés par produit. Le second passage utilise le stream `lines()`.'
-        }
-      ]
-    },
-    {
-      id: 'ch5-twr',
-      title: 'try-with-resources et AutoCloseable',
-      content: `## AutoCloseable et Closeable
-
-\`\`\`java
-public interface AutoCloseable { void close() throws Exception; }        // Java 7
-public interface Closeable extends AutoCloseable { void close() throws IOException; }
-\`\`\`
-
-Tout objet \`AutoCloseable\` peut être fermé automatiquement par un bloc **try-with-resources** (TWR). \`Closeable\` en est une sous-interface réservée aux flux d’E/S : elle restreint l’exception à \`IOException\`.
-
-## Syntaxe
-
-\`\`\`java
-try (Ressource a = new Ressource("A");
-     Ressource b = new Ressource("B")) {
-    // utilisation
-} catch (Exception e) {
-    // traitement
-} finally {
-    // nettoyage éventuel
-}
-\`\`\`
-
-- Java 7 : les ressources sont **déclarées** dans le \`try\`.
-- Java 9 : une variable locale **effectivement finale** déjà déclarée peut être référencée : \`try (a) { ... }\`.
-- Les ressources sont fermées **automatiquement**, même si le bloc lève une exception.
-- Le \`catch\` et le \`finally\` restent optionnels et se placent après le \`try (...)\`.
-
-## Ordre de fermeture
-
-\`\`\`diagram
-try (A a = new A(); B b = new B()) { ... }
-
-ouverture A
-ouverture B
-  ... utilisation ...
-fermeture B     ← dernière ouverte, première fermée
-fermeture A
-\`\`\`
-
-Les ressources sont fermées dans l’ordre **inverse** de leur déclaration, comme une pile. C’est indispensable quand \`B\` dépend de \`A\` (par exemple un \`BufferedWriter\` qui enveloppe un \`FileWriter\`).
-
-## Exceptions supprimées
-
-Si le bloc \`try\` lève une exception **primaire** et qu’une \`close()\` lève à son tour une exception, la seconde n’est pas perdue : elle est **supprimée** (*suppressed*) et attachée à la primaire.
-
-\`\`\`java
-try {
-    ...
-} catch (Exception e) {
-    for (Throwable s : e.getSuppressed()) {
-        System.out.println("supprimée : " + s.getMessage());
-    }
-}
-\`\`\`
-
-C’est la grande supériorité du TWR sur un \`finally\` manuel : avec \`finally { res.close(); }\`, une exception de fermeture **écrase** l’exception initiale et fait perdre l’information.
-
-## TWR vs finally
-
-| Critère | \`finally\` manuel | try-with-resources |
-|---|---|---|
-| Fermeture garantie | oui, si bien écrit | **oui** |
-| Ordre inverse | à coder | **automatique** |
-| Exceptions supprimées | non (écrasement) | **oui** |
-| Risque d’oubli | élevé | nul |
-| Ressource \`null\` | \`NullPointerException\` possible | ignorée |
-
-## Fuite de ressources
-
-Ouvrir un flux sans le fermer garde un **descripteur de fichier** ouvert. Après quelques milliers d’ouvertures, le système refuse (\`Too many open files\`). Le TWR supprime ce risque, y compris en cas de \`return\` ou d’exception.
-
-:::exam À retenir
-- \`AutoCloseable.close()\` peut lever \`Exception\` ; \`Closeable.close()\` lève \`IOException\`.
-- Fermeture en **ordre inverse** de déclaration.
-- Une exception de \`close()\` est **supprimée** et accessible via \`getSuppressed()\`.
-- Java 9+ autorise \`try (variableExistante)\` si elle est effectivement finale.
-- \`finally\` reste utile pour un nettoyage qui n’est pas une ressource.
-:::
-
-:::piege close() qui lève
-Une méthode \`close()\` ne doit pas masquer l’erreur principale. Laissez le TWR gérer la suppression, ou appelez \`addSuppressed\` vous-même. Ne fermez jamais deux fois la même ressource sans vérifier qu’elle est idempotente.
-:::`,
-      examples: [
-        {
-          id: 'ch5-twr-demo',
-          title: 'Ordre de fermeture, exception primaire et exceptions supprimées',
-          code: `public class Main {
-    static class Ressource implements AutoCloseable {
-        private final String nom;
-
-        Ressource(String nom) {
-            this.nom = nom;
-            System.out.println("ouverture " + nom);
+            driverCharge = true;
+            System.out.println("Étape 1 : Pilote chargé -> " + classePilote);
         }
 
-        void utiliser() {
-            System.out.println("utilisation " + nom);
-        }
-
-        @Override
-        public void close() {
-            System.out.println("fermeture " + nom);
+        static MiniConnection getConnection(String url, String user, String pwd) {
+            if (!driverCharge || !url.startsWith("jdbc:mysql://")) {
+                throw new IllegalStateException("No suitable driver found for " + url);
+            }
+            String base = url.substring(url.lastIndexOf('/') + 1).split("\\\\?")[0];
+            System.out.println("Étape 2 : Connexion ouverte -> base=" + base + ", user=" + user);
+            return new MiniConnection(base);
         }
     }
 
-    static class RessourceFragile implements AutoCloseable {
-        private final String nom;
-
-        RessourceFragile(String nom) {
-            this.nom = nom;
-            System.out.println("ouverture " + nom);
+    static class MiniConnection implements AutoCloseable {
+        final String base;
+        boolean ouverte = true;
+        MiniConnection(String base) { this.base = base; }
+        List<String> executeQuery(String sql) {
+            System.out.println("Étapes 3-4 : Statement -> " + sql);
+            return List.of("1 - Benali Amine", "2 - Alami Sara");
         }
-
-        @Override
-        public void close() {
-            System.out.println("fermeture " + nom);
-            throw new IllegalStateException("échec fermeture " + nom);
+        @Override public void close() {
+            ouverte = false;
+            System.out.println("Étape 5 : Connexion fermée (" + base + ")");
         }
     }
 
     public static void main(String[] args) {
-        System.out.println("--- ordre de fermeture ---");
-        try (Ressource a = new Ressource("A");
-             Ressource b = new Ressource("B")) {
-            a.utiliser();
-            b.utiliser();
-        }
-
-        System.out.println("--- exception dans le try ---");
-        try (Ressource c = new Ressource("C")) {
-            c.utiliser();
-            throw new IllegalArgumentException("erreur métier");
-        } catch (IllegalArgumentException e) {
-            System.out.println("capturée : " + e.getMessage());
-        }
-
-        System.out.println("--- exception supprimée ---");
-        try (RessourceFragile d = new RessourceFragile("D")) {
-            throw new IllegalArgumentException("erreur principale");
-        } catch (IllegalArgumentException e) {
-            System.out.println("principale : " + e.getMessage());
-            for (Throwable s : e.getSuppressed()) {
-                System.out.println("supprimée : " + s.getMessage());
+        MiniDriverManager.chargerPilote("com.mysql.cj.jdbc.Driver");
+        String url = "jdbc:mysql://localhost:3306/DBFSTetouan?serverTimezone=UTC";
+        try (MiniConnection cn = MiniDriverManager.getConnection(url, "app_java", "***")) {
+            for (String ligne : cn.executeQuery("SELECT idEtudiant, nom FROM ETUDIANT")) {
+                System.out.println("  ResultSet : " + ligne);
             }
         }
-
-        System.out.println("--- ressource déjà déclarée (Java 9+) ---");
-        Ressource e = new Ressource("E");
-        try (e) {
-            e.utiliser();
-        }
-        System.out.println("fin");
     }
 }
 `,
-          expected: `--- ordre de fermeture ---
-ouverture A
-ouverture B
-utilisation A
-utilisation B
-fermeture B
-fermeture A
---- exception dans le try ---
-ouverture C
-utilisation C
-fermeture C
-capturée : erreur métier
---- exception supprimée ---
-ouverture D
-fermeture D
-principale : erreur principale
-supprimée : échec fermeture D
---- ressource déjà déclarée (Java 9+) ---
-ouverture E
-utilisation E
-fermeture E
-fin
+          expected: `Étape 1 : Pilote chargé -> com.mysql.cj.jdbc.Driver
+Étape 2 : Connexion ouverte -> base=DBFSTetouan, user=app_java
+Étapes 3-4 : Statement -> SELECT idEtudiant, nom FROM ETUDIANT
+  ResultSet : 1 - Benali Amine
+  ResultSet : 2 - Alami Sara
+Étape 5 : Connexion fermée (DBFSTetouan)
 `,
-          note: 'Les ressources se ferment en ordre inverse (`B` puis `A`). Même quand le `try` lève une exception, `close()` est appelé. L’échec de fermeture de `D` est **supprimé** sur l’exception primaire et récupéré via `getSuppressed()`.'
+          note: 'Cette simulation pure Java reproduit exactement les 5 étapes JDBC du cours (`Class.forName`, `DriverManager.getConnection`, `Statement`, `ResultSet`, `close()` automatique par `try-with-resources`).'
         }
       ]
     },
     {
-      id: 'ch5-serialisation',
-      title: 'Sérialisation Java : Serializable, transient et serialVersionUID',
-      content: `## Le principe
+      id: 'ch5-connexion-exceptions',
+      title: 'Classe DBConnection / Connexion, try-with-resources et SQLException',
+      content: `## L'essentiel
 
-La **sérialisation** transforme un graphe d’objets en une suite d’octets ; la **désérialisation** reconstruit les objets. Java utilise \`ObjectOutputStream.writeObject\` et \`ObjectInputStream.readObject\`.
+- Pour éviter de dupliquer l’URL, l’utilisateur et le mot de passe dans chaque classe métier, on centralise l’accès dans une classe utilitaire **\`DBConnection\`** / **\`Connexion\`** (TD 3, TD 4) ou **\`ConnexionBD\`** (Examen \`StoreDB\` Q1).
+- **\`SQLException\`** (\`java.sql.SQLException\`) est une exception **vérifiée (*checked*)** : tout appel JDBC impose \`try/catch\` ou \`throws SQLException\`.
+- Informations de diagnostic sur \`SQLException\` : \`getMessage()\` (description), \`getSQLState()\` (code standard SQL à 5 caractères), \`getErrorCode()\` (code numérique MySQL, ex. **1062** doublon \`UNIQUE\`, **1451** violation \`FK\`).
+- **\`try-with-resources\`** garantit la fermeture automatique de \`Connection\`, \`Statement\` et \`ResultSet\` même si une exception survient.
+
+## Classe Connexion du TD 4 (et ConnexionBD de l’Examen StoreDB)
 
 \`\`\`java
-try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(f))) {
-    out.writeObject(utilisateur);
-}
+package ma.fst.serie4;
 
-try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(f))) {
-    Utilisateur u = (Utilisateur) in.readObject();
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+
+public class Connexion {
+    private static final String URL =
+        "jdbc:mysql://localhost:3306/DBFSTetouan?useSSL=false&serverTimezone=UTC";
+    private static final String USER = "app_java";
+    private static final String PASSWORD = "secret";
+
+    public static Connection getConnexion() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASSWORD);
+    }
 }
 \`\`\`
 
-La classe doit implémenter l’interface **marqueur** \`java.io.Serializable\` (aucune méthode à écrire). Sinon : \`NotSerializableException\`. Tous les objets référencés par les champs doivent eux aussi être sérialisables.
+## Interpréter les codes SQLException les plus fréquents
 
-## transient et static
+| Code erreur MySQL | \`SQLState\` | Cause fréquente | Réaction recommandée |
+|---|---|---|---|
+| **1045** | \`28000\` | Mauvais login / mot de passe | Vérifier identifiants MySQL |
+| **1049** | \`42000\` | Base de données inconnue (\`Unknown database\`) | Vérifier l’URL ou exécuter \`CREATE DATABASE\` |
+| **1062** | \`23000\` | Doublon \`PRIMARY KEY\` ou \`UNIQUE\` (ex. même CNE) | Afficher « CNE ou APOGEE déjà enregistré » |
+| **1451 / 1452** | \`23000\` | Violation de clé étrangère (\`FOREIGN KEY\`) | Vérifier l’existence du parent ou supprimer les enfants |
 
-| Élément | Sérialisé ? | Valeur après désérialisation |
-|---|---|---|
-| Champ d’instance ordinaire | **oui** | valeur enregistrée |
-| Champ \`transient\` | **non** | valeur par défaut (\`null\`, \`0\`, \`false\`) |
-| Champ \`static\` | **non** (lié à la classe) | valeur courante de la JVM |
-| Référence \`null\` | oui (marqueur) | \`null\` |
-
-\`transient\` protège les données sensibles (mot de passe, cache) ou les objets non sérialisables (flux, connexion).
-
-## serialVersionUID
-
-\`\`\`java
-private static final long serialVersionUID = 2026L;
-\`\`\`
-
-C’est l’**empreinte de version** de la classe. À la désérialisation, la JVM compare l’UID du flux à celui de la classe chargée :
-
-- UID identique → la désérialisation continue ;
-- UID différent → **\`InvalidClassException\`**.
-
-Si l’UID n’est pas déclaré, la JVM le **calcule** à partir de la structure de la classe (champs, méthodes, modificateurs). La moindre modification peut alors changer l’UID et rendre les anciens fichiers illisibles. **Déclarez toujours** un \`serialVersionUID\` explicite pour une classe destinée à être persistée.
-
-## Évolution et compatibilité
-
-- **Ajouter** un champ : l’ancien flux laisse le champ à sa valeur par défaut.
-- **Supprimer** un champ : la valeur du flux est ignorée.
-- **Changer** le type d’un champ ou la hiérarchie : incompatible → \`InvalidClassException\`.
-- \`serialPersistentFields\` permet de décrire finement les champs persistés (cas avancé).
-- Une classe \`record\` est sérialisable si elle implémente \`Serializable\`, mais le mécanisme privilégie les composants.
-
-## Sécurité et interopérabilité
-
-Ne **désérialisez jamais** des données provenant d’une source non fiable : une chaîne de gadgets peut exécuter du code arbitraire (*deserialization gadget chain*). Pour échanger avec d’autres langages ou APIs, préférez **JSON** ou **XML** ; la sérialisation Java est binaire, propre à Java et fragile face aux évolutions.
-
-:::exam À retenir
-- \`Serializable\` est une interface **marqueur** ; \`NotSerializableException\` sinon.
-- \`transient\` et \`static\` ne sont **pas** sérialisés.
-- \`serialVersionUID\` explicite évite les \`InvalidClassException\` involontaires.
-- Le constructeur n’est **pas** appelé à la désérialisation.
-- La désérialisation de données non fiables est une **faille de sécurité** majeure.
+:::exam Question 1 — Examen Normale 2026 (StoreDB, 2 pts)
+Pour écrire \`ConnexionBD\` à l’examen : déclarez les constantes \`URL = "jdbc:mysql://localhost:3306/StoreDB"\`, \`USER\`, \`PASSWORD\`, une méthode \`public static Connection getConnection() throws SQLException\` appelant \`DriverManager.getConnection(URL, USER, PASSWORD)\` (avec \`Class.forName("com.mysql.cj.jdbc.Driver")\` si demandé).
 :::
 
-:::piege transient et final
-Un champ \`transient final\` ne peut pas être réaffecté après désérialisation : il vaut \`null\` (objet) ou la valeur par défaut (primitive). Évitez cette combinaison, ou utilisez \`readObject\` pour recalculer le champ.
+:::piege Fuites de connexions
+Ne jamais ouvrir une \`Connection\` sans la fermer : sur MySQL, le nombre de connexions simultanées (\`max_connections\`) finit par saturer. Utilisez systématiquement \`try (Connection cn = Connexion.getConnexion()) { ... }\`.
 :::`,
       examples: [
         {
-          id: 'ch5-serialisation-demo',
-          title: 'Sérialiser puis restaurer un objet avec un champ transient',
-          code: `import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
-import java.io.Serializable;
-import java.nio.file.Files;
-import java.nio.file.Path;
+          id: 'ch5-connexion-demo',
+          title: 'Diagnostic structuré de SQLException (codes 1049, 1062, 1451) et AutoCloseable',
+          code: `import java.sql.SQLException;
 
 public class Main {
-    static class Utilisateur implements Serializable {
-        private static final long serialVersionUID = 2026L;
-        private static int compteur = 0;
-
-        private final String nom;
-        private final int age;
-        private final transient String motDePasse;
-
-        Utilisateur(String nom, int age, String motDePasse) {
-            this.nom = nom;
-            this.age = age;
-            this.motDePasse = motDePasse;
-            compteur++;
-        }
-
-        @Override
-        public String toString() {
-            return "Utilisateur{nom='" + nom + "', age=" + age
-                    + ", motDePasse='" + motDePasse + "'}";
-        }
+    static String traduireErreurMySQL(SQLException e) {
+        return switch (e.getErrorCode()) {
+            case 1045 -> "Accès refusé : vérifiez l'utilisateur ou le mot de passe.";
+            case 1049 -> "Base de données introuvable : créez DBFSTetouan d'abord.";
+            case 1062 -> "Doublon détecté (CNE ou APOGEE déjà existant).";
+            case 1451 -> "Suppression impossible : des enregistrements dépendants existent.";
+            default   -> "Erreur SQL (" + e.getSQLState() + ") : " + e.getMessage();
+        };
     }
 
-    public static void main(String[] args) throws IOException, ClassNotFoundException {
-        Path dossier = Files.createTempDirectory("demo-serial-");
-        Path fichier = dossier.resolve("utilisateur.ser");
-        try {
-            Utilisateur avant = new Utilisateur("Amina", 21, "secret");
-            System.out.println("Avant : " + avant);
-            System.out.println("serialVersionUID : " + Utilisateur.serialVersionUID);
-
-            try (ObjectOutputStream out = new ObjectOutputStream(
-                    new FileOutputStream(fichier.toFile()))) {
-                out.writeObject(avant);
-            }
-            System.out.println("Fichier non vide : " + (Files.size(fichier) > 0));
-
-            Utilisateur apres;
-            try (ObjectInputStream in = new ObjectInputStream(
-                    new FileInputStream(fichier.toFile()))) {
-                apres = (Utilisateur) in.readObject();
-            }
-            System.out.println("Après : " + apres);
-            System.out.println("Nom conservé : " + apres.nom.equals("Amina"));
-            System.out.println("Âge conservé : " + (apres.age == 21));
-            System.out.println("Mot de passe (transient) : " + apres.motDePasse);
-            System.out.println("Compteur statique après désérialisation : " + Utilisateur.compteur);
-        } finally {
-            Files.deleteIfExists(fichier);
-            Files.deleteIfExists(dossier);
+    static void simulerOperation(String op) throws SQLException {
+        switch (op) {
+            case "BASE_ABSENTE" -> throw new SQLException("Unknown database 'DBInconnue'", "42000", 1049);
+            case "DOUBLON_CNE"  -> throw new SQLException("Duplicate entry 'P130045' for key 'cne'", "23000", 1062);
+            case "FK_BLOCK"     -> throw new SQLException("Cannot delete parent row", "23000", 1451);
+            default             -> System.out.println("Opération réussie : " + op);
         }
-        System.out.println("Fichier supprimé : " + !Files.exists(fichier));
-    }
-}
-`,
-          expected: `Avant : Utilisateur{nom='Amina', age=21, motDePasse='secret'}
-serialVersionUID : 2026
-Fichier non vide : true
-Après : Utilisateur{nom='Amina', age=21, motDePasse='null'}
-Nom conservé : true
-Âge conservé : true
-Mot de passe (transient) : null
-Compteur statique après désérialisation : 1
-Fichier supprimé : true
-`,
-          note: 'Le champ `transient motDePasse` n’est pas écrit : il revient à `null`. Le champ `static compteur` n’est pas sérialisé et le constructeur n’est pas appelé à la désérialisation, donc il reste à 1. Le `serialVersionUID` explicite garantit la compatibilité du flux.'
-        }
-      ]
-    },
-    {
-      id: 'ch5-format-json',
-      title: 'Formatage, dates et introduction à JSON',
-      content: `## String.format et printf
-
-\`\`\`java
-System.out.printf(Locale.ROOT, "%-10s|%05d|%.2f|%x|%b%n", "Java", 42, 3.14159, 255, true);
-String s = String.format(Locale.ROOT, "Total : %.2f", 1234.5);
-\`\`\`
-
-| Spécificateur | Effet | Exemple |
-|---|---|---|
-| \`%s\` | chaîne | \`Java\` |
-| \`%d\` | entier | \`42\` |
-| \`%f\` / \`%.2f\` | réel, 6 décimales par défaut / 2 décimales | \`3.14\` |
-| \`%e\` | notation scientifique | \`1.23e+03\` |
-| \`%x\` / \`%X\` | hexadécimal minuscule / majuscule | \`ff\` / \`FF\` |
-| \`%b\` | booléen | \`true\` |
-| \`%c\` | caractère | \`A\` |
-| \`%n\` | séparateur de ligne portable | |
-| \`%-10s\` | largeur minimale 10, aligné à gauche | \`Java      \` |
-| \`%05d\` | largeur 5, complété par des zéros | \`00042\` |
-| \`%%\` | caractère \`%\` littéral | \`%\` |
-
-## Locale : point ou virgule ?
-
-\`Locale.ROOT\` impose les conventions neutres (point décimal, pas de séparateur de milliers) : idéal pour les fichiers, les logs et les tests **déterministes**. \`Locale.FRANCE\` utilise la virgule et l’espace insécable :
-
-\`\`\`java
-String.format(Locale.ROOT, "%.2f", 1234.5);     // 1234.50
-String.format(Locale.FRANCE, "%.2f", 1234.5);   // 1234,50
-NumberFormat.getCurrencyInstance(Locale.FRANCE).format(1234.5);  // 1 234,50 €
-\`\`\`
-
-Pour un montant affiché à un utilisateur français, utilisez \`Locale.FRANCE\` ; pour un format d’échange (CSV, JSON, nom de fichier), utilisez \`Locale.ROOT\`.
-
-## Dates avec java.time
-
-\`\`\`java
-LocalDate date = LocalDate.of(2026, 12, 19);
-date.format(DateTimeFormatter.ISO_LOCAL_DATE);            // 2026-12-19
-date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));   // 19/12/2026
-LocalDate.parse("2026-12-19");                            // ISO par défaut
-LocalDate.parse("19/12/2026", DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-\`\`\`
-
-Les objets \`java.time\` sont **immuables** et **thread-safe** (contrairement à \`SimpleDateFormat\`). \`DateTimeFormatter\` l’est aussi et peut être partagé. Une chaîne invalide lève \`DateTimeParseException\`.
-
-## Concaténation propre
-
-\`String.join(";", liste)\` et \`StringJoiner\` (avec préfixe, suffixe et délimiteur) évitent les virgules finales :
-
-\`\`\`java
-StringJoiner json = new StringJoiner(",", "{", "}");
-json.add("\\"a\\":1").add("\\"b\\":2");   // {"a":1,"b":2}
-\`\`\`
-
-## JSON : les bases
-
-Un document JSON est composé de :
-
-- **objets** : \`{ "clé": valeur, ... }\` (clés entre guillemets doubles) ;
-- **tableaux** : \`[ valeur, ... ]\` ;
-- **types** : chaîne \`"..."\`, nombre \`42\` ou \`3.14\`, booléen \`true\`/\`false\`, \`null\` ;
-- pas de virgule finale, pas de commentaire.
-
-Les caractères spéciaux d’une chaîne s’échappent avec un antislash : \`\\"\`, \`\\\\\`, \`\\n\`, \`\\t\`, \`\\u00e9\`. Un JSON valide est encodé en **UTF-8**.
-
-:::exam À retenir
-- \`%n\` est portable ; \`\\n\` est un saut de ligne Unix.
-- \`Locale.ROOT\` garantit un point décimal et des sorties reproductibles.
-- \`DateTimeFormatter\` est immuable et thread-safe ; \`SimpleDateFormat\` ne l’est pas.
-- En JSON, les clés et les chaînes utilisent des **guillemets doubles**.
-- Pour produire ou lire du JSON en production, utilisez **Jackson** ou **Gson** plutôt qu’une concaténation manuelle.
-:::
-
-:::piege Concaténer du JSON à la main
-Une concaténation naïve casse dès qu’une valeur contient un guillemet, un antislash ou un saut de ligne. Pour un exercice, échappez au minimum \`"\` et \`\\\` ; en production, sérialisez avec une bibliothèque dédiée. Ne construisez jamais un JSON par \`toString()\` d’une Map sans contrôler l’ordre et l’échappement.
-:::`,
-      examples: [
-        {
-          id: 'ch5-format-json-demo',
-          title: 'Facture formatée et JSON produit manuellement',
-          code: `import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
-import java.util.StringJoiner;
-
-public class Main {
-    record Ligne(String designation, int quantite, double prixUnitaire) {
-        double total() { return quantite * prixUnitaire; }
     }
 
     public static void main(String[] args) {
-        Ligne[] lignes = {
-            new Ligne("Clavier mécanique", 2, 249.5),
-            new Ligne("Souris sans fil", 3, 89.99),
-            new Ligne("Écran 27 pouces", 1, 1299.0)
+        for (String test : new String[]{"SELECT_OK", "BASE_ABSENTE", "DOUBLON_CNE", "FK_BLOCK"}) {
+            try {
+                simulerOperation(test);
+            } catch (SQLException e) {
+                System.out.println("Code " + e.getErrorCode() + " [" + e.getSQLState() + "] -> " + traduireErreurMySQL(e));
+            }
+        }
+    }
+}
+`,
+          expected: `Opération réussie : SELECT_OK
+Code 1049 [42000] -> Base de données introuvable : créez DBFSTetouan d'abord.
+Code 1062 [23000] -> Doublon détecté (CNE ou APOGEE déjà existant).
+Code 1451 [23000] -> Suppression impossible : des enregistrements dépendants existent.
+`,
+          note: 'L’exemple instancie de vraies `java.sql.SQLException` du JDK (sans driver externe) pour montrer comment exploiter `getErrorCode()` et `getSQLState()` afin de fournir des messages clairs à l’utilisateur.'
+        }
+      ]
+    },
+    {
+      id: 'ch5-statement-crud',
+      title: 'Interface Statement : executeQuery, executeUpdate et execute',
+      content: `## L'essentiel
+
+- Un objet **\`Statement\`** (\`conn.createStatement()\`) envoie des requêtes SQL **statiques** (sans paramètres saisis par l’utilisateur).
+- **Trois méthodes d’exécution** à ne jamais confondre :
+  - **\`executeQuery(sql)\`** : réservé aux requêtes **\`SELECT\`** → renvoie un **\`ResultSet\`**.
+  - **\`executeUpdate(sql)\`** : pour **\`INSERT\`**, **\`UPDATE\`**, **\`DELETE\`** et ordres **LDD** (\`CREATE\`, \`DROP\`, \`ALTER\`) → renvoie un **\`int\`** (nombre de lignes modifiées, ou \`0\` pour LDD).
+  - **\`execute(sql)\`** : générique (renvoie \`true\` si un \`ResultSet\` est produit, \`false\` pour un compte de mise à jour).
+- **Règle de sécurité (CH6)** : n’utilisez \`Statement\` que pour des requêtes **fixes sans entrée utilisateur** ; dès qu’il y a une variable utilisateur, passez à **\`PreparedStatement\`**.
+
+## Comparatif des 3 méthodes de Statement
+
+| Méthode | Type de requête SQL | Valeur de retour |
+|---|---|---|
+| \`ResultSet executeQuery(String sql)\` | \`SELECT\` uniquement | Objet \`ResultSet\` à parcourir |
+| \`int executeUpdate(String sql)\` | \`INSERT\`, \`UPDATE\`, \`DELETE\`, \`CREATE\`, \`DROP\` | Nombre de lignes affectées (ou \`0\` en LDD) |
+| \`boolean execute(String sql)\` | Toute requête (type inconnu à l’avance) | \`true\` si \`ResultSet\`, \`false\` sinon |
+
+## Exemples du cours CH5 (DDL + DML + LIKE)
+
+\`\`\`java
+try (Connection cn = Connexion.getConnexion();
+     Statement st = cn.createStatement()) {
+
+    // LDD : création de base ou de table
+    st.executeUpdate("CREATE DATABASE IF NOT EXISTS DBTest");
+    st.executeUpdate("CREATE TABLE IF NOT EXISTS DEPARTEMENT ("
+        + "idDepartement INT AUTO_INCREMENT PRIMARY KEY, nomdep VARCHAR(100) NOT NULL)");
+
+    // LMD : insertion et mise à jour
+    int nbIns = st.executeUpdate("INSERT INTO DEPARTEMENT(nomdep) VALUES ('Informatique')");
+    int nbMaj = st.executeUpdate("UPDATE DEPARTEMENT SET nomdep='Génie Info' WHERE idDepartement=1");
+
+    // Consultation avec clause LIKE (exemple statique)
+    try (ResultSet rs = st.executeQuery("SELECT * FROM DEPARTEMENT WHERE nomdep LIKE '%Info%'")) {
+        while (rs.next()) {
+            System.out.println(rs.getInt("idDepartement") + " : " + rs.getString("nomdep"));
+        }
+    }
+}
+\`\`\`
+
+:::exam Piège d’examen fréquent
+Appeler \`executeQuery("INSERT INTO ...")\` ou \`executeUpdate("SELECT ...")\` provoque une **\`SQLException\`** à l’exécution ! Associez toujours : **\`SELECT\` → \`executeQuery\`** et **\`INSERT/UPDATE/DELETE/DDL\` → \`executeUpdate\`**.
+:::
+
+:::piege Attention à la concaténation avec Statement
+Concaténer une saisie clavier dans un \`Statement\` (\`"WHERE nom LIKE '" + saisie + "%'"\`) ouvre une faille d’**injection SQL** (CH6). Utilisez \`PreparedStatement\` dès qu’une donnée provient de l’utilisateur.
+:::`,
+      examples: [
+        {
+          id: 'ch5-statement-demo',
+          title: 'Mini Statement : dispatch executeUpdate (DDL/DML) et executeQuery (LIKE)',
+          code: `import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class Main {
+    static class MiniStatement {
+        private final Map<Integer, String> departements = new LinkedHashMap<>();
+        private int seq = 1;
+
+        int executeUpdate(String sql) {
+            String u = sql.trim().toUpperCase();
+            if (u.startsWith("SELECT")) {
+                throw new IllegalStateException("SQLException: executeUpdate interdit pour SELECT");
+            }
+            if (u.startsWith("CREATE TABLE")) {
+                System.out.println("[DDL] Table créée (retour = 0)");
+                return 0;
+            }
+            if (u.startsWith("INSERT")) {
+                String nom = sql.substring(sql.indexOf("'") + 1, sql.lastIndexOf("'"));
+                departements.put(seq++, nom);
+                return 1;
+            }
+            if (u.startsWith("UPDATE")) {
+                if (departements.containsKey(1)) {
+                    departements.put(1, "Informatique et IA");
+                    return 1;
+                }
+                return 0;
+            }
+            if (u.startsWith("DELETE")) {
+                return departements.remove(2) != null ? 1 : 0;
+            }
+            return 0;
+        }
+
+        List<String> executeQueryLike(String motif) {
+            return departements.entrySet().stream()
+                .filter(e -> e.getValue().contains(motif))
+                .map(e -> e.getKey() + " | " + e.getValue())
+                .toList();
+        }
+    }
+
+    public static void main(String[] args) {
+        MiniStatement st = new MiniStatement();
+        st.executeUpdate("CREATE TABLE DEPARTEMENT (id INT, nomdep VARCHAR(100))");
+        System.out.println("INSERT 1 -> " + st.executeUpdate("INSERT INTO DEPARTEMENT VALUES ('Informatique')") + " ligne");
+        System.out.println("INSERT 2 -> " + st.executeUpdate("INSERT INTO DEPARTEMENT VALUES ('Mathématiques')") + " ligne");
+        System.out.println("INSERT 3 -> " + st.executeUpdate("INSERT INTO DEPARTEMENT VALUES ('Info Industrielle')") + " ligne");
+        System.out.println("UPDATE #1 -> " + st.executeUpdate("UPDATE DEPARTEMENT SET nomdep='Informatique et IA' WHERE id=1") + " ligne");
+        System.out.println("DELETE #2 -> " + st.executeUpdate("DELETE FROM DEPARTEMENT WHERE id=2") + " ligne");
+        System.out.println("SELECT LIKE '%Info%' : " + st.executeQueryLike("Info"));
+    }
+}
+`,
+          expected: `[DDL] Table créée (retour = 0)
+INSERT 1 -> 1 ligne
+INSERT 2 -> 1 ligne
+INSERT 3 -> 1 ligne
+UPDATE #1 -> 1 ligne
+DELETE #2 -> 1 ligne
+SELECT LIKE '%Info%' : [1 | Informatique et IA, 3 | Info Industrielle]
+`,
+          note: '`executeUpdate` retourne `0` pour le DDL (`CREATE TABLE`) et le nombre de lignes affectées pour `INSERT`, `UPDATE`, `DELETE`, tandis que `SELECT ... LIKE` filtre les enregistrements correspondants.'
+        }
+      ]
+    },
+    {
+      id: 'ch5-resultset-mapping',
+      title: 'ResultSet : parcours, types SQL/Java et mapping d’objets métier',
+      content: `## L'essentiel
+
+- **\`ResultSet\`** représente la table des résultats renvoyée par \`executeQuery()\`. Initialement, son **curseur** est placé **avant la première ligne** : il faut appeler **\`rs.next()\`** avant toute lecture.
+- \`while (rs.next())\` parcourt plusieurs lignes ; \`if (rs.next())\` suffit pour une recherche par clé unique (ex. \`WHERE apogee = ?\` ou \`SELECT COUNT(*)\`).
+- **Lecture des colonnes** : préférez le **nom (ou alias) de colonne** (\`rs.getString("nomFiliere")\`) plutôt que l’indice (qui commence à **1**, jamais à 0 !).
+- **Correspondance des types** : \`INT → getInt\`, \`VARCHAR → getString\`, \`DOUBLE/DECIMAL → getDouble\`, \`DATE → getDate\`, \`BOOLEAN → getBoolean\`. Pour un entier nullable, testez \`rs.wasNull()\` ou utilisez \`rs.getObject("fkFiliere", Integer.class)\`.
+
+## Parcours et mapping vers un objet Etudiant
+
+\`\`\`java
+List<Etudiant> liste = new ArrayList<>();
+String sql = "SELECT e.idEtudiant, e.nom, e.prenom, e.cne, e.apogee, f.nom AS nomFiliere "
+           + "FROM ETUDIANT e LEFT JOIN FILIERE f ON e.fkFiliere = f.idFiliere "
+           + "ORDER BY e.nom";
+
+try (Connection cn = Connexion.getConnexion();
+     PreparedStatement ps = cn.prepareStatement(sql);
+     ResultSet rs = ps.executeQuery()) {
+
+    while (rs.next()) {
+        Etudiant e = new Etudiant(
+            rs.getInt("idEtudiant"),
+            rs.getString("nom"),
+            rs.getString("prenom"),
+            rs.getString("cne"),
+            rs.getString("apogee"),
+            rs.getString("nomFiliere") // peut valoir null avec LEFT JOIN
+        );
+        liste.add(e);
+    }
+}
+\`\`\`
+
+## Types SQL ↔ Méthodes ResultSet
+
+| Type SQL MySQL | Méthode \`ResultSet\` | Type Java | Si la colonne est \`SQL NULL\` |
+|---|---|---|---|
+| \`INT\` / \`INTEGER\` | \`getInt("col")\` | \`int\` | Retourne \`0\` (\`wasNull() == true\`) |
+| \`DOUBLE\` / \`DECIMAL\` | \`getDouble("col")\` | \`double\` | Retourne \`0.0\` (\`wasNull() == true\`) |
+| \`VARCHAR\` / \`TEXT\` | \`getString("col")\` | \`String\` | Retourne \`null\` |
+| \`DATE\` | \`getDate("col")\` | \`java.sql.Date\` | Retourne \`null\` (convertible via \`.toLocalDate()\`) |
+| \`TIMESTAMP\` / \`DATETIME\` | \`getTimestamp("col")\` | \`java.sql.Timestamp\` | Retourne \`null\` |
+
+:::exam Pièges d’examen sur ResultSet
+- **Oublier \`rs.next()\`** avant \`rs.getString(...)\` provoque \`SQLException: Before start of result set\`.
+- Les indices de colonnes JDBC commencent à **1** (\`rs.getInt(1)\`), pas à 0 !
+- Pour un \`LEFT JOIN\`, une colonne \`INT\` nulle renvoyée par \`getInt()\` vaut \`0\` : utilisez \`getObject("col", Integer.class)\` ou \`rs.wasNull()\` pour distinguer \`0\` de \`NULL\`.
+:::
+
+:::astuce Séparation DAO / Modèle
+Mapper chaque ligne du \`ResultSet\` vers une \`List<Etudiant>\` (ou \`List<Produit>\`) découple votre logique métier et votre interface Swing (Élément 3) de la base de données.
+:::`,
+      examples: [
+        {
+          id: 'ch5-resultset-demo',
+          title: 'Simulation d’un ResultSet avec curseur, wasNull() et mapping vers List<Etudiant>',
+          code: `import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public class Main {
+    static class MiniResultSet {
+        private final List<Map<String, Object>> lignes;
+        private int curseur = -1;
+        private boolean dernierNull = false;
+
+        MiniResultSet(List<Map<String, Object>> lignes) { this.lignes = lignes; }
+
+        boolean next() {
+            curseur++;
+            return curseur < lignes.size();
+        }
+
+        private Object lire(String col) {
+            if (curseur < 0 || curseur >= lignes.size()) {
+                throw new IllegalStateException("Curseur hors limites : appelez next() !");
+            }
+            Object v = lignes.get(curseur).get(col);
+            dernierNull = (v == null);
+            return v;
+        }
+
+        int getInt(String col) {
+            Object v = lire(col);
+            return (v == null) ? 0 : (Integer) v;
+        }
+
+        String getString(String col) {
+            Object v = lire(col);
+            return (v == null) ? null : v.toString();
+        }
+
+        boolean wasNull() { return dernierNull; }
+    }
+
+    record EtudiantVue(int id, String nom, String apogee, String filiere) {
+        @Override public String toString() {
+            return "ID=" + id + " | " + nom + " | APOGEE=" + apogee + " | Filière=" + (filiere == null ? "(Aucune)" : filiere);
+        }
+    }
+
+    public static void main(String[] args) {
+        MiniResultSet rs = new MiniResultSet(List.of(
+            Map.of("idEtudiant", 1, "nom", "Benali Amine", "apogee", "220010", "nomFiliere", "IIDL"),
+            new java.util.HashMap<>() {{
+                put("idEtudiant", 2); put("nom", "Idrissi Youssef"); put("apogee", "220015"); put("nomFiliere", null);
+            }}
+        ));
+
+        List<EtudiantVue> etudiants = new ArrayList<>();
+        while (rs.next()) {
+            String filiere = rs.getString("nomFiliere");
+            boolean sansFiliere = rs.wasNull();
+            etudiants.add(new EtudiantVue(rs.getInt("idEtudiant"), rs.getString("nom"), rs.getString("apogee"), filiere));
+            if (sansFiliere) System.out.println("Info : étudiant sans filière détecté via wasNull()");
+        }
+        for (EtudiantVue e : etudiants) System.out.println("  " + e);
+    }
+}
+`,
+          expected: `Info : étudiant sans filière détecté via wasNull()
+  ID=1 | Benali Amine | APOGEE=220010 | Filière=IIDL
+  ID=2 | Idrissi Youssef | APOGEE=220015 | Filière=(Aucune)
+`,
+          note: 'Le curseur démarre à `-1` (avant la première ligne) : la boucle `while (rs.next())` avance ligne par ligne et `wasNull()` signale les valeurs SQL `NULL`.'
+        }
+      ]
+    },
+    {
+      id: 'ch5-prepared-callable',
+      title: 'PreparedStatement, CallableStatement, clés générées et import par lots',
+      content: `## L'essentiel
+
+- JDBC fournit **3 types de Statement** (slide 98 du cours) :
+  - **\`Statement\`** : requête SQL fixe sans paramètre.
+  - **\`PreparedStatement\`** : requête **précompilée et paramétrée** avec des marqueurs **\`?\`** (numérotés à partir de **1**) → plus rapide en boucle et **protège contre l’injection SQL** (CH6).
+  - **\`CallableStatement\`** : appelle une **procédure stockée** sur le serveur (\`{call nom_proc(?, ?)}\`) avec paramètres \`IN\` / \`OUT\`.
+- **Clés auto-incrémentées** : passer \`Statement.RETURN_GENERATED_KEYS\` à \`prepareStatement(sql, ...)\` puis lire \`ps.getGeneratedKeys()\`.
+- **Import de N enregistrements** (fichier texte ou Excel \`listprd.xls\` vu en cours et à l’Examen 2026) : réutiliser un seul \`PreparedStatement\` dans une boucle avec \`addBatch()\` + \`executeBatch()\`.
+
+## PreparedStatement : paramètres, null et clés générées
+
+\`\`\`java
+String sql = "INSERT INTO ETUDIANT(nom, prenom, email, cne, apogee, fkFiliere) VALUES(?,?,?,?,?,?)";
+try (Connection cn = Connexion.getConnexion();
+     PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+    ps.setString(1, "Benali");
+    ps.setString(2, "Amine");
+    ps.setString(3, "amine@uae.ac.ma");
+    ps.setString(4, "P130045");
+    ps.setString(5, "2200145");
+    ps.setInt(6, 1);                      // ou ps.setNull(6, Types.INTEGER) si NULL
+
+    int lignes = ps.executeUpdate();
+    try (ResultSet cles = ps.getGeneratedKeys()) {
+        if (cles.next()) {
+            int nouvelId = cles.getInt(1); // ID généré par AUTO_INCREMENT
+        }
+    }
+}
+\`\`\`
+
+## Insertion par lots (Batch) et CallableStatement
+
+\`\`\`java
+// Import de N produits (ex. depuis un fichier tabulé) avec batch
+String sql = "INSERT INTO Produit(NomPrd, Prix, RefCategorie) VALUES(?,?,?)";
+try (PreparedStatement ps = cn.prepareStatement(sql)) {
+    for (String[] col : lignesFichier) {
+        ps.setString(1, col[0]);
+        ps.setDouble(2, Double.parseDouble(col[1]));
+        ps.setInt(3, Integer.parseInt(col[2]));
+        ps.addBatch();
+    }
+    int[] resultats = ps.executeBatch();
+}
+
+// Procédure stockée avec CallableStatement
+try (CallableStatement cs = cn.prepareCall("{call calculer_moyenne_etudiant(?, ?)}")) {
+    cs.setInt(1, 1);                      // paramètre IN
+    cs.registerOutParameter(2, Types.DOUBLE); // paramètre OUT
+    cs.execute();
+    double moy = cs.getDouble(2);
+}
+\`\`\`
+
+:::exam À retenir pour l’examen
+- Les marqueurs \`?\` d’un \`PreparedStatement\` sont **indexés à partir de 1** et ne doivent **jamais** être entourés d’apostrophes (\`WHERE apogee = ?\`, pas \`WHERE apogee = '?'\`).
+- Lors de l’appel à \`ps.executeQuery()\` ou \`ps.executeUpdate()\`, on **ne repasse pas** la chaîne \`sql\` en argument (elle a déjà été fournie à \`prepareStatement(sql)\`).
+- Pour insérer une valeur SQL \`NULL\` sur une clé étrangère optionnelle (comme \`fkDepartement\` dans \`GestionFiliere.java\` du TD 4), utilisez \`ps.setNull(3, Types.INTEGER)\`.
+:::
+
+:::piege Erreur classique
+Écrire \`ps.executeUpdate(sql)\` sur un \`PreparedStatement\` exécute la méthode héritée de \`Statement\` avec les \`?\` non remplacés et échoue en \`SQLException\`. Appelez toujours \`ps.executeUpdate()\` **sans argument**.
+:::`,
+      examples: [
+        {
+          id: 'ch5-prepared-demo',
+          title: 'Simulation PreparedStatement (index 1-based, RETURN_GENERATED_KEYS et batch)',
+          code: `import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public class Main {
+    static class MiniPreparedStatement {
+        private final String sql;
+        private final Object[] params;
+        private final List<Object[]> batch = new ArrayList<>();
+        private int autoInc = 100;
+
+        MiniPreparedStatement(String sql) {
+            this.sql = sql;
+            int nbMarqueurs = (int) sql.chars().filter(c -> c == '?').count();
+            this.params = new Object[nbMarqueurs];
+        }
+
+        void setString(int idx, String val) { params[idx - 1] = val; }
+        void setDouble(int idx, double val) { params[idx - 1] = val; }
+        void setInt(int idx, int val)       { params[idx - 1] = val; }
+
+        void addBatch() { batch.add(params.clone()); }
+
+        List<Integer> executeBatch(List<String> tableProduits) {
+            List<Integer> cles = new ArrayList<>();
+            for (Object[] row : batch) {
+                int id = ++autoInc;
+                tableProduits.add(String.format(Locale.ROOT, "IdPrd=%d | %s | %.2f DH | Cat=%d",
+                    id, row[0], (Double) row[1], (Integer) row[2]));
+                cles.add(id);
+            }
+            batch.clear();
+            return cles;
+        }
+    }
+
+    public static void main(String[] args) {
+        List<String> tableProduits = new ArrayList<>();
+        // Simulation d'un fichier tabulé listprd.xls (NomPrd \t Prix \t RefCategorie)
+        String[] lignes = {
+            "Souris Sans Fil\\t149.0\\t1",
+            "Écran 24 pouces\\t1350.0\\t1",
+            "Cahier Java\\t45.5\\t2"
         };
 
-        double totalHT = 0;
-        for (Ligne l : lignes) {
-            totalHT += l.total();
+        MiniPreparedStatement ps = new MiniPreparedStatement(
+            "INSERT INTO Produit(NomPrd, Prix, RefCategorie) VALUES(?,?,?)");
+        for (String ligne : lignes) {
+            String[] c = ligne.split("\\t");
+            ps.setString(1, c[0]);
+            ps.setDouble(2, Double.parseDouble(c[1]));
+            ps.setInt(3, Integer.parseInt(c[2]));
+            ps.addBatch();
         }
-        double tva = totalHT * 0.20;
-        double totalTTC = totalHT + tva;
 
-        System.out.println("FACTURE N° 2026-0042");
-        System.out.println("Date : " + LocalDate.of(2026, 12, 19)
-                .format(DateTimeFormatter.ISO_LOCAL_DATE));
-        System.out.printf(Locale.ROOT, "%-20s %5s %10s %12s%n",
-                "Désignation", "Qté", "P.U.", "Total");
-        for (Ligne l : lignes) {
-            System.out.printf(Locale.ROOT, "%-20s %5d %10.2f %12.2f%n",
-                    l.designation(), l.quantite(), l.prixUnitaire(), l.total());
-        }
-        System.out.printf(Locale.ROOT, "%-20s %5s %10s %12.2f%n", "Total HT", "", "", totalHT);
-        System.out.printf(Locale.ROOT, "%-20s %5s %10s %12.2f%n", "TVA 20%", "", "", tva);
-        System.out.printf(Locale.ROOT, "%-20s %5s %10s %12.2f%n", "Total TTC", "", "", totalTTC);
-
-        StringJoiner json = new StringJoiner(",", "{", "}");
-        json.add("\\"numero\\":\\"2026-0042\\"");
-        json.add("\\"date\\":\\"2026-12-19\\"");
-        StringJoiner articles = new StringJoiner(",", "[", "]");
-        for (Ligne l : lignes) {
-            articles.add("{\\"designation\\":\\"" + l.designation()
-                    + "\\",\\"quantite\\":" + l.quantite()
-                    + ",\\"prix\\":" + String.format(Locale.ROOT, "%.2f", l.prixUnitaire()) + "}");
-        }
-        json.add("\\"articles\\":" + articles);
-        json.add("\\"totalTTC\\":" + String.format(Locale.ROOT, "%.2f", totalTTC));
-        System.out.println("JSON : " + json);
-
-        System.out.println("Jointure : " + String.join(";", "clavier", "souris", "ecran"));
-        System.out.println("Format : " + String.format(Locale.ROOT,
-                "code=%05d hex=%x bool=%b", 42, 255, true));
-        System.out.println("Prix formaté : " + String.format(Locale.ROOT, "%.2f", 1234.5));
+        List<Integer> ids = ps.executeBatch(tableProduits);
+        System.out.println("Lot inséré (" + ids.size() + " produits), clés générées : " + ids);
+        for (String p : tableProduits) System.out.println("  " + p);
     }
 }
 `,
-          expected: `FACTURE N° 2026-0042
-Date : 2026-12-19
-Désignation            Qté       P.U.        Total
-Clavier mécanique        2     249.50       499.00
-Souris sans fil          3      89.99       269.97
-Écran 27 pouces          1    1299.00      1299.00
-Total HT                                   2067.97
-TVA 20%                                     413.59
-Total TTC                                  2481.56
-JSON : {"numero":"2026-0042","date":"2026-12-19","articles":[{"designation":"Clavier mécanique","quantite":2,"prix":249.50},{"designation":"Souris sans fil","quantite":3,"prix":89.99},{"designation":"Écran 27 pouces","quantite":1,"prix":1299.00}],"totalTTC":2481.56}
-Jointure : clavier;souris;ecran
-Format : code=00042 hex=ff bool=true
-Prix formaté : 1234.50
+          expected: `Lot inséré (3 produits), clés générées : [101, 102, 103]
+  IdPrd=101 | Souris Sans Fil | 149.00 DH | Cat=1
+  IdPrd=102 | Écran 24 pouces | 1350.00 DH | Cat=1
+  IdPrd=103 | Cahier Java | 45.50 DH | Cat=2
 `,
-          note: '`Locale.ROOT` garantit le point décimal et une largeur stable (`%-20s`, `%05d`). `StringJoiner` assemble un JSON valide sans virgule finale. En production, une bibliothèque comme Jackson ou Gson gérerait l’échappement et la sérialisation.'
+          note: 'Les paramètres `?` sont indexés à partir de 1. La réutilisation d’un `PreparedStatement` avec `addBatch()` / `executeBatch()` est le mécanisme idéal pour importer un fichier (comme `listprd.xls` à l’Examen 2026).'
+        }
+      ]
+    },
+    {
+      id: 'ch5-metadata',
+      title: 'Métadonnées JDBC : ResultSetMetaData et DatabaseMetaData',
+      content: `## L'essentiel
+
+- Les **métadonnées** (*données sur les données*, slide 104 du cours) permettent d’inspecter dynamiquement la structure d’un résultat SQL ou du serveur de base de données sans la connaître à l’avance.
+- **\`ResultSetMetaData\`** (\`rs.getMetaData()\`) décrit les **colonnes** d’un \`ResultSet\` : \`getColumnCount()\`, \`getColumnName(i)\`, \`getColumnLabel(i)\`, \`getColumnTypeName(i)\`, \`isNullable(i)\`.
+- **\`DatabaseMetaData\`** (\`conn.getMetaData()\`) décrit le **SGBD et le schéma** : \`getDatabaseProductName()\`, \`getDatabaseProductVersion()\`, \`getDriverName()\`, \`getTables(...)\`, \`getColumns(...)\`.
+- Application directe dans le module : construire dynamiquement les **en-têtes d’un \`JTable\` Swing** (Élément 3) à partir de n’importe quelle requête \`SELECT\`.
+
+## Utiliser ResultSetMetaData et DatabaseMetaData
+
+\`\`\`java
+try (Connection cn = Connexion.getConnexion()) {
+    // 1. Métadonnées de la base et du pilote
+    DatabaseMetaData dbMeta = cn.getMetaData();
+    System.out.println("SGBD   : " + dbMeta.getDatabaseProductName() + " " + dbMeta.getDatabaseProductVersion());
+    System.out.println("Driver : " + dbMeta.getDriverName());
+
+    // 2. Métadonnées d'une requête SELECT
+    try (Statement st = cn.createStatement();
+         ResultSet rs = st.executeQuery("SELECT idEtudiant, nom, cne, apogee FROM ETUDIANT")) {
+
+        ResultSetMetaData rsMeta = rs.getMetaData();
+        int nbCols = rsMeta.getColumnCount();
+        for (int i = 1; i <= nbCols; i++) {   // indices 1..nbCols !
+            System.out.println(i + ". " + rsMeta.getColumnLabel(i)
+                + " (" + rsMeta.getColumnTypeName(i) + ")");
+        }
+    }
+}
+\`\`\`
+
+## Comparatif des deux interfaces
+
+| Interface | Obtenue via | Méthodes principales | Usage concret |
+|---|---|---|---|
+| **\`ResultSetMetaData\`** | \`rs.getMetaData()\` | \`getColumnCount()\`, \`getColumnLabel(i)\`, \`getColumnTypeName(i)\` | Générer les colonnes d’un \`DefaultTableModel\` / export CSV |
+| **\`DatabaseMetaData\`** | \`conn.getMetaData()\` | \`getDatabaseProductName()\`, \`getDriverName()\`, \`getTables(...)\` | Vérifier si une table/colonne existe (ex. migration TD 4) |
+
+:::exam À retenir pour l’examen
+- Comme pour \`ResultSet\`, les colonnes de \`ResultSetMetaData\` sont numérotées de **\`1\` à \`getColumnCount()\`**.
+- \`getColumnLabel(i)\` renvoie l’**alias SQL** (\`AS nomFiliere\`), tandis que \`getColumnName(i)\` renvoie le nom brut de la colonne en table.
+:::
+
+:::astuce Lien avec TD 4 Partie 2
+Dans le corrigé officiel du TD 4, \`BaseDeDonnees.preparerPartie2()\` utilise les métadonnées (ou \`INFORMATION_SCHEMA\`) pour vérifier si la colonne \`Login\` existe déjà avant d’exécuter \`ALTER TABLE\`.
+:::`,
+      examples: [
+        {
+          id: 'ch5-metadata-demo',
+          title: 'Affichage tabulaire générique piloté par ResultSetMetaData',
+          code: `import java.util.List;
+
+public class Main {
+    record ColonneMeta(String label, String typeSql) {}
+
+    static class MiniMetaData {
+        final List<ColonneMeta> colonnes;
+        MiniMetaData(List<ColonneMeta> colonnes) { this.colonnes = colonnes; }
+        int getColumnCount() { return colonnes.size(); }
+        String getColumnLabel(int i) { return colonnes.get(i - 1).label(); }
+        String getColumnTypeName(int i) { return colonnes.get(i - 1).typeSql(); }
+    }
+
+    static void afficherTableau(MiniMetaData meta, List<List<String>> lignes) {
+        StringBuilder header = new StringBuilder();
+        for (int i = 1; i <= meta.getColumnCount(); i++) {
+            if (i > 1) header.append(" | ");
+            header.append(meta.getColumnLabel(i)).append("[").append(meta.getColumnTypeName(i)).append("]");
+        }
+        System.out.println(header);
+        for (List<String> ligne : lignes) {
+            System.out.println(String.join(" | ", ligne));
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("DatabaseMetaData -> SGBD: MySQL 8.0 | Driver: MySQL Connector/J");
+        MiniMetaData meta = new MiniMetaData(List.of(
+            new ColonneMeta("idEtudiant", "INT"),
+            new ColonneMeta("nom", "VARCHAR"),
+            new ColonneMeta("nomFiliere", "VARCHAR")
+        ));
+        List<List<String>> donnees = List.of(
+            List.of("1", "Benali", "IIDL"),
+            List.of("2", "Alami", "SMI")
+        );
+        afficherTableau(meta, donnees);
+    }
+}
+`,
+          expected: `DatabaseMetaData -> SGBD: MySQL 8.0 | Driver: MySQL Connector/J
+idEtudiant[INT] | nom[VARCHAR] | nomFiliere[VARCHAR]
+1 | Benali | IIDL
+2 | Alami | SMI
+`,
+          note: 'Grâce à `ResultSetMetaData` (boucle `1..getColumnCount()`), la méthode `afficherTableau` fonctionne pour n’importe quelle requête `SELECT` sans connaître les colonnes à l’avance.'
+        }
+      ]
+    },
+    {
+      id: 'ch5-td-examen',
+      title: 'TD 3, TD 4 et Examen StoreDB : CRUD JDBC complet',
+      content: `## L'essentiel
+
+- **TD 3 (Q2–Q5) & TD 4 (Q1–Q3)** : classe \`Connexion\` + classes de gestion CRUD (\`GestionEtudiant\`, \`GestionFiliere\`, \`GestionModule\`, \`GestionNote\`) sur \`DBFSTetouan\` avec \`PreparedStatement\` et \`ResultSet\`.
+- **Examen Normale 2026 — Problème \`StoreDB\`** :
+  - **Q1 (2 pts)** : classe \`ConnexionBD\` connectée à \`StoreDB\`.
+  - **Q3 (3 pts)** : \`addproduct()\` valide les champs, insère dans \`Produit\` avec \`PreparedStatement\` (et \`rollback()\` en cas d’erreur).
+  - **Q4 (2 pts)** : \`loadproduct()\` charge tous les produits avec \`INNER JOIN Categorie\` pour afficher \`NomCat\` au lieu de \`RefCategorie\`.
+  - **Q5 (2 pts)** : \`importproducts()\` lit le fichier \`listprd.xls\` (\`NomPrd \\t Prix \\t RefCategorie\`) et insère les produits en base.
+
+## Corrigé type — Examen Normale 2026 (Q1, Q3, Q4)
+
+\`\`\`java
+// Q1 : ConnexionBD
+public class ConnexionBD {
+    private static final String URL = "jdbc:mysql://localhost:3306/StoreDB?serverTimezone=UTC";
+    private static final String USER = "root";
+    private static final String PASSWORD = "";
+
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASSWORD);
+    }
+}
+
+// Q3 : Insertion d'un produit avec validation et transaction
+public void addproduct(String nom, double prix, int refCat) throws SQLException {
+    if (nom == null || nom.isBlank() || prix <= 0) {
+        throw new IllegalArgumentException("Champs produit invalides");
+    }
+    String sql = "INSERT INTO Produit(NomPrd, Prix, RefCategorie) VALUES(?,?,?)";
+    try (Connection cn = ConnexionBD.getConnection()) {
+        cn.setAutoCommit(false);
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setString(1, nom.trim());
+            ps.setDouble(2, prix);
+            ps.setInt(3, refCat);
+            ps.executeUpdate();
+            cn.commit();
+        } catch (SQLException e) {
+            cn.rollback();
+            throw e;
+        } finally {
+            cn.setAutoCommit(true);
+        }
+    }
+}
+
+// Q4 : Chargement avec nom de catégorie (INNER JOIN)
+String sqlLoad = "SELECT p.IdPrd, p.NomPrd, p.Prix, c.NomCat "
+               + "FROM Produit p INNER JOIN Categorie c ON p.RefCategorie = c.IdCat";
+\`\`\`
+
+:::exam Points qui rapportent des points au barème
+1. **Toujours \`PreparedStatement\`** avec \`?\` pour \`INSERT\` / \`UPDATE\` / \`DELETE\` / \`SELECT WHERE\`.
+2. **Validation avant requête** (\`nom.isBlank()\`, note dans \`[0, 20]\`, \`prix > 0\`).
+3. **\`try-with-resources\`** sur \`Connection\`, \`PreparedStatement\` et \`ResultSet\`.
+4. **Jointure explicite** (\`INNER JOIN Categorie\` ou \`LEFT JOIN FILIERE\`) pour afficher le libellé au lieu de la clé étrangère.
+:::`,
+      examples: [
+        {
+          id: 'ch5-td-examen-demo',
+          title: 'Simulation complète StoreDB (Q1/Q3/Q4/Q5) + GestionEtudiant CRUD (TD 3/TD 4)',
+          code: `import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public class Main {
+    record Produit(int id, String nom, double prix, int refCat) {}
+
+    static class MiniStoreDB {
+        private final Map<Integer, String> categories = new LinkedHashMap<>();
+        private final List<Produit> produits = new ArrayList<>();
+        private int seq = 1;
+
+        MiniStoreDB() {
+            categories.put(1, "Informatique");
+            categories.put(2, "Accessoires");
+        }
+
+        boolean addProduct(String nom, double prix, int refCat) {
+            if (nom == null || nom.isBlank() || prix <= 0 || !categories.containsKey(refCat)) {
+                System.out.println("ROLLBACK addProduct : données invalides (" + nom + ")");
+                return false;
+            }
+            produits.add(new Produit(seq++, nom.trim(), prix, refCat));
+            System.out.println("COMMIT addProduct : " + nom.trim());
+            return true;
+        }
+
+        int importProducts(String contenuTabule) {
+            int nb = 0;
+            for (String ligne : contenuTabule.split("\\n")) {
+                if (ligne.isBlank()) continue;
+                String[] c = ligne.split("\\t");
+                if (addProduct(c[0], Double.parseDouble(c[1]), Integer.parseInt(c[2]))) nb++;
+            }
+            return nb;
+        }
+
+        void loadProducts() {
+            System.out.println("--- JTable Produits (JOIN Categorie) ---");
+            for (Produit p : produits) {
+                String nomCat = categories.get(p.refCat());
+                System.out.printf(Locale.ROOT, "  #%d | %s | %.2f DH | Catégorie=%s%n",
+                    p.id(), p.nom(), p.prix(), nomCat);
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        MiniStoreDB db = new MiniStoreDB();
+        db.addProduct("PC Portable", 7500.0, 1);
+        db.addProduct("", 100.0, 1); // rejeté -> rollback
+
+        String fichierXls = "Clavier\\t220.0\\t2\\nSouris\\t110.0\\t2\\n";
+        int importes = db.importProducts(fichierXls);
+        System.out.println("Importation terminée : " + importes + " produits ajoutés.");
+        db.loadProducts();
+    }
+}
+`,
+          expected: `COMMIT addProduct : PC Portable
+ROLLBACK addProduct : données invalides ()
+COMMIT addProduct : Clavier
+COMMIT addProduct : Souris
+Importation terminée : 2 produits ajoutés.
+--- JTable Produits (JOIN Categorie) ---
+  #1 | PC Portable | 7500.00 DH | Catégorie=Informatique
+  #2 | Clavier | 220.00 DH | Catégorie=Accessoires
+  #3 | Souris | 110.00 DH | Catégorie=Accessoires
+`,
+          note: 'Cette simulation exécutable couvre les méthodes `addproduct()`, `importproducts()` (format tabulé `\\t`) et `loadproduct()` (avec jointure sur `Categorie`) de l’Examen Normale 2026.'
         }
       ]
     }
