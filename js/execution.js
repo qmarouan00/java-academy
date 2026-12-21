@@ -107,19 +107,44 @@
     });
   }
 
+  function tauriInvoke(cmd, args) {
+    if (window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function') {
+      return window.__TAURI_INTERNALS__.invoke(cmd, args || {});
+    }
+    return null;
+  }
+
   /* --------------------------- Exécution : local --------------------------- */
   async function runViaLocal(files, stdin) {
+    const payload = {
+      files: files.map(function (f) { return { path: f.path, content: f.content }; }),
+      mainClass: JA.state.mainClass || '',
+      activeFile: JA.state.activeTab || '',
+      stdin: stdin || ''
+    };
+    const tauriPromise = tauriInvoke('run_java', { payload: payload });
+    if (tauriPromise) {
+      const data = await tauriPromise;
+      return {
+        provider: 'local',
+        runner: data.runner || 'JDK local (Tauri)',
+        mainClass: data.mainClass || '',
+        stdout: data.stdout || '',
+        stderr: data.stderr || '',
+        compileOutput: data.compileOutput || '',
+        exitCode: data.exitCode,
+        timedOut: !!data.timedOut,
+        signal: data.signal || null,
+        timeMs: data.timeMs
+      };
+    }
+
     let res;
     try {
       res = await fetchWithTimeout('/api/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          files: files.map(function (f) { return { path: f.path, content: f.content }; }),
-          mainClass: JA.state.mainClass || '',
-          activeFile: JA.state.activeTab || '',
-          stdin: stdin || ''
-        })
+        body: JSON.stringify(payload)
       }, 28000);
     } catch (err) {
       throw new Error(err.message || 'serveur local injoignable');
@@ -439,6 +464,20 @@
     JA.runtime.localMultiFile = false;
     JA.runtime.localJavaVersion = null;
     JA.runtime.localHealthError = null;
+    const tauriHealth = tauriInvoke('health_check');
+    if (tauriHealth) {
+      try {
+        const data = await tauriHealth;
+        if (data && data.service === 'java-academy-local' && data.local === true) {
+          JA.runtime.localAvailable = true;
+          JA.runtime.localMultiFile = !!data.multiFile;
+          JA.runtime.localJavaVersion = data.java || 'JDK local';
+          return true;
+        }
+        if (data && data.service === 'java-academy-local') JA.runtime.localHealthError = data.error || null;
+      } catch (_e) { /* erreur Tauri */ }
+      return false;
+    }
     if (!/^https?:$/.test(location.protocol)) return false;
     try {
       const res = await fetchWithTimeout('/api/health', { headers: { Accept: 'application/json' } }, 1800);
