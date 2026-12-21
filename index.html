@@ -27,6 +27,12 @@
         </nav>
       </div>
 
+      <div class="workspace-switch" id="workspace-switch" role="tablist" aria-label="Mode d'affichage">
+        <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-workspace-mode="course">Cours</button>
+        <button type="button" class="workspace-tab is-active" role="tab" aria-selected="true" data-workspace-mode="split">Scindé</button>
+        <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-workspace-mode="studio">Studio</button>
+      </div>
+
       <div class="topbar-right">
         <div class="search-wrap" id="search-wrap">
           <svg class="icon search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -35,7 +41,7 @@
           <div id="search-results" class="search-results" hidden role="listbox"></div>
         </div>
 
-        <button id="btn-cmd-palette" class="cmd-trigger" type="button" title="Palette de commandes (Ctrl+K)" aria-label="Ouvrir la palette de commandes">
+        <button id="btn-cmd-palette" class="cmd-trigger" type="button" hidden title="Palette de commandes (Ctrl+K)" aria-label="Ouvrir la palette de commandes">
           <span>Actions</span>
           <kbd>⌘K</kbd>
         </button>

@@ -365,6 +365,8 @@
     const stdin = JA.state.stdin || '';
 
     if (JA.switchMobileView) JA.switchMobileView('playground');
+    if (JA.state.workspaceMode === 'course' && JA.setWorkspaceMode) JA.setWorkspaceMode('split');
+    if (JA.state.consoleCollapsed && JA.setConsoleCollapsed) JA.setConsoleCollapsed(false);
     setRunning(true);
     JA.renderRunning(providerChain());
     JA.runtime.lastOutputText = '';
