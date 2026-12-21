@@ -567,10 +567,20 @@ detectJava().then(function () {
     process.exit(1);
   });
 
-  server.listen(PORT,'0.0.0.0', HOST, function () {
+  server.listen(PORT, HOST, function () {
     console.log('');
     console.log('  ☕  Java Academy est lancé !');
     console.log('      URL    : http://' + DISPLAY_HOST + ':' + PORT);
+    if (HOST === '0.0.0.0' || HOST === '::') {
+      const lan = [];
+      const ifaces = os.networkInterfaces();
+      Object.keys(ifaces).forEach(function (name) {
+        (ifaces[name] || []).forEach(function (addr) {
+          if (addr && addr.family === 'IPv4' && !addr.internal) lan.push(addr.address);
+        });
+      });
+      console.log('      Écoute : toutes les interfaces (' + HOST + ') · réseau local : ' + (lan.length ? lan.map(function (ip) { return 'http://' + ip + ':' + PORT; }).join(', ') : 'aucune interface IPv4 externe'));
+    }
     console.log('      JDK    : ' + (javaInfo.ok ? javaInfo.version : 'indisponible — ' + javaInfo.error));
     console.log('      Arrêt  : Ctrl + C');
     console.log('');
