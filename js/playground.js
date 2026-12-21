@@ -1326,6 +1326,9 @@
         const fileRow = event.target.closest('[data-file-path]');
         if (fileRow) {
           JA.openFile(fileRow.dataset.filePath);
+          if (window.matchMedia('(max-width: 768px)').matches && JA.state.explorerOpen) {
+            toggleExplorer(false);
+          }
           return;
         }
 
@@ -1508,9 +1511,24 @@
       });
     }
 
+    // Sur téléphone, fermer l'explorateur au clic en dehors (sur l'éditeur ou la console)
+    const pgWorkbench = JA.$('#playground-pane');
+    if (pgWorkbench) {
+      pgWorkbench.addEventListener('pointerdown', function (event) {
+        if (!JA.state.explorerOpen) return;
+        if (!window.matchMedia('(max-width: 768px)').matches) return;
+        const explorer = JA.$('#project-explorer');
+        const toggleBtn = JA.$('#btn-explorer-toggle');
+        if (explorer && explorer.contains(event.target)) return;
+        if (toggleBtn && toggleBtn.contains(event.target)) return;
+        toggleExplorer(false);
+      });
+    }
+
     initExplorerResizer();
     initConsoleResizer();
-    toggleExplorer(JA.state.explorerOpen);
+    const startExplorerOpen = window.matchMedia('(max-width: 768px)').matches ? false : JA.state.explorerOpen;
+    toggleExplorer(startExplorerOpen);
     setConsoleCollapsed(JA.state.consoleCollapsed);
     setStdinOpen(JA.state.stdinOpen);
     updateStdinIndicator();

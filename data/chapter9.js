@@ -33,7 +33,7 @@ GestionUniversitaire/
  └── src/main/resources/                 ◄── images (logo_fst_tetouan), fichiers FXML / CSS
 \`\`\`
 
-### Extrait réel de \`pom.xml\` (TD5 — FS Tétouan)
+### Extrait réel de \`pom.xml\` (TD5 : FS Tétouan)
 
 \`\`\`xml
 <project xmlns="http://maven.apache.org/POM/4.0.0">
@@ -603,7 +603,7 @@ public class Main {
   1. Supprimer un **étudiant** et toutes ses **évaluations** associées de façon atomique.
   2. Supprimer une **filière**, ses **modules** et les **notes** correspondantes **sans jamais supprimer les étudiants inscrits** (qui doivent être réaffectés préalablement).
 
-## Suppression transactionnelle d’une filière (TD4 Q4 — JDBC réel)
+## Suppression transactionnelle d’une filière (TD4 Q4 : JDBC réel)
 
 \`\`\`java
 public void supprimerFiliereTransactionnel(int idFiliere) throws SQLException {
@@ -890,14 +890,14 @@ Journal Connect : [IDUser=3 (salma.b, ETUDIANT), IDUser=1 (admin, ADMINISTRATEUR
     },
     {
       id: 'ch9-td-examen',
-      title: 'TD & Examen — Synthèse MVC/DAO (GestionUniversitaire & StoreDB)',
+      title: 'TD & Examen : Synthèse MVC/DAO (GestionUniversitaire & StoreDB)',
       content: `## L'essentiel
 
 - Ce sujet propose une synthèse prête pour l’examen combinant **TD3–TD5 (*Gestion Universitaire*)**, **Examen Normale 2026 (Q9 MVC)** et **Examen Rattrapage 2026 (Q3 SQL Injection)**.
 - Savoir **dessiner le diagramme de couches** (View → Controller → Service → DAO → Connexion/MySQL) et nommer précisément les classes de chaque package Maven.
 - Savoir justifier le rôle de **chaque couche** en une phrase précise et donner un exemple concret d’interaction entre \`Etudiant\`, \`Note\`, \`NoteDAO\` et \`SessionUtilisateur\`.
 
-## Exercice 1 — Conception MVC + DAO pour la gestion des Notes (TD4–TD5)
+## Exercice 1 : Conception MVC + DAO pour la gestion des Notes (TD4–TD5)
 
 > **Énoncé** : Dans l’application *Gestion Universitaire* (\`DBFSTetouan\`), décrivez les classes à créer dans les packages \`model\`, \`dao\`, \`service\`, \`controller\` et \`view\` pour permettre à un professeur de saisir la note d’un étudiant (entre 0 et 20, session Normale/Rattrapage, année \`2026/2027\`) et à un étudiant de consulter sa moyenne.
 
@@ -912,7 +912,7 @@ Journal Connect : [IDUser=3 (salma.b, ETUDIANT), IDUser=1 (admin, ADMINISTRATEUR
 | \`controller\` | \`GestionNoteController\` | Orchestre les événements de la vue, appelle \`NoteService\`, gère les messages d’erreur |
 | \`view\` | \`GestionNote\` | Formulaire (\`JComboBox<Etudiant>\`, \`JComboBox<Module>\`, \`JSpinner\` note, \`JComboBox\` session) + \`JTable\` |
 
-## Exercice 2 — Checklist de réponse rapide pour l’examen
+## Exercice 2 : Checklist de réponse rapide pour l’examen
 
 1. **Pourquoi MVC + DAO ?** Séparation des responsabilités, absence de SQL dans Swing/JavaFX, réutilisabilité du DAO et maintenance facilitée.
 2. **Comment sécuriser l’authentification ?** \`PreparedStatement\` (contre SQL Injection) + hachage BCrypt + validation des entrées + journalisation \`Connect\` + contrôle des droits par profil.

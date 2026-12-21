@@ -211,10 +211,13 @@
         i++; // fermeture :::
         const meta = CALLOUT_META[type] || { fallback: 'Note' };
         const title = customTitle || meta.fallback;
+        const bodyHtml = type === 'diagram'
+          ? '<pre class="diagram-pre">' + escapeHtml(buf.join('\n').replace(/^\n+|\n+$/g, '')) + '</pre>'
+          : parseBlocks(buf);
         out.push(
           '<div class="callout callout-' + escapeHtml(type) + '">' +
             '<div class="callout-title">' + escapeHtml(title) + '</div>' +
-            '<div class="callout-body">' + parseBlocks(buf) + '</div>' +
+            '<div class="callout-body">' + bodyHtml + '</div>' +
           '</div>'
         );
         continue;

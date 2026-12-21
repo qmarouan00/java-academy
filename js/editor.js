@@ -108,6 +108,200 @@
     monaco.editor.setTheme('java-academy-site');
   }
 
+  const JAVA_STD_MEMBERS = {
+    System: [
+      { label: 'out.println', kind: 'Method', insertText: 'out.println(${1});', detail: 'void — affiche une ligne', snippet: true },
+      { label: 'out.print', kind: 'Method', insertText: 'out.print(${1});', detail: 'void — affiche sans retour à la ligne', snippet: true },
+      { label: 'out.printf', kind: 'Method', insertText: 'out.printf("${1:%s%n}", ${2});', detail: 'PrintStream — affichage formaté', snippet: true },
+      { label: 'err.println', kind: 'Method', insertText: 'err.println(${1});', detail: 'void — affiche sur stderr', snippet: true },
+      { label: 'in', kind: 'Field', insertText: 'in', detail: 'InputStream — entrée standard' },
+      { label: 'currentTimeMillis', kind: 'Method', insertText: 'currentTimeMillis()', detail: 'long — temps en ms' }
+    ],
+    Scanner: [
+      { label: 'nextLine', kind: 'Method', insertText: 'nextLine()', detail: 'String — lit toute la ligne' },
+      { label: 'nextInt', kind: 'Method', insertText: 'nextInt()', detail: 'int — lit un entier' },
+      { label: 'nextDouble', kind: 'Method', insertText: 'nextDouble()', detail: 'double — lit un réel' },
+      { label: 'next', kind: 'Method', insertText: 'next()', detail: 'String — lit le prochain mot' },
+      { label: 'hasNext', kind: 'Method', insertText: 'hasNext()', detail: 'boolean' },
+      { label: 'hasNextLine', kind: 'Method', insertText: 'hasNextLine()', detail: 'boolean' },
+      { label: 'hasNextInt', kind: 'Method', insertText: 'hasNextInt()', detail: 'boolean' },
+      { label: 'close', kind: 'Method', insertText: 'close()', detail: 'void — ferme le scanner' }
+    ],
+    String: [
+      { label: 'length', kind: 'Method', insertText: 'length()', detail: 'int — nombre de caractères' },
+      { label: 'equals', kind: 'Method', insertText: 'equals(${1:autre})', detail: 'boolean — comparaison de contenu', snippet: true },
+      { label: 'equalsIgnoreCase', kind: 'Method', insertText: 'equalsIgnoreCase(${1:autre})', detail: 'boolean', snippet: true },
+      { label: 'substring', kind: 'Method', insertText: 'substring(${1:debut}, ${2:fin})', detail: 'String', snippet: true },
+      { label: 'split', kind: 'Method', insertText: 'split("${1:,}")', detail: 'String[]', snippet: true },
+      { label: 'trim', kind: 'Method', insertText: 'trim()', detail: 'String — supprime les espaces' },
+      { label: 'toLowerCase', kind: 'Method', insertText: 'toLowerCase()', detail: 'String' },
+      { label: 'toUpperCase', kind: 'Method', insertText: 'toUpperCase()', detail: 'String' },
+      { label: 'contains', kind: 'Method', insertText: 'contains(${1:s})', detail: 'boolean', snippet: true },
+      { label: 'startsWith', kind: 'Method', insertText: 'startsWith(${1:prefix})', detail: 'boolean', snippet: true },
+      { label: 'endsWith', kind: 'Method', insertText: 'endsWith(${1:suffix})', detail: 'boolean', snippet: true },
+      { label: 'charAt', kind: 'Method', insertText: 'charAt(${1:0})', detail: 'char', snippet: true },
+      { label: 'isEmpty', kind: 'Method', insertText: 'isEmpty()', detail: 'boolean' },
+      { label: 'replace', kind: 'Method', insertText: 'replace(${1:a}, ${2:b})', detail: 'String', snippet: true }
+    ],
+    List: [
+      { label: 'add', kind: 'Method', insertText: 'add(${1:element})', detail: 'boolean — ajoute un élément', snippet: true },
+      { label: 'get', kind: 'Method', insertText: 'get(${1:index})', detail: 'E — récupère par indice', snippet: true },
+      { label: 'set', kind: 'Method', insertText: 'set(${1:index}, ${2:element})', detail: 'E', snippet: true },
+      { label: 'remove', kind: 'Method', insertText: 'remove(${1:index})', detail: 'E', snippet: true },
+      { label: 'size', kind: 'Method', insertText: 'size()', detail: 'int — taille de la liste' },
+      { label: 'isEmpty', kind: 'Method', insertText: 'isEmpty()', detail: 'boolean' },
+      { label: 'contains', kind: 'Method', insertText: 'contains(${1:o})', detail: 'boolean', snippet: true },
+      { label: 'clear', kind: 'Method', insertText: 'clear()', detail: 'void' },
+      { label: 'stream', kind: 'Method', insertText: 'stream()', detail: 'Stream<E>' },
+      { label: 'forEach', kind: 'Method', insertText: 'forEach(${1:x} -> ${2})', detail: 'void', snippet: true }
+    ],
+    Map: [
+      { label: 'put', kind: 'Method', insertText: 'put(${1:cle}, ${2:valeur})', detail: 'V — associe clé → valeur', snippet: true },
+      { label: 'get', kind: 'Method', insertText: 'get(${1:cle})', detail: 'V', snippet: true },
+      { label: 'getOrDefault', kind: 'Method', insertText: 'getOrDefault(${1:cle}, ${2:defaut})', detail: 'V', snippet: true },
+      { label: 'containsKey', kind: 'Method', insertText: 'containsKey(${1:cle})', detail: 'boolean', snippet: true },
+      { label: 'remove', kind: 'Method', insertText: 'remove(${1:cle})', detail: 'V', snippet: true },
+      { label: 'size', kind: 'Method', insertText: 'size()', detail: 'int' },
+      { label: 'keySet', kind: 'Method', insertText: 'keySet()', detail: 'Set<K>' },
+      { label: 'values', kind: 'Method', insertText: 'values()', detail: 'Collection<V>' },
+      { label: 'entrySet', kind: 'Method', insertText: 'entrySet()', detail: 'Set<Map.Entry<K,V>>' }
+    ],
+    Set: [
+      { label: 'add', kind: 'Method', insertText: 'add(${1:element})', detail: 'boolean', snippet: true },
+      { label: 'contains', kind: 'Method', insertText: 'contains(${1:element})', detail: 'boolean', snippet: true },
+      { label: 'remove', kind: 'Method', insertText: 'remove(${1:element})', detail: 'boolean', snippet: true },
+      { label: 'size', kind: 'Method', insertText: 'size()', detail: 'int' },
+      { label: 'isEmpty', kind: 'Method', insertText: 'isEmpty()', detail: 'boolean' }
+    ],
+    StringBuilder: [
+      { label: 'append', kind: 'Method', insertText: 'append(${1:texte})', detail: 'StringBuilder', snippet: true },
+      { label: 'toString', kind: 'Method', insertText: 'toString()', detail: 'String' },
+      { label: 'length', kind: 'Method', insertText: 'length()', detail: 'int' },
+      { label: 'reverse', kind: 'Method', insertText: 'reverse()', detail: 'StringBuilder' }
+    ],
+    Math: [
+      { label: 'max', kind: 'Method', insertText: 'max(${1:a}, ${2:b})', detail: 'maximum', snippet: true },
+      { label: 'min', kind: 'Method', insertText: 'min(${1:a}, ${2:b})', detail: 'minimum', snippet: true },
+      { label: 'abs', kind: 'Method', insertText: 'abs(${1:x})', detail: 'valeur absolue', snippet: true },
+      { label: 'pow', kind: 'Method', insertText: 'pow(${1:a}, ${2:b})', detail: 'double — puissance', snippet: true },
+      { label: 'sqrt', kind: 'Method', insertText: 'sqrt(${1:x})', detail: 'double — racine carrée', snippet: true },
+      { label: 'round', kind: 'Method', insertText: 'round(${1:x})', detail: 'long — arrondi', snippet: true },
+      { label: 'random', kind: 'Method', insertText: 'random()', detail: 'double — [0.0, 1.0[' },
+      { label: 'PI', kind: 'Constant', insertText: 'PI', detail: 'double — 3.14159...' }
+    ],
+    Arrays: [
+      { label: 'sort', kind: 'Method', insertText: 'sort(${1:tab})', detail: 'void — trie le tableau', snippet: true },
+      { label: 'toString', kind: 'Method', insertText: 'toString(${1:tab})', detail: 'String', snippet: true },
+      { label: 'asList', kind: 'Method', insertText: 'asList(${1:elements})', detail: 'List<T>', snippet: true },
+      { label: 'copyOf', kind: 'Method', insertText: 'copyOf(${1:tab}, ${2:len})', detail: 'T[]', snippet: true }
+    ]
+  };
+  JAVA_STD_MEMBERS.ArrayList = JAVA_STD_MEMBERS.List;
+  JAVA_STD_MEMBERS.LinkedList = JAVA_STD_MEMBERS.List;
+  JAVA_STD_MEMBERS.HashMap = JAVA_STD_MEMBERS.Map;
+  JAVA_STD_MEMBERS.TreeMap = JAVA_STD_MEMBERS.Map;
+  JAVA_STD_MEMBERS.LinkedHashMap = JAVA_STD_MEMBERS.Map;
+  JAVA_STD_MEMBERS.HashSet = JAVA_STD_MEMBERS.Set;
+  JAVA_STD_MEMBERS.TreeSet = JAVA_STD_MEMBERS.Set;
+
+  const JAVA_RESERVED = new Set([
+    'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default', 'break', 'continue',
+    'return', 'try', 'catch', 'finally', 'throw', 'throws', 'new', 'class', 'interface',
+    'enum', 'extends', 'implements', 'package', 'import', 'public', 'private', 'protected',
+    'static', 'final', 'abstract', 'void', 'true', 'false', 'null', 'this', 'super', 'instanceof'
+  ]);
+
+  function extractJavaSymbols(currentSource) {
+    const vars = new Map();       // name -> type
+    const methods = new Map();    // name -> { ret, params, owner }
+    const classes = new Set();
+    const classMembers = new Map(); // ClassName -> [{ label, kind, insertText, detail, snippet }]
+
+    const sources = [{ code: currentSource, isCurrent: true }];
+    if (JA.state && Array.isArray(JA.state.files)) {
+      JA.state.files.forEach(function (f) {
+        if (f && typeof f.content === 'string' && f.content !== currentSource) {
+          sources.push({ code: f.content, isCurrent: false });
+        }
+      });
+    }
+
+    sources.forEach(function (entry) {
+      // Retire commentaires et chaînes pour éviter les faux positifs
+      const clean = entry.code
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/\/\/[^\n]*/g, ' ')
+        .replace(/"(?:\\.|[^"\\])*"/g, '""');
+
+      // 1. Classes / interfaces / enums / records
+      let currentClass = null;
+      const clsRe = /\b(?:class|interface|enum|record)\s+([A-Z][A-Za-z0-9_]*)\b/g;
+      let m;
+      while ((m = clsRe.exec(clean)) !== null) {
+        classes.add(m[1]);
+        if (!currentClass) currentClass = m[1];
+        if (!classMembers.has(m[1])) classMembers.set(m[1], []);
+      }
+
+      // 2. Méthodes : [modifiers] ReturnType name(params) {
+      const methRe = /\b(?:public|private|protected|static|final|synchronized|abstract|\s)*([A-Za-z_][A-Za-z0-9_<>\[\], ?]*)\s+([a-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*(?:throws\s+[A-Za-z0-9_,\s]+)?\{/g;
+      while ((m = methRe.exec(clean)) !== null) {
+        const ret = m[1].trim();
+        const name = m[2];
+        const rawParams = m[3].trim();
+        if (JAVA_RESERVED.has(name) || JAVA_RESERVED.has(ret)) continue;
+        const paramNames = rawParams
+          ? rawParams.split(',').map(function (p) {
+              const parts = p.trim().split(/\s+/);
+              return parts[parts.length - 1] || 'arg';
+            })
+          : [];
+        const snippetArgs = paramNames.map(function (pn, idx) {
+          return '${' + (idx + 1) + ':' + pn + '}';
+        }).join(', ');
+        const insertText = name + '(' + snippetArgs + ')';
+        const detail = ret + ' ' + name + '(' + rawParams + ')';
+
+        if (!methods.has(name)) {
+          methods.set(name, { label: name, insertText: insertText, detail: detail, snippet: paramNames.length > 0 });
+        }
+        if (currentClass && classMembers.has(currentClass)) {
+          classMembers.get(currentClass).push({
+            label: name,
+            kind: 'Method',
+            insertText: insertText,
+            detail: detail,
+            snippet: paramNames.length > 0
+          });
+        }
+
+        // Paramètres de méthode dans le fichier courant -> variables locales
+        if (entry.isCurrent && rawParams) {
+          rawParams.split(',').forEach(function (p) {
+            const pm = p.trim().match(/^(?:final\s+)?([A-Za-z_][A-Za-z0-9_<>\[\].]*)\s+([a-zA-Z_][A-Za-z0-9_]*)$/);
+            if (pm && !JAVA_RESERVED.has(pm[2])) {
+              vars.set(pm[2], pm[1].replace(/<.*>/, ''));
+            }
+          });
+        }
+      }
+
+      // 3. Variables locales et attributs (dans le fichier courant)
+      if (entry.isCurrent) {
+        const varRe = /\b(?:final\s+)?([A-Z][A-Za-z0-9_]*(?:<[^;{}()]*>)?(?:\[\])?|int|long|double|float|boolean|char|byte|short|var)\s+([a-z_][A-Za-z0-9_]*)\s*(?:=|;|,|\))/g;
+        while ((m = varRe.exec(clean)) !== null) {
+          const type = m[1].replace(/<.*>/, '').replace(/\[\]$/, '');
+          const name = m[2];
+          if (!JAVA_RESERVED.has(name) && !methods.has(name)) {
+            vars.set(name, type);
+          }
+        }
+      }
+    });
+
+    return { vars: vars, methods: methods, classes: classes, classMembers: classMembers };
+  }
+
   function registerJavaCompletions(monaco) {
     monaco.languages.registerCompletionItemProvider('java', {
       triggerCharacters: ['.', '@'],
@@ -119,16 +313,92 @@
           startColumn: word.startColumn,
           endColumn: word.endColumn
         };
-        const suggestions = JAVA_COMPLETIONS.map(function (item) {
-          return {
+        const fullText = model.getValue();
+        const symbols = extractJavaSymbols(fullText);
+
+        // Détection d'accès membre : "identifiant." avant le curseur
+        const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+        const dotMatch = linePrefix.match(/([A-Za-z_][A-Za-z0-9_]*)\.\w*$/);
+        if (dotMatch) {
+          const target = dotMatch[1];
+          const resolvedType = symbols.vars.get(target) || target;
+          const memberList = symbols.classMembers.get(resolvedType) || JAVA_STD_MEMBERS[resolvedType] || [];
+          if (memberList.length) {
+            return {
+              suggestions: memberList.map(function (item) {
+                return {
+                  label: item.label,
+                  kind: monaco.languages.CompletionItemKind[item.kind] || monaco.languages.CompletionItemKind.Method,
+                  insertText: item.insertText,
+                  insertTextRules: item.snippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
+                  detail: item.detail,
+                  sortText: '0_' + item.label,
+                  range: range
+                };
+              })
+            };
+          }
+        }
+
+        const suggestions = [];
+        const seen = new Set();
+
+        // 1. Variables déclarées dans le fichier
+        symbols.vars.forEach(function (type, name) {
+          if (seen.has(name)) return;
+          seen.add(name);
+          suggestions.push({
+            label: name,
+            kind: monaco.languages.CompletionItemKind.Variable,
+            insertText: name,
+            detail: type + ' (variable)',
+            sortText: '0_var_' + name,
+            range: range
+          });
+        });
+
+        // 2. Méthodes déclarées dans le projet
+        symbols.methods.forEach(function (m, name) {
+          if (seen.has(name)) return;
+          seen.add(name);
+          suggestions.push({
+            label: m.label,
+            kind: monaco.languages.CompletionItemKind.Method,
+            insertText: m.insertText,
+            insertTextRules: m.snippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
+            detail: m.detail,
+            sortText: '0_meth_' + name,
+            range: range
+          });
+        });
+
+        // 3. Classes déclarées dans le projet
+        symbols.classes.forEach(function (cls) {
+          if (seen.has(cls)) return;
+          seen.add(cls);
+          suggestions.push({
+            label: cls,
+            kind: monaco.languages.CompletionItemKind.Class,
+            insertText: cls,
+            detail: 'Classe du projet',
+            sortText: '0_cls_' + cls,
+            range: range
+          });
+        });
+
+        // 4. Snippets et mots-clés Java standard
+        JAVA_COMPLETIONS.forEach(function (item) {
+          suggestions.push({
             label: item.label,
             kind: monaco.languages.CompletionItemKind[item.kind] || monaco.languages.CompletionItemKind.Text,
             insertText: item.insertText,
             insertTextRules: item.snippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
             detail: item.detail,
+            sortText: '1_' + item.label,
             range: range
-          };
+          });
         });
+
         return { suggestions: suggestions };
       }
     });

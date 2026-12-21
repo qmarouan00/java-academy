@@ -4,7 +4,7 @@ window.JAVA_ACADEMY_CHAPTERS.push({
   number: 4,
   title: 'Bases de données et SQL',
   duration: '3 h 30',
-  description: 'Maîtriser le serveur de base de données MySQL, les langages SQL (LDD/LMD), le moteur InnoDB, l’intégrité des données, les jointures, les privilèges et le schéma DBFSTetouan — aligné sur le CH4, TD3 et TD4.',
+  description: 'Maîtriser le serveur de base de données MySQL, les langages SQL (LDD/LMD), le moteur InnoDB, l’intégrité des données, les jointures, les privilèges et le schéma DBFSTetouan.',
   topics: [
     {
       id: 'ch4-serveur-sgbd',
@@ -142,7 +142,7 @@ mysql> DESCRIBE ETUDIANT;
 - Le **LDD / DDL** (*Data Definition Language*) définit la **structure** de la base : \`CREATE DATABASE\`, \`CREATE TABLE\`, \`ALTER TABLE\`, \`DROP TABLE\`, \`DROP DATABASE\`.
 - Encodage recommandé : **\`CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci\`** (gère tous les accents français, l’arabe et Unicode complet ; \`_ci\` = tri insensible à la casse).
 - Utilisez \`IF NOT EXISTS\` / \`IF EXISTS\` pour rendre vos scripts SQL **rejouables** sans erreur.
-- **Moteur de stockage** : déclarez toujours **\`ENGINE=InnoDB\`**, seul moteur MySQL standard qui applique réellement les **clés étrangères** et les **transactions (commit/rollback)** — contrairement à **MyISAM**.
+- **Moteur de stockage** : déclarez toujours **\`ENGINE=InnoDB\`**, seul moteur MySQL standard qui applique réellement les **clés étrangères** et les **transactions (commit/rollback)** : contrairement à **MyISAM**.
 
 ## Création de base et de tables en SQL (LDD)
 
@@ -744,7 +744,7 @@ Pour exécuter un script SQL sans erreur de clé étrangère, il faut **toujours
 3. \`ETUDIANT\` (référence \`FILIERE\`), \`MODULE\` (référence \`FILIERE\` et \`PROFESSEUR\`)
 4. \`NOTE\` (référence \`ETUDIANT\` et \`MODULE\`)
 
-## Extrait corrigé — Schémas d’examen 2026
+## Extrait corrigé : Schémas d’examen 2026
 
 \`\`\`sql
 -- Examen Normale 2026 : StoreDB

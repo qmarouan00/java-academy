@@ -188,7 +188,7 @@ public class Connexion {
 | **1062** | \`23000\` | Doublon \`PRIMARY KEY\` ou \`UNIQUE\` (ex. même CNE) | Afficher « CNE ou APOGEE déjà enregistré » |
 | **1451 / 1452** | \`23000\` | Violation de clé étrangère (\`FOREIGN KEY\`) | Vérifier l’existence du parent ou supprimer les enfants |
 
-:::exam Question 1 — Examen Normale 2026 (StoreDB, 2 pts)
+:::exam Question 1 : Examen Normale 2026 (StoreDB, 2 pts)
 Pour écrire \`ConnexionBD\` à l’examen : déclarez les constantes \`URL = "jdbc:mysql://localhost:3306/StoreDB"\`, \`USER\`, \`PASSWORD\`, une méthode \`public static Connection getConnection() throws SQLException\` appelant \`DriverManager.getConnection(URL, USER, PASSWORD)\` (avec \`Class.forName("com.mysql.cj.jdbc.Driver")\` si demandé).
 :::
 
@@ -744,13 +744,13 @@ idEtudiant[INT] | nom[VARCHAR] | nomFiliere[VARCHAR]
       content: `## L'essentiel
 
 - **TD 3 (Q2–Q5) & TD 4 (Q1–Q3)** : classe \`Connexion\` + classes de gestion CRUD (\`GestionEtudiant\`, \`GestionFiliere\`, \`GestionModule\`, \`GestionNote\`) sur \`DBFSTetouan\` avec \`PreparedStatement\` et \`ResultSet\`.
-- **Examen Normale 2026 — Problème \`StoreDB\`** :
+- **Examen Normale 2026 : Problème \`StoreDB\`** :
   - **Q1 (2 pts)** : classe \`ConnexionBD\` connectée à \`StoreDB\`.
   - **Q3 (3 pts)** : \`addproduct()\` valide les champs, insère dans \`Produit\` avec \`PreparedStatement\` (et \`rollback()\` en cas d’erreur).
   - **Q4 (2 pts)** : \`loadproduct()\` charge tous les produits avec \`INNER JOIN Categorie\` pour afficher \`NomCat\` au lieu de \`RefCategorie\`.
   - **Q5 (2 pts)** : \`importproducts()\` lit le fichier \`listprd.xls\` (\`NomPrd \\t Prix \\t RefCategorie\`) et insère les produits en base.
 
-## Corrigé type — Examen Normale 2026 (Q1, Q3, Q4)
+## Corrigé type : Examen Normale 2026 (Q1, Q3, Q4)
 
 \`\`\`java
 // Q1 : ConnexionBD
