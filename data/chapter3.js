@@ -704,11 +704,31 @@ Mentions >= 14 : 2
       title: 'TD 2 et examen : Gestion universitaire (Map, fichiers ;) et Collections',
       content: `## L'essentiel
 
-- **TD 2 : Gestion Universitaire (FST Tétouan)** : application console combinant **POO** (\`Personne\` abstraite → \`Etudiant\`, \`Professeur\`, \`Administrateur\`), **Collections** (\`Map<String, Etudiant>\` sans doublon d’identifiant), **Fichiers structurés** (séparateur \`;\`) et **Exceptions** (\`IOException\`, \`IllegalArgumentException\`).
-- **Architecture TD 2** :
-  - \`Etudiant.ligneFichier()\` sérialise une fiche en \`"ID;Nom;Prenom;CNE;Filiere;Niveau"\`.
-  - \`GestionEtudiants\` encapsule une \`LinkedHashMap<String, Etudiant>\` et assure les 5 opérations CRUD : \`ajouter\`, \`modifier\`, \`supprimer\`, \`rechercher\`, \`afficherTous\`.
-  - \`FichierUtil\` charge au démarrage (\`chargerEtudiants\`) et sauvegarde après chaque modification (\`sauvegarderEtudiants\`).
+:::enonce Série N° 2 (TD 2) — Gestion Universitaire (Console, POO, Collections & Fichiers)
+La Faculté des Sciences de Tétouan souhaite développer une application Java en mode console pour gérer les étudiants, professeurs et administrateurs, avec persistance dans des fichiers texte structurés.
+
+### Modélisation (POO)
+Créer une classe abstraite \`Personne\` (\`identifiant\`, \`nom\`, \`prenom\`). Définir les classes \`Etudiant\`, \`Professeur\` et \`Administrateur\` qui héritent de \`Personne\`, avec leurs attributs propres (ex. \`CNE\`, \`filiere\`, \`niveau\` pour \`Etudiant\`).
+
+### POO et chaînes
+Assurer l'encapsulation des attributs. Redéfinir \`afficherInformations()\` dans les classes dérivées. Prévoir au moins une surcharge de constructeur ou de méthode. Utiliser \`String\` pour vérifier et manipuler les noms, prénoms et identifiants.
+
+### Collections
+Utiliser une collection \`Map\` ou \`Set\` pour conserver les étudiants en mémoire et éviter les doublons d'identifiant.
+
+### Fichiers et exceptions
+Enregistrer et charger les étudiants depuis un fichier texte structuré (un étudiant par ligne, champs séparés par \`;\`). Prévoir un fichier distinct pour les professeurs et les administrateurs, et gérer les exceptions liées aux opérations de fichiers.
+
+### Menu et traitements
+Mettre en place un menu textuel répétitif traité avec \`switch\` proposant :
+1. Ajouter un étudiant
+2. Modifier un étudiant
+3. Supprimer un étudiant
+4. Rechercher un étudiant
+5. Afficher tous les étudiants
+0. Quitter
+:::
+
 - **Examen Normale 2026 : Q7 (2 pts)** : expliquer la différence entre \`List\`, \`Set\` et \`Map\` avec un exemple d’implémentation et un usage typique chacun.
 
 ## Corrigé synthèse : TD 2 (GestionEtudiants + FichierUtil)

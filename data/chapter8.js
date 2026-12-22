@@ -1030,8 +1030,30 @@ ID	NomPrd	Prix	Categorie
       title: 'TD & Examen : StoreDB (Normale 2026) et Utilisateurs (Rattrapage 2026)',
       content: `## L'essentiel
 
-- Ce sujet réunit les corrigés essentiels des deux examens 2026 de la FS Tétouan en **Swing + JDBC**.
-- **Examen Normale 2026 : *Gestion de Store* (Q1–Q5, 12 pts)** : \`ConnexionBD\`, interface Swing (\`txtNom\`, \`spPrix\`, \`slPromo\`, \`cbCat\`, \`jtProduit\`, \`btnAdd\`/\`btnLoad\`/\`btnImport\`), \`addproduct()\` transactionnel (\`setAutoCommit(false)\`, \`commit\`, \`rollback\`), \`loadproduct()\` avec \`INNER JOIN\`, et \`importproducts()\` depuis \`listprd.xls\`.
+:::enonce Série N° 5 (TD 5) — Interfaces Graphiques Swing/AWT & Profils Utilisateurs
+Faire évoluer l'application *Gestion Universitaire* (Java + MySQL \`DBFSTetouan\`) avec des interfaces graphiques Swing/AWT pour gérer départements, professeurs, filières, modules et étudiants selon le profil connecté.
+
+### Partie 1 : Interfaces graphiques de gestion (CRUD)
+Chaque interface doit proposer :
+1. **Ajouter** : saisir un nouvel élément et l'enregistrer en base.
+2. **Modifier** : sélectionner un élément existant, charger le formulaire et sauvegarder.
+3. **Supprimer** : demander une confirmation avant suppression.
+4. **Afficher** : visualiser les éléments dans un tableau (\`JTable\`).
+5. **Rechercher** : retrouver par identifiant ou nom.
+
+### Contraintes de réalisation
+- Utiliser JDBC et \`PreparedStatement\` sur \`DBFSTetouan\`.
+- Pour les clés étrangères, afficher les noms descriptifs (département, filière, professeur) dans des listes déroulantes (\`JComboBox\`) au lieu des IDs techniques.
+- Valider les saisies et afficher des boîtes de dialogue (« Ajouté avec succès ! », « Modifié avec succès ! », « Supprimé avec succès ! », « Veuillez vérifier les informations saisies. »).
+
+### Partie 2 : Authentification et 3 profils
+Créer un écran de connexion avec \`JTextField\` (Login), \`JPasswordField\` (Mot de passe), \`JComboBox\` (Type d'utilisateur), « Se connecter » et « Annuler » :
+1. **Administrateur** : accès complet CRUD (départements, professeurs, filières, modules, étudiants).
+2. **Professeur** : espace personnel, ses modules et étudiants associés.
+3. **Étudiant** : espace personnel, sa filière, ses modules et ses notes.
+:::
+
+- **Examen Normale 2026 : *Gestion de Store* (Q1–Q5, 12 pts)** : \`ConnexionBD\`, interface Swing (\`txtNom\`, \`spPrix\`, \`slPromo\`, \`cbCat\`, \`jtProduit\`, \`btnAdd\`/\`btnLoad\`/\`btnImport\`), \`addproduct()\` transactionnel, \`loadproduct()\` avec \`INNER JOIN\`, et \`importproducts()\` depuis \`listprd.xls\`.
 - **Examen Rattrapage 2026 : *Contrôle d’accès* (Q1, Q2, Q4, Q5, 16 pts)** : inscription \`User\` + écriture dans \`User.xls\`, authentification + enregistrement \`Connect\` (Date/Heure), suppression par \`IDUser\` avec \`JOptionPane.showConfirmDialog\`.
 
 ## Exercice 1 : Examen Normale 2026 : \`ConnexionBD\` et \`addproduct()\` transactionnel

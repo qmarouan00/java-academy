@@ -709,18 +709,38 @@ $ mvn clean package
       title: 'TD 1 et exercices type examen : fondamentaux de Java',
       content: `## L'essentiel
 
-- Ce sujet regroupe les exercices fondamentaux de la **Série N° 1 (TD 1)** et des **TP 1 à 6** du cours CH1 (FST Tétouan) :
-  - **Ex. 1 (TP1)** : calcul du **Prix Brut** (\`float\`) à partir du Prix Net et d’une TVA constante de 20 %.
-  - **Ex. 2–3 (TP2–TP3)** : maximum entre deux entiers et **calculateur** (\`+\`, \`-\`, \`*\`, \`/\`) avec \`switch\` et contrôle de la division par zéro.
-  - **Ex. 4 (TP4)** : **factorielle** \`N!\` avec gestion du cas \`0! = 1\`.
-  - **Ex. 5 & TP6** : **gestion des notes** (jusqu’à 30 étudiants) découpée en méthodes \`moyenne\` et \`trierDecroissant\`.
+:::enonce Série N° 1 (TD 1) — Fondamentaux de Java et POO
+IIDL S5 · Développement d'Application en JAVA · Faculté des Sciences de Tétouan
 
-## Énoncés clés du TD 1 (Série N° 1)
+### Exercice 1 : Calcul du Prix Brut
+Écrire un programme qui calcule le **Prix Brut** (type \`float\`) d'un article à partir du **Prix Net** (type \`float\`) et du pourcentage de **TVA (20 %)** :
+- Formule : \`prixBrut = prixNet * (1 + TVA)\` (attention au suffixe \`f\` sur \`0.20f\`).
 
-1. **Prix Brut (Ex. 1)** : à partir de \`prixNet\` (\`float\`) et \`TVA = 0.20f\`, calculer \`prixBrut = prixNet * (1 + TVA)\` (attention au suffixe \`f\` sur les littéraux \`float\`).
-2. **Calculateur (Ex. 3)** : lire deux entiers \`A\`, \`B\` et un opérateur \`op\` (\`+\`, \`-\`, \`*\`, \`/\`), afficher le résultat via \`switch\` en refusant \`B == 0\` pour la division.
-3. **Factorielle (Ex. 4)** : calculer \`N! = 1 × 2 × ... × N\` avec \`0! = 1\` et type \`long\` pour éviter le débordement rapide de \`int\` (dès \`13!\`).
-4. **Gestion des notes (Ex. 5 & TP 6)** : stocker les notes dans un tableau (max 30 étudiants), écrire une méthode \`moyenne(double[] notes, int n)\` et une méthode \`trierDecroissant(double[] notes, int n)\`.
+### Exercice 2 : Maximum entre A et B
+Écrire un programme JAVA qui lit deux valeurs entières (\`A\` et \`B\`) au clavier et qui affiche la plus grande des deux valeurs.
+
+### Exercice 3 : Calculateur
+Écrire un programme JAVA qui permet de saisir une expression arithmétique composée de :
+1. Deux entiers \`A\` et \`B\`.
+2. Une opération \`OP\` (\`+\`, \`-\`, \`*\` ou \`/\`).
+3. Afficher le résultat selon l'opération demandée (en gérant la division par zéro).
+
+### Exercice 4 : Calcul de la factorielle de N (N!)
+Écrire un programme JAVA qui calcule la factorielle : \`N! = 1 * 2 * 3 * ... * (N-1) * N\` d'un entier \`N\`, en respectant \`0! = 1\`.
+
+### Exercice 5 : Gestion des notes
+Écrire un programme JAVA qui permet de saisir les notes pour une classe de 05 étudiants, puis affiche la moyenne des notes.
+
+### Exercice 6 : Gestion des Étudiants (Méthodes / Tableaux)
+1. Créer une classe \`Etudiant\` avec : \`nom\` (\`String\`), \`age\` (\`int\`), \`moyenne\` (\`double\`).
+2. Ajouter un constructeur, \`afficherDetails()\`, et \`estAdmis()\` (\`true\` si \`moyenne >= 10\`).
+3. Dans \`main\`, créer plusieurs objets \`Etudiant\`, afficher leurs détails et indiquer s'ils sont admis.
+
+### Exercice 7 : Gestion des employés d'une entreprise
+1. Créer une classe \`Employe\` (\`nom\`, \`prenom\`, \`salaire\`) avec constructeur et \`afficherDetails()\`.
+2. Créer une classe \`Manager\` héritant de \`Employe\` avec un attribut \`prime\` (\`double\`), un constructeur initialisant tous les attributs et \`afficherDetails()\` redéfinie.
+3. Dans \`Main\`, créer un tableau d'employés contenant des \`Employe\` et des \`Manager\`, puis afficher leurs détails.
+:::
 
 ## Corrigé type : Calculateur et tri décroissant
 

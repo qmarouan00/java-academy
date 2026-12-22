@@ -743,7 +743,16 @@ idEtudiant[INT] | nom[VARCHAR] | nomFiliere[VARCHAR]
       title: 'TD 3, TD 4 et Examen StoreDB : CRUD JDBC complet',
       content: `## L'essentiel
 
-- **TD 3 (Q2–Q5) & TD 4 (Q1–Q3)** : classe \`Connexion\` + classes de gestion CRUD (\`GestionEtudiant\`, \`GestionFiliere\`, \`GestionModule\`, \`GestionNote\`) sur \`DBFSTetouan\` avec \`PreparedStatement\` et \`ResultSet\`.
+:::enonce Série N° 3 (TD 3) — Gestion Universitaire avec MySQL & JDBC
+Application Java orientée objet connectée à la base de données MySQL \`DBFSTetouan\` via JDBC, avec interface textuelle par menus \`switch\`.
+
+### Modèle objet et base \`DBFSTetouan\`
+Modéliser la hiérarchie \`Personne\` (abstraite : \`id\`, \`nom\`, \`prenom\`, \`email\`) → \`Etudiant\` (\`cne\`, \`apogee\`), \`Professeur\` (\`specialite\`), \`Administrateur\`, ainsi que les entités \`Departement\`, \`Service\`, \`Filiere\`, \`Module\` et \`Note\`.
+
+### Classe de connexion et CRUD JDBC
+Développer la classe \`Connexion\` et les classes de gestion (\`GestionEtudiant\`, \`GestionProfesseur\`, \`GestionDepartement\`…) assurant les 5 opérations : \`ajouter\`, \`modifier\`, \`supprimer\`, \`rechercher\` et \`afficher\` via \`PreparedStatement\` et \`ResultSet\`.
+:::
+
 - **Examen Normale 2026 : Problème \`StoreDB\`** :
   - **Q1 (2 pts)** : classe \`ConnexionBD\` connectée à \`StoreDB\`.
   - **Q3 (3 pts)** : \`addproduct()\` valide les champs, insère dans \`Produit\` avec \`PreparedStatement\` (et \`rollback()\` en cas d’erreur).

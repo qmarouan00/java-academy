@@ -656,7 +656,30 @@ Vérification mauvais mdp (Amine) : false
       title: 'TD 4 (Parties 1 & 2) et Examen de Rattrapage 2026 : transactions et contrôle d’accès',
       content: `## L'essentiel
 
-- **TD 4 : Partie 2 (Q5–Q8)** : authentification multi-profils (\`ETUDIANT\`, \`PROFESSEUR\`, \`ADMINISTRATEUR\`) sur \`DBFSTetouan\` avec \`PreparedStatement\`, hachage \`BCrypt\`, compteur \`ConnectionNbr\` et horodatage \`DerniereConnexion\`.
+:::enonce Série N° 4 (TD 4) — Transactions JDBC, Authentification & Sécurité
+Compléter l'application *Gestion Universitaire* (\`DBFSTetouan\`) avec la gestion des filières, modules, étudiants, évaluations, les suppressions transactionnelles et l'authentification sécurisée.
+
+### Q1. Gestion des filières et des modules
+Développer \`GestionFiliere\` et \`GestionModule\` (CRUD : Ajouter, Modifier, Supprimer, Rechercher, Afficher) en respectant les associations entre filières et modules.
+
+### Q2. Gestion des étudiants
+Compléter \`GestionEtudiant\` (CRUD), permettre d'inscrire un étudiant dans une filière existante et d'afficher les étudiants inscrits dans une filière donnée.
+
+### Q3. Gestion des évaluations
+Développer \`GestionNote\` (ajouter, modifier, rechercher, afficher) : chaque note est associée à un étudiant, un module, une session (\`Normale\` ou \`Rattrapage\`) et une année universitaire par défaut \`2026/2027\`. Vérifier que la note est comprise entre \`0\` et \`20\`.
+
+### Q4. Suppression avec transactions JDBC
+Implémenter avec \`setAutoCommit(false)\`, \`commit()\` et \`rollback()\` :
+- Suppression d'un étudiant et de toutes ses évaluations associées.
+- Suppression d'une filière, de ses modules et évaluations (sans supprimer les étudiants inscrits, qui doivent être réaffectés préalablement).
+
+### Q5–Q6. Comptes utilisateurs et authentification
+Créer la table \`COMPTE_UTILISATEUR\` (\`login\`, mot de passe haché, dernière date de connexion, référence administrateur). Développer \`GestionAuthentification\` pour vérifier les identifiants et mettre à jour la dernière date de connexion.
+
+### Q7–Q8. Protection contre les injections SQL & intégration
+Sécuriser obligatoirement les requêtes d'authentification avec \`PreparedStatement\` et hacher les mots de passe avec \`BCrypt\`. Intégrer l'authentification dans \`Main\` et tester les tentatives non autorisées et d'injection SQL.
+:::
+
 - **Examen de Rattrapage 2026 : Gestion des utilisateurs et contrôle d’accès** :
   - **Tables** : \`User(IDUser, NomComplet, Login, Passwd, Email, Telephone, Adresse)\` et \`Connect(IDConnect, IDUser FK, DateConnect, HeureConnect)\`.
   - **Q2 (4 pts)** : \`saveuser()\` insère l’utilisateur en base (\`PreparedStatement\` + mot de passe haché) et l’ajoute dans \`User.xls\`.

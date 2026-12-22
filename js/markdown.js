@@ -15,7 +15,8 @@
     definition: { fallback: 'Définition' },
     info: { fallback: 'Bon à savoir' },
     memo: { fallback: 'Moyen mnémotechnique' },
-    diagram: { fallback: 'Schéma' }
+    diagram: { fallback: 'Schéma' },
+    enonce: { fallback: 'Énoncé officiel du TD' }
   };
 
   const JAVA_KEYWORDS = 'abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|var|record|sealed|permits|yield|true|false|null';
@@ -211,6 +212,51 @@
         i++; // fermeture :::
         const meta = CALLOUT_META[type] || { fallback: 'Note' };
         const title = customTitle || meta.fallback;
+        if (type === 'enonce') {
+          const items = [];
+          let intro = [];
+          let current = null;
+          buf.forEach(function (rawLine) {
+            const m = rawLine.match(/^###\s+(.+)$/);
+            if (m) {
+              if (current) items.push(current);
+              current = { title: m[1].trim(), lines: [] };
+            } else if (current) {
+              current.lines.push(rawLine);
+            } else {
+              intro.push(rawLine);
+            }
+          });
+          if (current) items.push(current);
+
+          let enonceHtml = '<div class="td-enonce">';
+          enonceHtml += '<div class="td-enonce-head">';
+          enonceHtml += '<span class="td-enonce-badge">Énoncé original · FST Tétouan</span>';
+          enonceHtml += '<h3 class="td-enonce-title">' + escapeHtml(title) + '</h3>';
+          enonceHtml += '</div>';
+          if (intro.join('').trim()) {
+            enonceHtml += '<div class="td-enonce-intro">' + parseBlocks(intro) + '</div>';
+          }
+          if (items.length) {
+            enonceHtml += '<div class="td-enonce-list">';
+            items.forEach(function (it, idx) {
+              const openAttr = idx === 0 ? ' open' : '';
+              const num = String(idx + 1).padStart(2, '0');
+              enonceHtml += '<details class="td-q-card"' + openAttr + '>';
+              enonceHtml += '<summary class="td-q-summary">';
+              enonceHtml += '<span class="td-q-num">' + num + '</span>';
+              enonceHtml += '<span class="td-q-title">' + renderInline(it.title) + '</span>';
+              enonceHtml += '</summary>';
+              enonceHtml += '<div class="td-q-body">' + parseBlocks(it.lines) + '</div>';
+              enonceHtml += '</details>';
+            });
+            enonceHtml += '</div>';
+          }
+          enonceHtml += '</div>';
+          out.push(enonceHtml);
+          continue;
+        }
+
         const bodyHtml = type === 'diagram'
           ? '<pre class="diagram-pre">' + escapeHtml(buf.join('\n').replace(/^\n+|\n+$/g, '')) + '</pre>'
           : parseBlocks(buf);
