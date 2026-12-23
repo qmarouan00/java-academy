@@ -56,8 +56,10 @@ concepts before writing one line of Java:
    `Ln/Col`, `fichiers`) rather than learner-native, unless the user opts into
    IDE mode.
 6. **Themes**: done on branch `feat/new-themes` (not merged into `master`):
-   2 new dark palettes (`Midnight`, `Dusk`) and 2 new light palettes (`Sage`,
-   `Mist`), bringing the total to 9.
+   **16 palettes** — 8 dark (`Obsidian`, `Roast`, `Forest`, `Midnight`,
+   `Dusk`, `Carbon`, `Solar`, `Wine`) and 8 light (`Daylight`, `Cahier`,
+   `Sage`, `Mist`, `Blush`, `Chalk`, `Honey`, `Lilac`). The popover scrolls
+   vertically above the font section.
 
 ---
 

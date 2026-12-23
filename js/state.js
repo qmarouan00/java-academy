@@ -107,10 +107,17 @@
     forest: { theme: 'dark', label: 'Forest' },
     midnight: { theme: 'dark', label: 'Midnight' },
     dusk: { theme: 'dark', label: 'Dusk' },
+    carbon: { theme: 'dark', label: 'Carbon' },
+    solar: { theme: 'dark', label: 'Solar' },
+    wine: { theme: 'dark', label: 'Wine' },
     daylight: { theme: 'light', label: 'Daylight' },
     cahier: { theme: 'light', label: 'Cahier' },
     sage: { theme: 'light', label: 'Sage' },
-    mist: { theme: 'light', label: 'Mist' }
+    mist: { theme: 'light', label: 'Mist' },
+    blush: { theme: 'light', label: 'Blush' },
+    chalk: { theme: 'light', label: 'Chalk' },
+    honey: { theme: 'light', label: 'Honey' },
+    lilac: { theme: 'light', label: 'Lilac' }
   };
 
   /* --------------------------- Polices monospace --------------------------- */
