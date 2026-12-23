@@ -105,8 +105,12 @@
     obsidian: { theme: 'dark', label: 'Obsidian' },
     roast: { theme: 'dark', label: 'Roast' },
     forest: { theme: 'dark', label: 'Forest' },
+    midnight: { theme: 'dark', label: 'Midnight' },
+    dusk: { theme: 'dark', label: 'Dusk' },
     daylight: { theme: 'light', label: 'Daylight' },
-    cahier: { theme: 'light', label: 'Cahier' }
+    cahier: { theme: 'light', label: 'Cahier' },
+    sage: { theme: 'light', label: 'Sage' },
+    mist: { theme: 'light', label: 'Mist' }
   };
 
   /* --------------------------- Polices monospace --------------------------- */

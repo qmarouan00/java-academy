@@ -41,7 +41,7 @@ node server.js          # ou : npm start
 - **Écran scindé** : leçon Markdown à gauche (titres, tableaux, schémas ASCII, encadrés `:::exam`, `:::piege`, `:::astuce`…), studio à droite, séparateur redimensionnable avec barres d'outils adaptatives.
 - **Barre latérale** : les 10 modules et leurs sujets, filtres de navigation, coche de fin de chapitre, anneau et barre de progression globale, plus une barre de progression de lecture.
 - **Palette de commandes** (`Ctrl + K` / `Cmd + K`) et **recherche globale** (`/`) : accès rapide aux chapitres, sujets, thèmes, polices de code et actions ; recherche insensible à la casse et aux accents, extraits contextuels, ouverture automatique des sections repliées, navigation clavier (↑ ↓ Entrée Échap).
-- **Thème sombre / clair**, **5 palettes** mémorisées (`Obsidian`, `Roast`, `Forest`, `Daylight`, `Cahier`), **4 polices de code** (`IBM Plex Mono`, `Source Code Pro`, `Fira Code` avec ligatures, `JetBrains Mono`) avec réglage de taille, et interface **responsive** (sur mobile : onglets Cours / Playground en bas, tiroir latéral).
+- **Thème sombre / clair**, **9 palettes** mémorisées (`Obsidian`, `Roast`, `Forest`, `Midnight`, `Dusk`, `Daylight`, `Cahier`, `Sage`, `Mist`), **4 polices de code** (`IBM Plex Mono`, `Source Code Pro`, `Fira Code` avec ligatures, `JetBrains Mono`) avec réglage de taille, et interface **responsive** (sur mobile : onglets Cours / Playground en bas, tiroir latéral).
 - **Progression et code sauvegardés** dans `localStorage` (`java-academy:state:v1`, `java-academy:onboarding-dismissed:v1`).
 
 ### Studio Java

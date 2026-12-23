@@ -218,6 +218,84 @@
   --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
+/* Deep midnight-blue study theme */
+[data-palette="midnight"] {
+  color-scheme: dark;
+  --bg: #080c14;
+  --surface: #0d131d;
+  --surface-elevated: #131b29;
+  --surface-hover: #1a2435;
+  --border: rgba(214, 228, 255, 0.08);
+  --border-strong: rgba(214, 228, 255, 0.16);
+
+  --text: #e8eef8;
+  --text-prose: #d3deee;
+  --text-secondary: #98a9bf;
+  --text-muted: #7c8ea6;
+
+  --accent: #58c4d8;
+  --accent-solid: #0e7490;
+  --accent-solid-hover: #0c637c;
+  --accent-soft: rgba(88, 196, 216, 0.12);
+
+  --green: #4fc08d;
+  --green-soft: rgba(79, 192, 141, 0.12);
+  --amber: #e3b341;
+  --amber-soft: rgba(227, 179, 65, 0.13);
+  --red: #e9686c;
+  --red-soft: rgba(233, 104, 108, 0.13);
+
+  --tok-kw: #6fb7ff;
+  --tok-type: #5fd0d8;
+  --tok-str: #8fd18b;
+  --tok-num: #e8c07a;
+  --tok-comment: #7c8ea6;
+  --tok-anno: #c4a3f0;
+
+  --scrollbar-thumb: rgba(214, 228, 255, 0.12);
+  --scrollbar-thumb-hover: rgba(214, 228, 255, 0.22);
+  --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Quiet aubergine evening theme */
+[data-palette="dusk"] {
+  color-scheme: dark;
+  --bg: #100d15;
+  --surface: #16121d;
+  --surface-elevated: #1e1929;
+  --surface-hover: #272035;
+  --border: rgba(245, 230, 255, 0.08);
+  --border-strong: rgba(245, 230, 255, 0.15);
+
+  --text: #f1ebf7;
+  --text-prose: #ddd3e8;
+  --text-secondary: #b0a1c0;
+  --text-muted: #93849f;
+
+  --accent: #e28ba6;
+  --accent-solid: #a84363;
+  --accent-solid-hover: #8f3654;
+  --accent-soft: rgba(226, 139, 166, 0.13);
+
+  --green: #74c69d;
+  --green-soft: rgba(116, 198, 157, 0.12);
+  --amber: #e2b05a;
+  --amber-soft: rgba(226, 176, 90, 0.13);
+  --red: #e36b72;
+  --red-soft: rgba(227, 107, 114, 0.13);
+
+  --tok-kw: #f09ab5;
+  --tok-type: #d7b46a;
+  --tok-str: #9bcf9b;
+  --tok-num: #e6bd7f;
+  --tok-comment: #93849f;
+  --tok-anno: #b9a1e6;
+
+  --scrollbar-thumb: rgba(245, 230, 255, 0.12);
+  --scrollbar-thumb-hover: rgba(245, 230, 255, 0.22);
+  --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.52);
+}
+
 /* Crisp daylight theme */
 [data-palette="daylight"] {
   color-scheme: light;
@@ -294,6 +372,84 @@
   --scrollbar-thumb: rgba(60, 46, 30, 0.16);
   --scrollbar-thumb-hover: rgba(60, 46, 30, 0.28);
   --shadow-elevated: 0 12px 32px rgba(60, 46, 30, 0.13);
+}
+
+/* Soft sage-green paper theme */
+[data-palette="sage"] {
+  color-scheme: light;
+  --bg: #f4f6f1;
+  --surface: #fcfdf9;
+  --surface-elevated: #e8eee2;
+  --surface-hover: #dde6d5;
+  --border: rgba(35, 55, 40, 0.1);
+  --border-strong: rgba(35, 55, 40, 0.18);
+
+  --text: #1b241c;
+  --text-prose: #2b362c;
+  --text-secondary: #4c5c4e;
+  --text-muted: #5f7060;
+
+  --accent: #2f6f4f;
+  --accent-solid: #2f6f4f;
+  --accent-solid-hover: #255c40;
+  --accent-soft: rgba(47, 111, 79, 0.11);
+
+  --green: #1f7a49;
+  --green-soft: rgba(31, 122, 73, 0.11);
+  --amber: #8f6208;
+  --amber-soft: rgba(143, 98, 8, 0.11);
+  --red: #bf3434;
+  --red-soft: rgba(191, 52, 52, 0.1);
+
+  --tok-kw: #2a6b4a;
+  --tok-type: #1c6076;
+  --tok-str: #2f6d37;
+  --tok-num: #8a5a09;
+  --tok-comment: #5f7060;
+  --tok-anno: #6c478f;
+
+  --scrollbar-thumb: rgba(35, 55, 40, 0.17);
+  --scrollbar-thumb-hover: rgba(35, 55, 40, 0.29);
+  --shadow-elevated: 0 12px 32px rgba(35, 55, 40, 0.12);
+}
+
+/* Cool mist-teal paper theme */
+[data-palette="mist"] {
+  color-scheme: light;
+  --bg: #f3f6f8;
+  --surface: #fbfdfe;
+  --surface-elevated: #e4ecf0;
+  --surface-hover: #d7e2e9;
+  --border: rgba(24, 48, 62, 0.1);
+  --border-strong: rgba(24, 48, 62, 0.18);
+
+  --text: #16232b;
+  --text-prose: #24343e;
+  --text-secondary: #465b67;
+  --text-muted: #5b707c;
+
+  --accent: #0e6b73;
+  --accent-solid: #0e6b73;
+  --accent-solid-hover: #0b565d;
+  --accent-soft: rgba(14, 107, 115, 0.11);
+
+  --green: #19714a;
+  --green-soft: rgba(25, 113, 74, 0.11);
+  --amber: #96620b;
+  --amber-soft: rgba(150, 98, 11, 0.11);
+  --red: #bf3434;
+  --red-soft: rgba(191, 52, 52, 0.1);
+
+  --tok-kw: #0c6068;
+  --tok-type: #245e86;
+  --tok-str: #236b3d;
+  --tok-num: #8b560c;
+  --tok-comment: #5b707c;
+  --tok-anno: #684592;
+
+  --scrollbar-thumb: rgba(24, 48, 62, 0.17);
+  --scrollbar-thumb-hover: rgba(24, 48, 62, 0.29);
+  --shadow-elevated: 0 12px 32px rgba(24, 48, 62, 0.12);
 }
 
 /* ==================== Reset & Base ==================== */
