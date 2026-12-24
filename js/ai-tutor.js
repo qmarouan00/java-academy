@@ -128,9 +128,8 @@
   function renderEmptyState() {
     return (
       '<div class="ai-empty">' +
-        '<div class="ai-empty-icon">' + JA.icon('sparkles', 18) + '</div>' +
-        '<p class="ai-empty-title">Tuteur Java S5</p>' +
-        '<p class="ai-empty-sub">Surlignez un passage du cours ou une erreur console pour demander une explication rapide, ou posez une question ci-dessous.</p>' +
+        '<div class="ai-empty-icon">' + JA.icon('sparkles', 16) + '</div>' +
+        '<p class="ai-empty-sub">Posez une question ou surlignez du texte.</p>' +
       '</div>'
     );
   }
@@ -494,8 +493,6 @@
       sendBtn: $('#ai-send'),
 
       quickPopup: quickPopup,
-      quickQuote: $('#ai-quick-quote'),
-      quickClose: $('#ai-quick-close'),
       quickForm: $('#ai-quick-form'),
       quickInput: $('#ai-quick-input'),
       quickSend: $('#ai-quick-send'),
@@ -603,10 +600,6 @@
     }
 
     // Quick popup events
-    if (els.quickClose) {
-      els.quickClose.addEventListener('click', hideQuickPopup);
-    }
-
     if (els.quickForm) {
       els.quickForm.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -648,9 +641,6 @@
         quickHasAnswered = false;
         setPersistentHighlight(range);
 
-        els.quickQuote.textContent = quickSelection.length > 140
-          ? quickSelection.slice(0, 140) + '…'
-          : quickSelection;
         els.quickAnswerWrap.hidden = true;
         els.quickInput.value = '';
         quickPopup.hidden = false;
