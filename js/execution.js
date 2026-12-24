@@ -489,9 +489,15 @@
         JA.runtime.localAvailable = true;
         JA.runtime.localMultiFile = !!data.multiFile;
         JA.runtime.localJavaVersion = data.java || 'JDK local';
+        JA.runtime.hasEnvGroqKey = !!data.hasEnvGroqKey;
+        if (JA.AI && JA.AI.updateKeyStatus) JA.AI.updateKeyStatus();
         return true;
       }
-      if (data && data.service === 'java-academy-local') JA.runtime.localHealthError = data.error || null;
+      if (data && data.service === 'java-academy-local') {
+        JA.runtime.localHealthError = data.error || null;
+        JA.runtime.hasEnvGroqKey = !!data.hasEnvGroqKey;
+        if (JA.AI && JA.AI.updateKeyStatus) JA.AI.updateKeyStatus();
+      }
     } catch (_e) { /* pas de serveur local */ }
     return false;
   };
