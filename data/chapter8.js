@@ -1053,8 +1053,57 @@ Créer un écran de connexion avec \`JTextField\` (Login), \`JPasswordField\` (M
 3. **Étudiant** : espace personnel, sa filière, ses modules et ses notes.
 :::
 
-- **Examen Normale 2026 : *Gestion de Store* (Q1–Q5, 12 pts)** : \`ConnexionBD\`, interface Swing (\`txtNom\`, \`spPrix\`, \`slPromo\`, \`cbCat\`, \`jtProduit\`, \`btnAdd\`/\`btnLoad\`/\`btnImport\`), \`addproduct()\` transactionnel, \`loadproduct()\` avec \`INNER JOIN\`, et \`importproducts()\` depuis \`listprd.xls\`.
-- **Examen Rattrapage 2026 : *Contrôle d’accès* (Q1, Q2, Q4, Q5, 16 pts)** : inscription \`User\` + écriture dans \`User.xls\`, authentification + enregistrement \`Connect\` (Date/Heure), suppression par \`IDUser\` avec \`JOptionPane.showConfirmDialog\`.
+:::enonce Examen Normale JAVA 2026 : Sujet complet (20 pts · 01h30)
+Université Abdelmalek Essaâdi · Faculté des Sciences de Tétouan · Licence IIDL S5.
+Schéma : \`Categorie(IdCat, NomCat)\` et \`Produit(IdPrd, NomPrd, Prix, RefCategorie FK)\`.
+
+### Q1 : Connexion à la base StoreDB (2 pts)
+Écrire la classe \`ConnexionBD\` permettant de se connecter à la base MySQL \`StoreDB\`.
+
+### Q2 : Interface Swing d'ajout de produit (3 pts)
+Créer l'interface avec : \`txtNom\` (\`JTextField\`), \`spPrix\` (\`JSpinner\`), \`slPromo\` (\`JSlider\` 0%–50%, pas 10%), \`cbCat\` (\`JComboBox\`), \`jtProduit\` (\`JTable\`), et 3 boutons \`btnAdd\`, \`btnLoad\`, \`btnImport\`.
+
+### Q3 : Ajout de produit — addproduct() (3 pts)
+Lire et valider les champs, insérer dans \`Produit\`, mettre à jour la \`JTable\`, confirmer ou faire un \`rollback()\` en cas d'erreur.
+
+### Q4 : Chargement des produits — loadproduct() (2 pts)
+Récupérer tous les produits en affichant \`NomCat\` au lieu de \`RefCategorie\` dans un \`DefaultTableModel\`.
+
+### Q5 : Importation Excel — importproducts() (2 pts)
+Lire \`listprd.xls\` (\`NomPrd \\t Prix \\t RefCategorie\`), insérer en base, recharger la \`JTable\` et confirmer.
+
+### Q6 : JavaFX et SWT (2 pts)
+Citer les principales caractéristiques de JavaFX et SWT et comparer leurs avantages pour des interfaces modernes.
+
+### Q7 : Collections en Java (2 pts)
+Expliquer la différence entre \`List\`, \`Set\` et \`Map\`, avec une implémentation concrète et un usage typique chacun.
+
+### Q8 : Classe abstraite vs Interface (2 pts)
+Indiquer les différences avec un exemple issu de la gestion des produits dans le Store.
+
+### Q9 : Architecture MVC (2 pts)
+Décrire comment structurer l'application Desktop *Gestion de Store* selon le modèle MVC.
+:::
+
+:::enonce Examen de Rattrapage JAVA 2026 : Sujet complet (20 pts · 01h30)
+Université Abdelmalek Essaâdi · Faculté des Sciences de Tétouan · Licence IIDL S5.
+Schéma : \`User(IDUser, NomComplet, Login, Passwd, Email, Telephone, Adresse)\` et \`Connect(IDConnect, IDUser FK, DateConnect, HeureConnect)\`.
+
+### Q1 : Interface d'inscription des utilisateurs (4 pts)
+Swing : \`txtNom\`, \`txtLogin\`, \`txtPass\` (\`JPasswordField\`), \`txtEmail\`, \`txtTel\`, \`txtAdresse\` (\`JTextArea\`), et \`btnSave\` appelant \`saveuser()\`.
+
+### Q2 : Enregistrement DB et fichier Excel (4 pts)
+Écrire \`saveuser()\` : lire les champs, insérer dans \`User\`, ajouter dans \`User.xls\` et afficher une confirmation.
+
+### Q3 : SQL Injection (4 pts)
+Expliquer le principe, donner **3 exemples d'attaques** possibles et **3 méthodes de protection**.
+
+### Q4 : Interface d'authentification sécurisée (4 pts)
+Swing/AWT avec \`Login\`, \`Password\` et bouton \`Login\`. Après succès, enregistrer Date/Heure système dans \`Connect\`.
+
+### Q5 : Supprimer un utilisateur (4 pts)
+Saisir \`IDUser\`, bouton de suppression, demander confirmation avant d'exécuter la suppression.
+:::
 
 ## Exercice 1 : Examen Normale 2026 : \`ConnexionBD\` et \`addproduct()\` transactionnel
 

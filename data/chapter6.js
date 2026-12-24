@@ -680,12 +680,21 @@ Créer la table \`COMPTE_UTILISATEUR\` (\`login\`, mot de passe haché, dernièr
 Sécuriser obligatoirement les requêtes d'authentification avec \`PreparedStatement\` et hacher les mots de passe avec \`BCrypt\`. Intégrer l'authentification dans \`Main\` et tester les tentatives non autorisées et d'injection SQL.
 :::
 
-- **Examen de Rattrapage 2026 : Gestion des utilisateurs et contrôle d’accès** :
-  - **Tables** : \`User(IDUser, NomComplet, Login, Passwd, Email, Telephone, Adresse)\` et \`Connect(IDConnect, IDUser FK, DateConnect, HeureConnect)\`.
-  - **Q2 (4 pts)** : \`saveuser()\` insère l’utilisateur en base (\`PreparedStatement\` + mot de passe haché) et l’ajoute dans \`User.xls\`.
-  - **Q3 (4 pts)** : expliquer le principe de l’injection SQL + **3 exemples d’attaques** et **3 méthodes de protection**.
-  - **Q4 (4 pts)** : authentification sécurisée puis enregistrement atomique de \`DateConnect\` et \`HeureConnect\` dans la table \`Connect\`.
-  - **Q5 (4 pts)** : suppression transactionnelle d’un utilisateur par \`IDUser\` (supprimer d’abord ses entrées dans \`Connect\`, puis dans \`User\`, après confirmation).
+:::enonce Examen Rattrapage 2026 : Sécurité & Transactions (Q2–Q5)
+Extrait sécurité/transactions du contrôle de rattrapage 2026 (sujet complet dans le Chapitre 8).
+
+### Question 2 : Enregistrement DB + Excel (4 pts)
+\`saveuser()\` insère l'utilisateur dans \`User\` (\`PreparedStatement\` + mot de passe haché) et l'ajoute dans \`User.xls\`.
+
+### Question 3 : SQL Injection (4 pts)
+Expliquer le principe d'une attaque SQL Injection, donner **3 exemples d'attaques** et **3 méthodes de protection**.
+
+### Question 4 : Authentification & Journalisation (4 pts)
+Vérifier \`Login\` / \`Passwd\` puis enregistrer de façon atomique \`DateConnect\` et \`HeureConnect\` dans la table \`Connect\`.
+
+### Question 5 : Suppression transactionnelle (4 pts)
+Supprimer d'abord les entrées dans \`Connect\`, puis l'utilisateur dans \`User\` par \`IDUser\`, après confirmation.
+:::
 
 ## Corrigé type : Authentification + Journalisation Connect (Rattrapage 2026 Q4)
 
