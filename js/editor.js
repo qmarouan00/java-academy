@@ -4,23 +4,6 @@
 (function (JA) {
   'use strict';
 
-  const JAVA_COMPLETIONS = [
-    { label: 'psvm', kind: 'Snippet', insertText: 'public static void main(String[] args) {\n    ${1}\n}', detail: 'Méthode main', snippet: true },
-    { label: 'sout', kind: 'Snippet', insertText: 'System.out.println(${1});', detail: 'Afficher une ligne', snippet: true },
-    { label: 'souf', kind: 'Snippet', insertText: 'System.out.printf("${1:%s%n}", ${2});', detail: 'Afficher avec formatage', snippet: true },
-    { label: 'class', kind: 'Snippet', insertText: 'public class ${1:Nom} {\n    ${2}\n}', detail: 'Déclaration de classe', snippet: true },
-    { label: 'record', kind: 'Snippet', insertText: 'public record ${1:Nom}(${2:String valeur}) {}', detail: 'Java record (17+)', snippet: true },
-    { label: 'interface', kind: 'Snippet', insertText: 'public interface ${1:Nom} {\n    ${2}\n}', detail: 'Interface Java', snippet: true },
-    { label: 'fori', kind: 'Snippet', insertText: 'for (int ${1:i} = 0; ${1:i} < ${2:n}; ${1:i}++) {\n    ${3}\n}', detail: 'Boucle for indexée', snippet: true },
-    { label: 'foreach', kind: 'Snippet', insertText: 'for (${1:var} ${2:item} : ${3:collection}) {\n    ${4}\n}', detail: 'Boucle for-each', snippet: true },
-    { label: 'try', kind: 'Snippet', insertText: 'try {\n    ${1}\n} catch (${2:Exception} e) {\n    ${3:e.printStackTrace();}\n}', detail: 'Bloc try/catch', snippet: true },
-    { label: 'Scanner', kind: 'Class', insertText: 'Scanner ${1:sc} = new Scanner(System.in);', detail: 'java.util.Scanner', snippet: true },
-    { label: 'ArrayList', kind: 'Class', insertText: 'List<${1:String}> ${2:list} = new ArrayList<>();', detail: 'java.util.ArrayList', snippet: true },
-    { label: 'HashMap', kind: 'Class', insertText: 'Map<${1:String}, ${2:Integer}> ${3:map} = new HashMap<>();', detail: 'java.util.HashMap', snippet: true },
-    { label: 'Files.readAllLines', kind: 'Function', insertText: 'Files.readAllLines(Path.of("${1:data/notes.txt}"))', detail: 'Lire les lignes d’un fichier', snippet: true },
-    { label: 'Optional', kind: 'Class', insertText: 'Optional.ofNullable(${1})', detail: 'java.util.Optional', snippet: true },
-    { label: '@Override', kind: 'Keyword', insertText: '@Override\n', detail: 'Redéfinition de méthode' }
-  ];
 
   function cssHex(styles, name, fallback) {
     const value = (styles.getPropertyValue(name) || '').trim().replace(/^#/, '');
@@ -108,301 +91,6 @@
     monaco.editor.setTheme('java-academy-site');
   }
 
-  const JAVA_STD_MEMBERS = {
-    System: [
-      { label: 'out.println', kind: 'Method', insertText: 'out.println(${1});', detail: 'void — affiche une ligne', snippet: true },
-      { label: 'out.print', kind: 'Method', insertText: 'out.print(${1});', detail: 'void — affiche sans retour à la ligne', snippet: true },
-      { label: 'out.printf', kind: 'Method', insertText: 'out.printf("${1:%s%n}", ${2});', detail: 'PrintStream — affichage formaté', snippet: true },
-      { label: 'err.println', kind: 'Method', insertText: 'err.println(${1});', detail: 'void — affiche sur stderr', snippet: true },
-      { label: 'in', kind: 'Field', insertText: 'in', detail: 'InputStream — entrée standard' },
-      { label: 'currentTimeMillis', kind: 'Method', insertText: 'currentTimeMillis()', detail: 'long — temps en ms' }
-    ],
-    Scanner: [
-      { label: 'nextLine', kind: 'Method', insertText: 'nextLine()', detail: 'String — lit toute la ligne' },
-      { label: 'nextInt', kind: 'Method', insertText: 'nextInt()', detail: 'int — lit un entier' },
-      { label: 'nextDouble', kind: 'Method', insertText: 'nextDouble()', detail: 'double — lit un réel' },
-      { label: 'next', kind: 'Method', insertText: 'next()', detail: 'String — lit le prochain mot' },
-      { label: 'hasNext', kind: 'Method', insertText: 'hasNext()', detail: 'boolean' },
-      { label: 'hasNextLine', kind: 'Method', insertText: 'hasNextLine()', detail: 'boolean' },
-      { label: 'hasNextInt', kind: 'Method', insertText: 'hasNextInt()', detail: 'boolean' },
-      { label: 'close', kind: 'Method', insertText: 'close()', detail: 'void — ferme le scanner' }
-    ],
-    String: [
-      { label: 'length', kind: 'Method', insertText: 'length()', detail: 'int — nombre de caractères' },
-      { label: 'equals', kind: 'Method', insertText: 'equals(${1:autre})', detail: 'boolean — comparaison de contenu', snippet: true },
-      { label: 'equalsIgnoreCase', kind: 'Method', insertText: 'equalsIgnoreCase(${1:autre})', detail: 'boolean', snippet: true },
-      { label: 'substring', kind: 'Method', insertText: 'substring(${1:debut}, ${2:fin})', detail: 'String', snippet: true },
-      { label: 'split', kind: 'Method', insertText: 'split("${1:,}")', detail: 'String[]', snippet: true },
-      { label: 'trim', kind: 'Method', insertText: 'trim()', detail: 'String — supprime les espaces' },
-      { label: 'toLowerCase', kind: 'Method', insertText: 'toLowerCase()', detail: 'String' },
-      { label: 'toUpperCase', kind: 'Method', insertText: 'toUpperCase()', detail: 'String' },
-      { label: 'contains', kind: 'Method', insertText: 'contains(${1:s})', detail: 'boolean', snippet: true },
-      { label: 'startsWith', kind: 'Method', insertText: 'startsWith(${1:prefix})', detail: 'boolean', snippet: true },
-      { label: 'endsWith', kind: 'Method', insertText: 'endsWith(${1:suffix})', detail: 'boolean', snippet: true },
-      { label: 'charAt', kind: 'Method', insertText: 'charAt(${1:0})', detail: 'char', snippet: true },
-      { label: 'isEmpty', kind: 'Method', insertText: 'isEmpty()', detail: 'boolean' },
-      { label: 'replace', kind: 'Method', insertText: 'replace(${1:a}, ${2:b})', detail: 'String', snippet: true }
-    ],
-    List: [
-      { label: 'add', kind: 'Method', insertText: 'add(${1:element})', detail: 'boolean — ajoute un élément', snippet: true },
-      { label: 'get', kind: 'Method', insertText: 'get(${1:index})', detail: 'E — récupère par indice', snippet: true },
-      { label: 'set', kind: 'Method', insertText: 'set(${1:index}, ${2:element})', detail: 'E', snippet: true },
-      { label: 'remove', kind: 'Method', insertText: 'remove(${1:index})', detail: 'E', snippet: true },
-      { label: 'size', kind: 'Method', insertText: 'size()', detail: 'int — taille de la liste' },
-      { label: 'isEmpty', kind: 'Method', insertText: 'isEmpty()', detail: 'boolean' },
-      { label: 'contains', kind: 'Method', insertText: 'contains(${1:o})', detail: 'boolean', snippet: true },
-      { label: 'clear', kind: 'Method', insertText: 'clear()', detail: 'void' },
-      { label: 'stream', kind: 'Method', insertText: 'stream()', detail: 'Stream<E>' },
-      { label: 'forEach', kind: 'Method', insertText: 'forEach(${1:x} -> ${2})', detail: 'void', snippet: true }
-    ],
-    Map: [
-      { label: 'put', kind: 'Method', insertText: 'put(${1:cle}, ${2:valeur})', detail: 'V — associe clé → valeur', snippet: true },
-      { label: 'get', kind: 'Method', insertText: 'get(${1:cle})', detail: 'V', snippet: true },
-      { label: 'getOrDefault', kind: 'Method', insertText: 'getOrDefault(${1:cle}, ${2:defaut})', detail: 'V', snippet: true },
-      { label: 'containsKey', kind: 'Method', insertText: 'containsKey(${1:cle})', detail: 'boolean', snippet: true },
-      { label: 'remove', kind: 'Method', insertText: 'remove(${1:cle})', detail: 'V', snippet: true },
-      { label: 'size', kind: 'Method', insertText: 'size()', detail: 'int' },
-      { label: 'keySet', kind: 'Method', insertText: 'keySet()', detail: 'Set<K>' },
-      { label: 'values', kind: 'Method', insertText: 'values()', detail: 'Collection<V>' },
-      { label: 'entrySet', kind: 'Method', insertText: 'entrySet()', detail: 'Set<Map.Entry<K,V>>' }
-    ],
-    Set: [
-      { label: 'add', kind: 'Method', insertText: 'add(${1:element})', detail: 'boolean', snippet: true },
-      { label: 'contains', kind: 'Method', insertText: 'contains(${1:element})', detail: 'boolean', snippet: true },
-      { label: 'remove', kind: 'Method', insertText: 'remove(${1:element})', detail: 'boolean', snippet: true },
-      { label: 'size', kind: 'Method', insertText: 'size()', detail: 'int' },
-      { label: 'isEmpty', kind: 'Method', insertText: 'isEmpty()', detail: 'boolean' }
-    ],
-    StringBuilder: [
-      { label: 'append', kind: 'Method', insertText: 'append(${1:texte})', detail: 'StringBuilder', snippet: true },
-      { label: 'toString', kind: 'Method', insertText: 'toString()', detail: 'String' },
-      { label: 'length', kind: 'Method', insertText: 'length()', detail: 'int' },
-      { label: 'reverse', kind: 'Method', insertText: 'reverse()', detail: 'StringBuilder' }
-    ],
-    Math: [
-      { label: 'max', kind: 'Method', insertText: 'max(${1:a}, ${2:b})', detail: 'maximum', snippet: true },
-      { label: 'min', kind: 'Method', insertText: 'min(${1:a}, ${2:b})', detail: 'minimum', snippet: true },
-      { label: 'abs', kind: 'Method', insertText: 'abs(${1:x})', detail: 'valeur absolue', snippet: true },
-      { label: 'pow', kind: 'Method', insertText: 'pow(${1:a}, ${2:b})', detail: 'double — puissance', snippet: true },
-      { label: 'sqrt', kind: 'Method', insertText: 'sqrt(${1:x})', detail: 'double — racine carrée', snippet: true },
-      { label: 'round', kind: 'Method', insertText: 'round(${1:x})', detail: 'long — arrondi', snippet: true },
-      { label: 'random', kind: 'Method', insertText: 'random()', detail: 'double — [0.0, 1.0[' },
-      { label: 'PI', kind: 'Constant', insertText: 'PI', detail: 'double — 3.14159...' }
-    ],
-    Arrays: [
-      { label: 'sort', kind: 'Method', insertText: 'sort(${1:tab})', detail: 'void — trie le tableau', snippet: true },
-      { label: 'toString', kind: 'Method', insertText: 'toString(${1:tab})', detail: 'String', snippet: true },
-      { label: 'asList', kind: 'Method', insertText: 'asList(${1:elements})', detail: 'List<T>', snippet: true },
-      { label: 'copyOf', kind: 'Method', insertText: 'copyOf(${1:tab}, ${2:len})', detail: 'T[]', snippet: true }
-    ]
-  };
-  JAVA_STD_MEMBERS.ArrayList = JAVA_STD_MEMBERS.List;
-  JAVA_STD_MEMBERS.LinkedList = JAVA_STD_MEMBERS.List;
-  JAVA_STD_MEMBERS.HashMap = JAVA_STD_MEMBERS.Map;
-  JAVA_STD_MEMBERS.TreeMap = JAVA_STD_MEMBERS.Map;
-  JAVA_STD_MEMBERS.LinkedHashMap = JAVA_STD_MEMBERS.Map;
-  JAVA_STD_MEMBERS.HashSet = JAVA_STD_MEMBERS.Set;
-  JAVA_STD_MEMBERS.TreeSet = JAVA_STD_MEMBERS.Set;
-
-  const JAVA_RESERVED = new Set([
-    'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default', 'break', 'continue',
-    'return', 'try', 'catch', 'finally', 'throw', 'throws', 'new', 'class', 'interface',
-    'enum', 'extends', 'implements', 'package', 'import', 'public', 'private', 'protected',
-    'static', 'final', 'abstract', 'void', 'true', 'false', 'null', 'this', 'super', 'instanceof'
-  ]);
-
-  function extractJavaSymbols(currentSource) {
-    const vars = new Map();       // name -> type
-    const methods = new Map();    // name -> { ret, params, owner }
-    const classes = new Set();
-    const classMembers = new Map(); // ClassName -> [{ label, kind, insertText, detail, snippet }]
-
-    const sources = [{ code: currentSource, isCurrent: true }];
-    if (JA.state && Array.isArray(JA.state.files)) {
-      JA.state.files.forEach(function (f) {
-        if (f && typeof f.content === 'string' && f.content !== currentSource) {
-          sources.push({ code: f.content, isCurrent: false });
-        }
-      });
-    }
-
-    sources.forEach(function (entry) {
-      // Retire commentaires et chaînes pour éviter les faux positifs
-      const clean = entry.code
-        .replace(/\/\*[\s\S]*?\*\//g, ' ')
-        .replace(/\/\/[^\n]*/g, ' ')
-        .replace(/"(?:\\.|[^"\\])*"/g, '""');
-
-      // 1. Classes / interfaces / enums / records
-      let currentClass = null;
-      const clsRe = /\b(?:class|interface|enum|record)\s+([A-Z][A-Za-z0-9_]*)\b/g;
-      let m;
-      while ((m = clsRe.exec(clean)) !== null) {
-        classes.add(m[1]);
-        if (!currentClass) currentClass = m[1];
-        if (!classMembers.has(m[1])) classMembers.set(m[1], []);
-      }
-
-      // 2. Méthodes : [modifiers] ReturnType name(params) {
-      const methRe = /\b(?:public|private|protected|static|final|synchronized|abstract|\s)*([A-Za-z_][A-Za-z0-9_<>\[\], ?]*)\s+([a-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*(?:throws\s+[A-Za-z0-9_,\s]+)?\{/g;
-      while ((m = methRe.exec(clean)) !== null) {
-        const ret = m[1].trim();
-        const name = m[2];
-        const rawParams = m[3].trim();
-        if (JAVA_RESERVED.has(name) || JAVA_RESERVED.has(ret)) continue;
-        const paramNames = rawParams
-          ? rawParams.split(',').map(function (p) {
-              const parts = p.trim().split(/\s+/);
-              return parts[parts.length - 1] || 'arg';
-            })
-          : [];
-        const snippetArgs = paramNames.map(function (pn, idx) {
-          return '${' + (idx + 1) + ':' + pn + '}';
-        }).join(', ');
-        const insertText = name + '(' + snippetArgs + ')';
-        const detail = ret + ' ' + name + '(' + rawParams + ')';
-
-        if (!methods.has(name)) {
-          methods.set(name, { label: name, insertText: insertText, detail: detail, snippet: paramNames.length > 0 });
-        }
-        if (currentClass && classMembers.has(currentClass)) {
-          classMembers.get(currentClass).push({
-            label: name,
-            kind: 'Method',
-            insertText: insertText,
-            detail: detail,
-            snippet: paramNames.length > 0
-          });
-        }
-
-        // Paramètres de méthode dans le fichier courant -> variables locales
-        if (entry.isCurrent && rawParams) {
-          rawParams.split(',').forEach(function (p) {
-            const pm = p.trim().match(/^(?:final\s+)?([A-Za-z_][A-Za-z0-9_<>\[\].]*)\s+([a-zA-Z_][A-Za-z0-9_]*)$/);
-            if (pm && !JAVA_RESERVED.has(pm[2])) {
-              vars.set(pm[2], pm[1].replace(/<.*>/, ''));
-            }
-          });
-        }
-      }
-
-      // 3. Variables locales et attributs (dans le fichier courant)
-      if (entry.isCurrent) {
-        const varRe = /\b(?:final\s+)?([A-Z][A-Za-z0-9_]*(?:<[^;{}()]*>)?(?:\[\])?|int|long|double|float|boolean|char|byte|short|var)\s+([a-z_][A-Za-z0-9_]*)\s*(?:=|;|,|\))/g;
-        while ((m = varRe.exec(clean)) !== null) {
-          const type = m[1].replace(/<.*>/, '').replace(/\[\]$/, '');
-          const name = m[2];
-          if (!JAVA_RESERVED.has(name) && !methods.has(name)) {
-            vars.set(name, type);
-          }
-        }
-      }
-    });
-
-    return { vars: vars, methods: methods, classes: classes, classMembers: classMembers };
-  }
-
-  function registerJavaCompletions(monaco) {
-    monaco.languages.registerCompletionItemProvider('java', {
-      triggerCharacters: ['.', '@'],
-      provideCompletionItems: function (model, position) {
-        const word = model.getWordUntilPosition(position);
-        const range = {
-          startLineNumber: position.lineNumber,
-          endLineNumber: position.lineNumber,
-          startColumn: word.startColumn,
-          endColumn: word.endColumn
-        };
-        const fullText = model.getValue();
-        const symbols = extractJavaSymbols(fullText);
-
-        // Détection d'accès membre : "identifiant." avant le curseur
-        const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
-        const dotMatch = linePrefix.match(/([A-Za-z_][A-Za-z0-9_]*)\.\w*$/);
-        if (dotMatch) {
-          const target = dotMatch[1];
-          const resolvedType = symbols.vars.get(target) || target;
-          const memberList = symbols.classMembers.get(resolvedType) || JAVA_STD_MEMBERS[resolvedType] || [];
-          if (memberList.length) {
-            return {
-              suggestions: memberList.map(function (item) {
-                return {
-                  label: item.label,
-                  kind: monaco.languages.CompletionItemKind[item.kind] || monaco.languages.CompletionItemKind.Method,
-                  insertText: item.insertText,
-                  insertTextRules: item.snippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
-                  detail: item.detail,
-                  sortText: '0_' + item.label,
-                  range: range
-                };
-              })
-            };
-          }
-        }
-
-        const suggestions = [];
-        const seen = new Set();
-
-        // 1. Variables déclarées dans le fichier
-        symbols.vars.forEach(function (type, name) {
-          if (seen.has(name)) return;
-          seen.add(name);
-          suggestions.push({
-            label: name,
-            kind: monaco.languages.CompletionItemKind.Variable,
-            insertText: name,
-            detail: type + ' (variable)',
-            sortText: '0_var_' + name,
-            range: range
-          });
-        });
-
-        // 2. Méthodes déclarées dans le projet
-        symbols.methods.forEach(function (m, name) {
-          if (seen.has(name)) return;
-          seen.add(name);
-          suggestions.push({
-            label: m.label,
-            kind: monaco.languages.CompletionItemKind.Method,
-            insertText: m.insertText,
-            insertTextRules: m.snippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
-            detail: m.detail,
-            sortText: '0_meth_' + name,
-            range: range
-          });
-        });
-
-        // 3. Classes déclarées dans le projet
-        symbols.classes.forEach(function (cls) {
-          if (seen.has(cls)) return;
-          seen.add(cls);
-          suggestions.push({
-            label: cls,
-            kind: monaco.languages.CompletionItemKind.Class,
-            insertText: cls,
-            detail: 'Classe du projet',
-            sortText: '0_cls_' + cls,
-            range: range
-          });
-        });
-
-        // 4. Snippets et mots-clés Java standard
-        JAVA_COMPLETIONS.forEach(function (item) {
-          suggestions.push({
-            label: item.label,
-            kind: monaco.languages.CompletionItemKind[item.kind] || monaco.languages.CompletionItemKind.Text,
-            insertText: item.insertText,
-            insertTextRules: item.snippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
-            detail: item.detail,
-            sortText: '1_' + item.label,
-            range: range
-          });
-        });
-
-        return { suggestions: suggestions };
-      }
-    });
-  }
 
   function transformLines(value, selStart, selEnd, mode) {
     const startLineStart = value.lastIndexOf('\n', selStart - 1) + 1;
@@ -430,6 +118,174 @@
     return { value: newValue, selStart: newStart, selEnd: newEnd };
   }
 
+
+  let monacoLspRegistered = false;
+
+  function lspMarkdown(contents) {
+    if (contents == null) return '';
+    if (typeof contents === 'string') return contents;
+    if (Array.isArray(contents)) {
+      return contents.map(function (part) {
+        if (typeof part === 'string') return part;
+        if (part && typeof part.value === 'string') {
+          if (part.language) return '```' + part.language + '\n' + part.value + '\n```';
+          return part.value;
+        }
+        return '';
+      }).filter(Boolean).join('\n\n');
+    }
+    if (typeof contents === 'object' && typeof contents.value === 'string') return contents.value;
+    return String(contents);
+  }
+
+  function lspHoverContents(contents) {
+    if (contents == null) return [];
+    if (typeof contents === 'string') return [{ value: contents }];
+    if (Array.isArray(contents)) {
+      return contents.map(function (part) {
+        if (typeof part === 'string') return { value: part };
+        if (part && typeof part.value === 'string') {
+          if (part.language) return { value: '```' + part.language + '\n' + part.value + '\n```' };
+          return { value: part.value };
+        }
+        return null;
+      }).filter(Boolean);
+    }
+    if (typeof contents === 'object' && typeof contents.value === 'string') {
+      return [{ value: contents.value }];
+    }
+    return [];
+  }
+
+  function lspDocumentation(doc) {
+    if (doc == null) return undefined;
+    if (typeof doc === 'string') return { value: doc };
+    if (typeof doc === 'object' && typeof doc.value === 'string') {
+      return doc.kind === 'plaintext' ? doc.value : { value: doc.value };
+    }
+    return undefined;
+  }
+
+  function toMonacoRange(monaco, range) {
+    return new monaco.Range(
+      range.start.line + 1,
+      range.start.character + 1,
+      range.end.line + 1,
+      range.end.character + 1
+    );
+  }
+
+  function registerLspProviders(monaco, getCurrentFile) {
+    if (monacoLspRegistered) return;
+    monacoLspRegistered = true;
+    const K = monaco.languages.CompletionItemKind;
+    const kindMap = {
+      1: 'Text', 2: 'Method', 3: 'Function', 4: 'Constructor', 5: 'Field',
+      6: 'Variable', 7: 'Class', 8: 'Interface', 9: 'Module', 10: 'Property',
+      11: 'Unit', 12: 'Value', 13: 'Enum', 14: 'Keyword', 15: 'Snippet',
+      16: 'Color', 17: 'File', 18: 'Reference', 19: 'Folder', 20: 'EnumMember',
+      21: 'Constant', 22: 'Struct', 23: 'Event', 24: 'Operator', 25: 'TypeParameter'
+    };
+
+    monaco.languages.registerCompletionItemProvider('java', {
+      triggerCharacters: ['.', '@', '(', ' ', '<', ':'],
+      provideCompletionItems: async function (model, position) {
+        if (!JA.LSP || !JA.LSP.isReady()) return { suggestions: [] };
+        let result;
+        try {
+          result = await JA.LSP.complete(getCurrentFile(), position.lineNumber - 1, position.column - 1);
+        } catch (_e) {
+          return { suggestions: [] };
+        }
+        if (!result) return { suggestions: [] };
+        const items = Array.isArray(result) ? result : (result.items || []);
+        const word = model.getWordUntilPosition(position);
+        const defaultRange = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
+        const suggestions = [];
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (!item || typeof item.label !== 'string') continue;
+          let insertText = item.insertText != null ? item.insertText : item.label;
+          let range = defaultRange;
+          if (item.textEdit && typeof item.textEdit.newText === 'string') {
+            insertText = item.textEdit.newText;
+            const r = item.textEdit.range || item.textEdit.insert || item.textEdit.replace;
+            if (r && r.start && r.end) range = toMonacoRange(monaco, r);
+          }
+          const snippet = item.insertTextFormat === 2;
+          const suggestion = {
+            label: item.label,
+            kind: K[kindMap[item.kind] || 'Text'] || K.Text,
+            insertText: insertText,
+            range: range,
+            detail: item.detail,
+            documentation: lspDocumentation(item.documentation),
+            filterText: item.filterText || item.label,
+            sortText: item.sortText || String(i),
+            insertTextRules: snippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
+            _lsp: item
+          };
+          if (item.preselect) suggestion.preselect = true;
+          if (Array.isArray(item.commitCharacters)) suggestion.commitCharacters = item.commitCharacters;
+          suggestions.push(suggestion);
+        }
+        return { suggestions: suggestions, incomplete: !!(result && result.isIncomplete) };
+      },
+      resolveCompletionItem: async function (item) {
+        if (!JA.LSP || !JA.LSP.isReady() || !item || !item._lsp || !item._lsp.data) return item;
+        const resolved = await JA.LSP.resolveCompletion(item._lsp);
+        if (resolved) {
+          if (resolved.detail) item.detail = resolved.detail;
+          const doc = lspDocumentation(resolved.documentation);
+          if (doc) item.documentation = doc;
+        }
+        return item;
+      }
+    });
+
+    monaco.languages.registerHoverProvider('java', {
+      provideHover: async function (model, position) {
+        if (!JA.LSP || !JA.LSP.isReady()) return null;
+        let result;
+        try {
+          result = await JA.LSP.hover(getCurrentFile(), position.lineNumber - 1, position.column - 1);
+        } catch (_e) {
+          return null;
+        }
+        if (!result || result.contents == null) return null;
+        const contents = lspHoverContents(result.contents);
+        if (!contents.length) return null;
+        const hover = { contents: contents };
+        if (result.range && result.range.start && result.range.end) {
+          hover.range = toMonacoRange(monaco, result.range);
+        }
+        return hover;
+      }
+    });
+  }
+
+  function stripSnippet(text) {
+    return String(text == null ? '' : text)
+      .replace(/\$\{\d+:([^{}]*)\}/g, '$1')
+      .replace(/\$\{\d+\}/g, '')
+      .replace(/\$\d+/g, '')
+      .replace(/\\([\\$}])/g, '$1');
+  }
+
+  function offsetForPosition(text, line, character) {
+    const lines = String(text).split('\n');
+    const clampedLine = Math.max(0, Math.min(lines.length - 1, line || 0));
+    let offset = 0;
+    for (let i = 0; i < clampedLine; i++) offset += lines[i].length + 1;
+    return offset + Math.max(0, Math.min(lines[clampedLine].length, character || 0));
+  }
+
+  function positionForOffset(text, offset) {
+    const before = String(text).slice(0, Math.max(0, offset || 0));
+    const lines = before.split('\n');
+    return { line: lines.length - 1, character: lines[lines.length - 1].length };
+  }
+
   JA.initCodeEditor = function (opts) {
     const container = opts.container;
     const fallbackWrap = opts.fallbackWrap;
@@ -438,10 +294,121 @@
     const onChange = opts.onChange || function () {};
     const onCursor = opts.onCursor || function () {};
     const onRun = opts.onRun || function () {};
+    const shell = container && container.parentNode ? container.parentNode : null;
 
     let monacoApi = null;
     let monacoEditor = null;
     let suppressChange = false;
+    let currentFile = opts.initialFile || (JA.state && JA.state.activeTab) || 'src/Main.java';
+    const diagnosticsByFile = new Map();
+    let fallbackSuggest = null;
+    let fallbackSuggestEl = null;
+    let fallbackHoverEl = null;
+    let fallbackDiagEl = null;
+    let suggestTimer = null;
+    let suggestSeq = 0;
+    let fallbackKeydownHandler = null;
+
+    function isMonacoActive() {
+      return !!(monacoEditor && monacoApi);
+    }
+
+    function hideFallbackPopups() {
+      if (fallbackSuggestEl) fallbackSuggestEl.hidden = true;
+      fallbackSuggest = null;
+      if (fallbackHoverEl) fallbackHoverEl.hidden = true;
+      clearTimeout(suggestTimer);
+    }
+
+    function severityLabel(severity) {
+      return severity === 1 ? 'Erreur' : severity === 2 ? 'Avertissement' : severity === 3 ? 'Info' : 'Info';
+    }
+
+    function markerSeverity(monaco, severity) {
+      const S = monaco.MarkerSeverity;
+      if (severity === 1) return S.Error;
+      if (severity === 2) return S.Warning;
+      if (severity === 3) return S.Info;
+      return S.Hint;
+    }
+
+    function toMarker(monaco, diag) {
+      const r = diag.range || { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
+      let endLine = r.end.line + 1;
+      let endColumn = r.end.character + 1;
+      const startLine = r.start.line + 1;
+      const startColumn = r.start.character + 1;
+      if (endLine === startLine && endColumn <= startColumn) endColumn = startColumn + 1;
+      return {
+        severity: markerSeverity(monaco, diag.severity),
+        startLineNumber: startLine,
+        startColumn: startColumn,
+        endLineNumber: endLine,
+        endColumn: endColumn,
+        message: String(diag.message || ''),
+        source: diag.source || 'jdtls',
+        code: diag.code != null ? String(typeof diag.code === 'object' ? (diag.code.value != null ? diag.code.value : '') : diag.code) : undefined
+      };
+    }
+
+    function ensureFallbackDiagEl() {
+      if (fallbackDiagEl) return fallbackDiagEl;
+      fallbackDiagEl = document.createElement('div');
+      fallbackDiagEl.id = 'lsp-diagnostics';
+      fallbackDiagEl.className = 'lsp-diagnostics';
+      fallbackDiagEl.hidden = true;
+      (shell || document.body).appendChild(fallbackDiagEl);
+      fallbackDiagEl.addEventListener('click', function (event) {
+        const btn = event.target.closest('[data-lsp-diag-index]');
+        if (!btn || !textarea) return;
+        const list = diagnosticsByFile.get(currentFile) || [];
+        const diag = list[Number(btn.dataset.lspDiagIndex)];
+        if (!diag || !diag.range) return;
+        const off = offsetForPosition(textarea.value, diag.range.start.line, diag.range.start.character);
+        const end = offsetForPosition(textarea.value, diag.range.end.line, diag.range.end.character);
+        textarea.focus();
+        textarea.selectionStart = off;
+        textarea.selectionEnd = Math.max(off, end);
+        const cs = getComputedStyle(textarea);
+        const lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.65);
+        textarea.scrollTop = Math.max(0, diag.range.start.line * lh - textarea.clientHeight / 2);
+        if (gutter) gutter.scrollTop = textarea.scrollTop;
+        updateCursorFromTextarea();
+      });
+      return fallbackDiagEl;
+    }
+
+    function renderDiagnostics() {
+      const list = diagnosticsByFile.get(currentFile) || [];
+      if (isMonacoActive()) {
+        hideFallbackDiag();
+        const model = monacoEditor.getModel();
+        if (model && monacoApi) {
+          monacoApi.editor.setModelMarkers(model, 'java-lsp', list.map(function (d) { return toMarker(monacoApi, d); }));
+        }
+        return;
+      }
+      if (!list.length) {
+        hideFallbackDiag();
+        return;
+      }
+      const el = ensureFallbackDiagEl();
+      const esc = JA.escapeHtml;
+      el.innerHTML = '<div class="lsp-diag-head">' + list.length + ' diagnostic' + (list.length > 1 ? 's' : '') + ' jdtls</div>' +
+        list.slice(0, 30).map(function (d, idx) {
+          const line = d.range && d.range.start ? d.range.start.line + 1 : 1;
+          const col = d.range && d.range.start ? d.range.start.character + 1 : 1;
+          const sev = d.severity || 1;
+          return '<button type="button" class="lsp-diag-item lsp-diag-sev-' + sev + '" data-lsp-diag-index="' + idx + '">' +
+            '<span class="lsp-diag-pos">L' + line + ':' + col + '</span>' +
+            '<span class="lsp-diag-msg">' + esc(severityLabel(sev) + ' — ' + (d.message || '')) + '</span></button>';
+        }).join('');
+      el.hidden = false;
+    }
+
+    function hideFallbackDiag() {
+      if (fallbackDiagEl) fallbackDiagEl.hidden = true;
+    }
 
     function updateGutter() {
       if (!textarea || !gutter) return;
@@ -460,8 +427,238 @@
       onCursor(lines.length, lines[lines.length - 1].length + 1);
     }
 
-    // Fallback textarea listeners (aussi actifs si un script modifie #code-editor)
+    function textareaCaretMetrics() {
+      const cs = getComputedStyle(textarea);
+      const rect = textarea.getBoundingClientRect();
+      const fontSize = parseFloat(cs.fontSize) || 13;
+      const lineHeight = parseFloat(cs.lineHeight) || fontSize * 1.65;
+      const padLeft = parseFloat(cs.paddingLeft) || 0;
+      const padTop = parseFloat(cs.paddingTop) || 0;
+      const measure = textareaCaretMetrics._canvas || (textareaCaretMetrics._canvas = document.createElement('canvas'));
+      const ctx = measure.getContext('2d');
+      ctx.font = (cs.fontWeight || '400') + ' ' + fontSize + 'px ' + (cs.fontFamily || 'monospace');
+      const charWidth = ctx.measureText('MMMMMMMMMM').width / 10 || fontSize * 0.6;
+      const before = textarea.value.slice(0, textarea.selectionStart || 0);
+      const lines = before.split('\n');
+      const line = lines.length - 1;
+      const col = lines[lines.length - 1].length;
+      return {
+        x: rect.left + padLeft + col * charWidth - textarea.scrollLeft,
+        y: rect.top + padTop + line * lineHeight - textarea.scrollTop,
+        lineHeight: lineHeight,
+        charWidth: charWidth,
+        rect: rect
+      };
+    }
+
+    function ensureFallbackSuggestEl() {
+      if (fallbackSuggestEl) return fallbackSuggestEl;
+      fallbackSuggestEl = document.createElement('div');
+      fallbackSuggestEl.className = 'lsp-suggest';
+      fallbackSuggestEl.setAttribute('role', 'listbox');
+      fallbackSuggestEl.setAttribute('aria-label', 'Suggestions LSP');
+      fallbackSuggestEl.hidden = true;
+      document.body.appendChild(fallbackSuggestEl);
+      fallbackSuggestEl.addEventListener('mousedown', function (event) {
+        event.preventDefault();
+      });
+      fallbackSuggestEl.addEventListener('click', function (event) {
+        const row = event.target.closest('[data-suggest-index]');
+        if (!row) return;
+        acceptFallbackSuggestion(Number(row.dataset.suggestIndex));
+      });
+      return fallbackSuggestEl;
+    }
+
+    function renderFallbackSuggest() {
+      if (!fallbackSuggest) return;
+      ensureFallbackSuggestEl();
+      const esc = JA.escapeHtml;
+      const items = fallbackSuggest.items;
+      const active = fallbackSuggest.index;
+      let html = '';
+      const max = Math.min(items.length, 60);
+      for (let i = 0; i < max; i++) {
+        const it = items[i];
+        const label = it.label != null ? String(it.label) : '';
+        const detail = it.detail ? String(it.detail) : '';
+        html += '<button type="button" role="option" aria-selected="' + (i === active) + '" class="lsp-suggest-item' + (i === active ? ' is-active' : '') + '" data-suggest-index="' + i + '">' +
+          '<span class="lsp-suggest-label">' + esc(label) + '</span>' +
+          (detail ? '<span class="lsp-suggest-detail">' + esc(detail) + '</span>' : '') +
+          '</button>';
+      }
+      fallbackSuggestEl.innerHTML = html;
+      fallbackSuggestEl.hidden = false;
+      const m = textareaCaretMetrics();
+      const width = Math.min(360, Math.max(220, m.rect.width - 20));
+      fallbackSuggestEl.style.width = width + 'px';
+      const height = Math.min(240, fallbackSuggestEl.scrollHeight || (max * 30 + 8));
+      const left = Math.max(8, Math.min(window.innerWidth - width - 8, m.x));
+      let top = m.y + m.lineHeight + 2;
+      if (top + height > window.innerHeight - 8) top = Math.max(8, m.y - height - 2);
+      fallbackSuggestEl.style.left = left + 'px';
+      fallbackSuggestEl.style.top = top + 'px';
+      const activeEl = fallbackSuggestEl.querySelector('.is-active');
+      if (activeEl && activeEl.scrollIntoView) activeEl.scrollIntoView({ block: 'nearest' });
+    }
+
+    async function requestFallbackSuggest(manual) {
+      if (isMonacoActive() || !textarea) return;
+      if (!JA.LSP || !JA.LSP.isReady()) {
+        if (manual) JA.toast('LSP Java en cours de démarrage…', 1500);
+        return;
+      }
+      const seq = ++suggestSeq;
+      const at = textarea.selectionStart || 0;
+      const pos = positionForOffset(textarea.value, at);
+      let result;
+      try {
+        result = await JA.LSP.complete(currentFile, pos.line, pos.character);
+      } catch (_e) {
+        result = null;
+      }
+      if (seq !== suggestSeq || isMonacoActive()) return;
+      if ((textarea.selectionStart || 0) !== at) return;
+      const items = result ? (Array.isArray(result) ? result : (result.items || [])) : [];
+      if (!items.length) {
+        if (fallbackSuggestEl) fallbackSuggestEl.hidden = true;
+        fallbackSuggest = null;
+        return;
+      }
+      fallbackSuggest = { items: items, index: 0, file: currentFile, at: at };
+      renderFallbackSuggest();
+    }
+
+    function acceptFallbackSuggestion(index) {
+      if (!fallbackSuggest || !textarea) return;
+      const item = fallbackSuggest.items[index];
+      if (!item) return;
+      const text = textarea.value;
+      let start = textarea.selectionStart || 0;
+      let end = textarea.selectionEnd || 0;
+      let insert = item.insertText != null ? item.insertText : (item.label || '');
+      if (item.textEdit && typeof item.textEdit.newText === 'string') {
+        insert = item.textEdit.newText;
+        const r = item.textEdit.range || item.textEdit.insert || item.textEdit.replace;
+        if (r && r.start && r.end) {
+          start = offsetForPosition(text, r.start.line, r.start.character);
+          end = offsetForPosition(text, r.end.line, r.end.character);
+        }
+      } else {
+        let s = start;
+        while (s > 0 && /[A-Za-z0-9_$]/.test(text.charAt(s - 1))) s--;
+        start = s;
+        end = Math.max(start, end);
+      }
+      if (item.insertTextFormat === 2 || /\$\{?\d+/.test(String(insert))) insert = stripSnippet(insert);
+      textarea.setRangeText(String(insert), start, end, 'end');
+      hideFallbackPopups();
+      updateGutter();
+      updateCursorFromTextarea();
+      onChange(textarea.value);
+      if (JA.LSP) JA.LSP.didChange(currentFile, textarea.value);
+      textarea.focus();
+    }
+
+    function scheduleFallbackSuggest() {
+      clearTimeout(suggestTimer);
+      if (isMonacoActive() || !textarea || document.activeElement !== textarea) return;
+      if (!JA.LSP || !JA.LSP.isReady()) return;
+      const pos = textarea.selectionStart || 0;
+      const ch = textarea.value.charAt(pos - 1);
+      if (!ch || !/[A-Za-z0-9_$.@]/.test(ch)) return;
+      suggestTimer = setTimeout(function () { requestFallbackSuggest(false); }, 260);
+    }
+
+    async function showFallbackHover() {
+      if (isMonacoActive() || !textarea) return;
+      if (!JA.LSP || !JA.LSP.isReady()) {
+        JA.toast('LSP Java en cours de démarrage…', 1500);
+        return;
+      }
+      const at = textarea.selectionStart || 0;
+      const pos = positionForOffset(textarea.value, at);
+      let result;
+      try {
+        result = await JA.LSP.hover(currentFile, pos.line, pos.character);
+      } catch (_e) {
+        result = null;
+      }
+      if (!fallbackHoverEl) {
+        fallbackHoverEl = document.createElement('div');
+        fallbackHoverEl.className = 'lsp-hover';
+        fallbackHoverEl.hidden = true;
+        document.body.appendChild(fallbackHoverEl);
+      }
+      const text = result && result.contents != null ? lspMarkdown(result.contents) : '';
+      if (!text) {
+        fallbackHoverEl.hidden = true;
+        return;
+      }
+      fallbackHoverEl.innerHTML = JA.md && JA.md.render ? JA.md.render(text) : JA.escapeHtml(text);
+      fallbackHoverEl.hidden = false;
+      const m = textareaCaretMetrics();
+      const width = Math.min(420, Math.max(240, m.rect.width - 20));
+      fallbackHoverEl.style.width = width + 'px';
+      const height = Math.min(260, fallbackHoverEl.scrollHeight || 80);
+      const left = Math.max(8, Math.min(window.innerWidth - width - 8, m.x));
+      let top = m.y + m.lineHeight + 4;
+      if (top + height > window.innerHeight - 8) top = Math.max(8, m.y - height - 4);
+      fallbackHoverEl.style.left = left + 'px';
+      fallbackHoverEl.style.top = top + 'px';
+    }
+
+    function handleFallbackKeydown(event) {
+      if (!textarea) return false;
+      const suggestOpen = fallbackSuggest && fallbackSuggestEl && !fallbackSuggestEl.hidden;
+      if (suggestOpen) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          fallbackSuggest.index = Math.min(fallbackSuggest.items.length - 1, fallbackSuggest.index + 1);
+          renderFallbackSuggest();
+          return true;
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          fallbackSuggest.index = Math.max(0, fallbackSuggest.index - 1);
+          renderFallbackSuggest();
+          return true;
+        }
+        if (event.key === 'Enter' || event.key === 'Tab') {
+          event.preventDefault();
+          acceptFallbackSuggestion(fallbackSuggest.index);
+          return true;
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          hideFallbackPopups();
+          return true;
+        }
+      }
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.code === 'Space' || event.key === ' ')) {
+        event.preventDefault();
+        clearTimeout(suggestTimer);
+        requestFallbackSuggest(true);
+        return true;
+      }
+      if (event.key === 'F1' || (event.ctrlKey && event.shiftKey && (event.code === 'Space' || event.key === ' '))) {
+        event.preventDefault();
+        showFallbackHover();
+        return true;
+      }
+      if (event.key === 'Escape' && fallbackHoverEl && !fallbackHoverEl.hidden) {
+        fallbackHoverEl.hidden = true;
+        return true;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') {
+        hideFallbackPopups();
+      }
+      return false;
+    }
+
+    // Fallback textarea listeners (also active if a script modifies #code-editor)
     if (textarea) {
+      fallbackKeydownHandler = handleFallbackKeydown;
       textarea.addEventListener('input', function () {
         updateGutter();
         updateCursorFromTextarea();
@@ -471,13 +668,17 @@
           suppressChange = false;
         }
         onChange(textarea.value);
+        if (JA.LSP) JA.LSP.didChange(currentFile, textarea.value);
+        scheduleFallbackSuggest();
       });
 
       textarea.addEventListener('scroll', function () {
         if (gutter) gutter.scrollTop = textarea.scrollTop;
+        hideFallbackPopups();
       }, { passive: true });
 
       textarea.addEventListener('keydown', function (event) {
+        if (fallbackKeydownHandler && fallbackKeydownHandler(event)) return;
         if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
           event.preventDefault();
           const res = transformLines(textarea.value, textarea.selectionStart, textarea.selectionEnd, event.shiftKey ? 'unindent' : 'indent');
@@ -486,6 +687,7 @@
           textarea.selectionEnd = res.selEnd;
           updateGutter();
           onChange(textarea.value);
+          if (JA.LSP) JA.LSP.didChange(currentFile, textarea.value);
           return;
         }
         if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -502,23 +704,41 @@
           textarea.setRangeText(ins, start, end, 'end');
           updateGutter();
           onChange(textarea.value);
+          if (JA.LSP) JA.LSP.didChange(currentFile, textarea.value);
         }
       });
 
       ['keyup', 'click', 'select', 'focus'].forEach(function (evt) {
         textarea.addEventListener(evt, updateCursorFromTextarea);
       });
+      textarea.addEventListener('click', function () { hideFallbackPopups(); });
+      textarea.addEventListener('blur', function () {
+        clearTimeout(suggestTimer);
+        if (fallbackSuggestEl) fallbackSuggestEl.hidden = true;
+        if (fallbackHoverEl) fallbackHoverEl.hidden = true;
+        fallbackSuggest = null;
+      });
+    }
+
+    if (JA.LSP && JA.LSP.onDiagnostics) {
+      JA.LSP.onDiagnostics(function (info) {
+        diagnosticsByFile.set(info.filePath, info.diagnostics || []);
+        if (info.filePath === currentFile) renderDiagnostics();
+      });
     }
 
     const controller = {
-      isMonaco: function () { return !!monacoEditor; },
+      isMonaco: function () { return isMonacoActive(); },
+      getFile: function () { return currentFile; },
       getValue: function () {
         if (monacoEditor) return monacoEditor.getValue();
         return textarea ? textarea.value : '';
       },
       setValue: function (val, filePath) {
         const text = val == null ? '' : String(val);
+        currentFile = filePath || currentFile;
         suppressChange = true;
+        hideFallbackPopups();
         if (textarea) {
           textarea.value = text;
           updateGutter();
@@ -526,7 +746,7 @@
         if (monacoEditor && monacoApi) {
           const model = monacoEditor.getModel();
           if (model) {
-            const lang = languageForFile(filePath);
+            const lang = languageForFile(currentFile);
             if (model.getLanguageId() !== lang) {
               monacoApi.editor.setModelLanguage(model, lang);
             }
@@ -539,6 +759,8 @@
           monacoEditor.setScrollTop(0);
         }
         suppressChange = false;
+        if (JA.LSP && JA.LSP.setActiveFile) JA.LSP.setActiveFile(currentFile);
+        renderDiagnostics();
       },
       focus: function () {
         if (monacoEditor) monacoEditor.focus();
@@ -584,6 +806,7 @@
     if (opts.initialValue != null) {
       controller.setValue(opts.initialValue, opts.initialFile);
     }
+    if (JA.LSP && JA.LSP.setActiveFile) JA.LSP.setActiveFile(currentFile);
 
     if (typeof window.require === 'function' && container) {
       const timer = setTimeout(function () { /* garde fallback si CDN lent */ }, 4500);
@@ -595,19 +818,19 @@
           clearTimeout(timer);
           monacoApi = monaco;
           applySiteTheme(monaco);
-          registerJavaCompletions(monaco);
+          registerLspProviders(monaco, function () { return currentFile; });
 
+          hideFallbackPopups();
           if (fallbackWrap) fallbackWrap.classList.add('hidden');
           container.classList.remove('hidden');
 
           const currentText = textarea ? textarea.value : (opts.initialValue || '');
-          const activeFile = JA.state ? JA.state.activeTab : (opts.initialFile || 'Main.java');
           const fontSpec = JA.getMonoFontSpec ? JA.getMonoFontSpec() : { stack: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace", ligatures: false };
           const fontSize = (JA.state && JA.state.editorFontSize) || 13;
 
           monacoEditor = monaco.editor.create(container, {
             value: currentText,
-            language: languageForFile(activeFile),
+            language: languageForFile(currentFile),
             theme: 'java-academy-site',
             fontFamily: fontSpec.stack,
             fontSize: fontSize,
@@ -635,8 +858,8 @@
             autoClosingQuotes: 'always',
             suggestOnTriggerCharacters: true,
             quickSuggestions: { other: true, comments: false, strings: false },
-            wordBasedSuggestions: 'currentDocument',
-            automaticLayout: true,
+            wordBasedSuggestions: 'off',
+            fixedOverflowWidgets: true,
             scrollbar: {
               verticalScrollbarSize: 6,
               horizontalScrollbarSize: 6
@@ -648,6 +871,7 @@
             const val = monacoEditor.getValue();
             if (textarea) textarea.value = val;
             onChange(val);
+            if (JA.LSP) JA.LSP.didChange(currentFile, val);
           });
 
           monacoEditor.onDidChangeCursorPosition(function (e) {
@@ -659,6 +883,11 @@
           monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () {
             onRun();
           });
+          monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Space, function () {
+            monacoEditor.trigger('lsp', 'editor.action.triggerSuggest', {});
+          });
+
+          renderDiagnostics();
 
           if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(function () {

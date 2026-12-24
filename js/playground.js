@@ -1278,6 +1278,9 @@
       }
     });
 
+    // Client LSP Java (WebSocket → pont jdtls)
+    if (JA.initLsp) JA.initLsp();
+
     // Onglets de fichiers
     if (tabs) {
       tabs.addEventListener('click', function (event) {
