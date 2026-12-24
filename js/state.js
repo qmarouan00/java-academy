@@ -105,8 +105,23 @@
     obsidian: { theme: 'dark', label: 'Obsidian' },
     roast: { theme: 'dark', label: 'Roast' },
     forest: { theme: 'dark', label: 'Forest' },
+    midnight: { theme: 'dark', label: 'Midnight' },
+    dusk: { theme: 'dark', label: 'Dusk' },
+    carbon: { theme: 'dark', label: 'Carbon' },
+    solar: { theme: 'dark', label: 'Solar' },
+    wine: { theme: 'dark', label: 'Wine' },
+    lagoon: { theme: 'dark', label: 'Lagoon' },
+    ember: { theme: 'dark', label: 'Ember' },
     daylight: { theme: 'light', label: 'Daylight' },
-    cahier: { theme: 'light', label: 'Cahier' }
+    cahier: { theme: 'light', label: 'Cahier' },
+    sage: { theme: 'light', label: 'Sage' },
+    mist: { theme: 'light', label: 'Mist' },
+    blush: { theme: 'light', label: 'Blush' },
+    chalk: { theme: 'light', label: 'Chalk' },
+    honey: { theme: 'light', label: 'Honey' },
+    lilac: { theme: 'light', label: 'Lilac' },
+    coral: { theme: 'light', label: 'Coral' },
+    orchid: { theme: 'light', label: 'Orchid' }
   };
 
   /* --------------------------- Polices monospace --------------------------- */
@@ -639,6 +654,7 @@ Programmation Orientee Objet
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch (_e) { /* stockage indisponible */ }
+    if (JA.LSP && JA.LSP.scheduleSync) JA.LSP.scheduleSync();
   };
 
   JA.saveSoon = function () {
