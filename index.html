@@ -403,6 +403,10 @@
           <footer class="pg-statusbar">
             <span id="pg-provider-status" class="provider-status"><i class="status-dot"></i><span id="pg-provider-text">Détection du moteur…</span></span>
             <span class="pg-status-right">
+              <span id="lsp-status" class="lsp-status" data-state="idle">
+                <i class="status-dot"></i><span id="lsp-status-text">LSP inactif</span>
+              </span>
+              <span class="status-sep">·</span>
               <span id="pg-cursor">Ln 1, Col 1</span>
               <span class="status-sep">·</span>
               <span id="pg-file-count">2 fichiers</span>
@@ -500,6 +504,7 @@
   <script src="data/chapter10.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/lsp-client.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/course.js"></script>
   <script src="js/search.js"></script>

@@ -15,6 +15,7 @@ const fsp = fs.promises;
 const path = require('path');
 const os = require('os');
 const { spawn, execFile } = require('child_process');
+const { attachLspBridge, lspStatus, shutdownLspSessions } = require('./lsp/bridge');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 3333;
@@ -515,6 +516,7 @@ const server = http.createServer(function (req, res) {
       java: javaInfo.version,
       error: javaInfo.error,
       service: 'java-academy-local',
+      lsp: lspStatus(),
       limits: {
         sourceBytes: MAX_SOURCE,
         maxFiles: MAX_FILES,
@@ -543,6 +545,7 @@ const server = http.createServer(function (req, res) {
 server.requestTimeout = 30000;
 server.headersTimeout = 15000;
 server.keepAliveTimeout = 5000;
+attachLspBridge(server);
 
 const DISPLAY_HOST = HOST === '0.0.0.0' ? 'localhost' : HOST;
 
@@ -582,14 +585,26 @@ detectJava().then(function () {
       console.log('      Écoute : toutes les interfaces (' + HOST + ') · réseau local : ' + (lan.length ? lan.map(function (ip) { return 'http://' + ip + ':' + PORT; }).join(', ') : 'aucune interface IPv4 externe'));
     }
     console.log('      JDK    : ' + (javaInfo.ok ? javaInfo.version : 'indisponible — ' + javaInfo.error));
+    const lsp = lspStatus();
+    console.log('      LSP    : ' + (lsp.available ? 'jdtls · ' + lsp.endpoint : 'indisponible — ' + lsp.hint));
     console.log('      Arrêt  : Ctrl + C');
     console.log('');
   });
 });
 
 function shutdown() {
-  server.close(function () { process.exit(0); });
-  setTimeout(function () { process.exit(0); }, 1500).unref();
+  const active = shutdownLspSessions();
+  let exited = false;
+  function finish() {
+    if (exited) return;
+    exited = true;
+    process.exit(0);
+  }
+  server.close(finish);
+  // Laisse le temps à jdtls de s'arrêter et aux répertoires temporaires
+  // d'être supprimés avant de quitter.
+  if (active > 0) setTimeout(finish, 1900);
+  else setTimeout(finish, 200).unref();
 }
 
 process.on('SIGINT', shutdown);

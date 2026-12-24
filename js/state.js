@@ -654,6 +654,7 @@ Programmation Orientee Objet
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch (_e) { /* stockage indisponible */ }
+    if (JA.LSP && JA.LSP.scheduleSync) JA.LSP.scheduleSync();
   };
 
   JA.saveSoon = function () {
