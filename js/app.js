@@ -26,8 +26,9 @@
 
     const btn = $('#btn-theme');
     if (btn) {
-      btn.title = 'Choisir un thème';
-      btn.setAttribute('aria-label', 'Choisir un thème');
+      const nextLabel = JA.state.theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre';
+      btn.title = nextLabel;
+      btn.setAttribute('aria-label', nextLabel);
     }
 
     JA.$$('[data-palette-id]').forEach(function (opt) {
@@ -489,15 +490,8 @@
   /* --------------------------- Événements globaux -------------------------- */
   function bindGlobalUI() {
     const btnTheme = $('#btn-theme');
-    const themeMenu = $('#theme-menu');
     const btnPalette = $('#btn-palette');
     const palettePopover = $('#palette-popover');
-
-    function setThemeMenuOpen(open) {
-      if (!themeMenu || !btnTheme) return;
-      themeMenu.hidden = !open;
-      btnTheme.setAttribute('aria-expanded', String(open));
-    }
 
     function setPalettePopoverOpen(open) {
       if (!palettePopover || !btnPalette) return;
@@ -505,29 +499,24 @@
       btnPalette.setAttribute('aria-expanded', String(open));
     }
 
-    if (btnTheme && themeMenu) {
-      btnTheme.addEventListener('click', function (event) {
-        event.stopPropagation();
-        const open = themeMenu.hidden;
+    if (btnTheme) {
+      btnTheme.addEventListener('click', function () {
         setPalettePopoverOpen(false);
-        setThemeMenuOpen(open);
-      });
-      themeMenu.addEventListener('click', function (event) {
-        const palOpt = event.target.closest('[data-palette-id]');
-        if (!palOpt) return;
-        setPalette(palOpt.dataset.paletteId);
-        setThemeMenuOpen(false);
+        toggleTheme();
       });
     }
 
     if (btnPalette && palettePopover) {
       btnPalette.addEventListener('click', function (event) {
         event.stopPropagation();
-        const open = palettePopover.hidden;
-        setThemeMenuOpen(false);
-        setPalettePopoverOpen(open);
+        setPalettePopoverOpen(palettePopover.hidden);
       });
       palettePopover.addEventListener('click', function (event) {
+        const palOpt = event.target.closest('[data-palette-id]');
+        if (palOpt) {
+          setPalette(palOpt.dataset.paletteId);
+          return;
+        }
         const fontOpt = event.target.closest('[data-mono-id]');
         if (fontOpt) {
           setMonoFont(fontOpt.dataset.monoId);
@@ -540,12 +529,9 @@
       });
     }
 
-    if (themeMenu || palettePopover) {
+    if (palettePopover) {
       document.addEventListener('click', function (event) {
-        if (themeMenu && !themeMenu.hidden && !themeMenu.contains(event.target) && !(btnTheme && btnTheme.contains(event.target))) {
-          setThemeMenuOpen(false);
-        }
-        if (palettePopover && !palettePopover.hidden && !palettePopover.contains(event.target) && !(btnPalette && btnPalette.contains(event.target))) {
+        if (!palettePopover.hidden && !palettePopover.contains(event.target) && !(btnPalette && btnPalette.contains(event.target))) {
           setPalettePopoverOpen(false);
         }
       });
@@ -556,9 +542,7 @@
       fontIndicator.style.cursor = 'pointer';
       fontIndicator.addEventListener('click', function (event) {
         event.stopPropagation();
-        const open = palettePopover.hidden;
-        setThemeMenuOpen(false);
-        setPalettePopoverOpen(open);
+        setPalettePopoverOpen(palettePopover.hidden);
       });
     }
 
@@ -642,10 +626,6 @@
       }
 
       if (event.key === 'Escape') {
-        if (themeMenu && !themeMenu.hidden) {
-          setThemeMenuOpen(false);
-          return;
-        }
         if (palettePopover && !palettePopover.hidden) {
           setPalettePopoverOpen(false);
           return;
