@@ -207,6 +207,10 @@
           </button>
         </div>
 
+        <button id="btn-ai" class="icon-btn" type="button" aria-label="Tuteur IA (Ctrl+J)" title="Tuteur IA (Ctrl+J)" aria-expanded="false" aria-controls="ai-panel">
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 3v3m-1.5-1.5h3"/><path d="M5 17v2m-1-1h2"/></svg>
+        </button>
+
         <button id="btn-settings" class="icon-btn" type="button" aria-label="Paramètres d'exécution" title="Paramètres d'exécution">
           <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/></svg>
         </button>
@@ -401,6 +405,78 @@
             </div>
           </div>
 
+          <!-- AI Tutor Panel (docked inside Studio above statusbar, or floating) -->
+          <aside id="ai-panel" class="ai-panel is-docked" hidden aria-label="Tuteur IA Java">
+            <header class="ai-head">
+              <div class="ai-head-left">
+                <svg class="icon ai-head-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 3v3m-1.5-1.5h3"/><path d="M5 17v2m-1-1h2"/></svg>
+                <span class="ai-title">Tuteur IA</span>
+                <span id="ai-key-dot" class="ai-key-dot" title="Statut de la clé Groq"></span>
+                <span id="ai-topic-meta" class="ai-topic-meta">Cours Java S5</span>
+              </div>
+              <div class="ai-head-actions">
+                <button id="ai-btn-clear" class="icon-btn xs" type="button" title="Effacer la conversation" aria-label="Effacer la conversation">
+                  <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+                <button id="ai-btn-key" class="icon-btn xs" type="button" title="Clé API Groq & modèle" aria-label="Clé API Groq et modèle">
+                  <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3m-3 3 2.5 2.5m-5.5.5 2 2"/></svg>
+                </button>
+                <button id="ai-btn-dock" class="icon-btn xs" type="button" title="Détacher en fenêtre flottante" aria-label="Détacher en fenêtre flottante">
+                  <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                </button>
+                <button id="ai-btn-zoom" class="icon-btn xs" type="button" hidden title="Agrandir la fenêtre" aria-label="Agrandir la fenêtre">
+                  <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>
+                </button>
+                <button id="ai-btn-close" class="icon-btn xs" type="button" title="Fermer (Échap)" aria-label="Fermer le tuteur IA">
+                  <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </header>
+
+            <div id="ai-key-drawer" class="ai-key-drawer" hidden>
+              <label class="ai-field">
+                <span>Clé API Groq</span>
+                <input id="ai-key-input" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+              </label>
+              <label class="ai-field">
+                <span>Modèle</span>
+                <select id="ai-model-select">
+                  <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
+                  <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+                </select>
+              </label>
+              <div class="ai-key-row">
+                <span id="ai-key-status" class="ai-key-status">Renseignez une clé Groq (gsk_...)</span>
+                <button id="ai-key-save" class="btn btn-primary ai-save-btn" type="button">Enregistrer</button>
+              </div>
+            </div>
+
+            <div id="ai-context-wrap" class="ai-context-wrap" hidden>
+              <span id="ai-context-text" class="ai-context-text"></span>
+              <button id="ai-context-clear" class="icon-btn xs" type="button" title="Retirer le contexte" aria-label="Retirer le contexte">
+                <svg class="icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+
+            <div id="ai-messages" class="ai-messages" role="log" aria-live="polite"></div>
+
+            <div class="ai-composer-wrap">
+              <div class="ai-chips" aria-label="Suggestions rapides">
+                <button type="button" class="ai-chip" data-ai-prompt="Explique ce concept simplement avec un exemple court.">Expliquer simplement</button>
+                <button type="button" class="ai-chip" data-ai-prompt="Donne un petit exemple Java commenté sur ce sujet.">Exemple Java</button>
+                <button type="button" class="ai-chip" data-ai-prompt="Quels sont les pièges d'examen à éviter ici ?">Piège d'examen</button>
+                <button type="button" class="ai-chip" data-ai-action="console">Erreur console</button>
+              </div>
+
+              <form id="ai-form" class="ai-form">
+                <input id="ai-input" class="ai-input" type="text" autocomplete="off" placeholder="Poser une question sur le cours ou le code…" aria-label="Question au tuteur IA">
+                <button id="ai-send" class="ai-send-btn" type="submit" title="Envoyer" aria-label="Envoyer la question">
+                  <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>
+                </button>
+              </form>
+            </div>
+          </aside>
+
           <footer class="pg-statusbar">
             <span id="pg-provider-status" class="provider-status"><i class="status-dot"></i><span id="pg-provider-text">Détection du moteur…</span></span>
             <span class="pg-status-right">
@@ -487,6 +563,30 @@
       </div>
     </div>
 
+    <!-- ======================= AI QUICK ASK POPUP ======================= -->
+    <div id="ai-quick-popup" class="ai-quick-popup" hidden role="dialog" aria-label="Explication rapide IA">
+      <div class="ai-quick-head">
+        <span class="ai-quick-label">
+          <svg class="icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg>
+          Tuteur IA
+        </span>
+        <button id="ai-quick-close" class="icon-btn xs" type="button" title="Fermer" aria-label="Fermer">
+          <svg class="icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="ai-quick-quote" class="ai-quick-quote"></div>
+      <form id="ai-quick-form" class="ai-quick-form">
+        <input id="ai-quick-input" class="ai-quick-input" type="text" autocomplete="off" placeholder="Expliquer ou poser une question… (Entrée)" aria-label="Question rapide sur la sélection">
+        <button id="ai-quick-send" class="ai-send-btn is-compact" type="submit" title="Demander" aria-label="Envoyer">
+          <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg>
+        </button>
+      </form>
+      <div id="ai-quick-answer-wrap" class="ai-quick-answer-wrap" hidden>
+        <div id="ai-quick-answer" class="ai-quick-answer ai-prose"></div>
+        <button id="ai-quick-expand" class="ai-quick-expand" type="button">Continuer dans le tuteur →</button>
+      </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
 
@@ -511,6 +611,7 @@
   <script src="js/search.js"></script>
   <script src="js/playground.js"></script>
   <script src="js/execution.js"></script>
+  <script src="js/ai-tutor.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -244,6 +244,20 @@
     });
     items.push({
       group: 'Actions',
+      label: JA.AI && JA.AI.isOpen() ? 'Masquer le tuteur IA' : 'Ouvrir le tuteur IA',
+      meta: '⌃J',
+      keywords: 'ia ai tuteur groq question aide',
+      run: function () { if (JA.AI) JA.AI.toggle(); }
+    });
+    items.push({
+      group: 'Actions',
+      label: 'Expliquer la sortie / erreur console avec l’IA',
+      meta: 'IA',
+      keywords: 'ia erreur console compiler javac expliquer',
+      run: function () { if (JA.AI) JA.AI.explainConsole(); }
+    });
+    items.push({
+      group: 'Actions',
       label: JA.state.revisionMode ? 'Quitter le mode révision (Essentiel seul)' : 'Activer le mode révision (Essentiel seul)',
       meta: 'Révision',
       keywords: 'revision essentiel seul mode examen',
@@ -595,6 +609,13 @@
         return;
       }
 
+      // Ctrl/Cmd + J : tuteur IA
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'j') {
+        event.preventDefault();
+        if (JA.AI) JA.AI.toggle();
+        return;
+      }
+
       // Ctrl/Cmd + E : explorateur de projet
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'e' && !typing) {
         event.preventDefault();
@@ -624,8 +645,16 @@
           setPalettePopoverOpen(false);
           return;
         }
+        if (JA.AI && JA.AI.hasQuickPopupOpen()) {
+          JA.AI.hideQuickPopup();
+          return;
+        }
         if (JA.isSettingsOpen && JA.isSettingsOpen()) {
           JA.closeSettings();
+          return;
+        }
+        if (JA.AI && JA.AI.isOpen()) {
+          JA.AI.close();
           return;
         }
         const pane = $('#playground-pane');
@@ -654,6 +683,7 @@
     if (valid !== 'course' && JA.runtime.editor) {
       requestAnimationFrame(function () { JA.runtime.editor.layout(); });
     }
+    if (JA.AI && JA.AI.isOpen()) JA.AI.syncPlacement();
     if (!opts.silent) JA.saveSoon();
   };
 
@@ -687,6 +717,7 @@
     JA.initPlayground();
     JA.initCourse();
     JA.initExecution();
+    if (JA.AI && JA.AI.init) JA.AI.init();
     initCommandPalette();
     bindGlobalUI();
     initResizer();
