@@ -744,6 +744,11 @@ IIDL S5 · Développement d'Application en JAVA · Faculté des Sciences de Tét
 
 ## Corrigé type : Calculateur et tri décroissant
 
+:::correction TD 1 : Calculateur (Ex. 3) et tri décroissant (TP 6)
+### Indice
+Utilisez un \`switch (op)\` avec contrôle de \`b == 0\` et conversion \`(double) a / b\` pour la division. Pour la factorielle, partez de \`long res = 1;\` pour que \`0!\` renvoie naturellement \`1\`.
+
+### Corrigé
 \`\`\`java
 static String calculer(int a, int b, char op) {
     return switch (op) {
@@ -756,6 +761,7 @@ static String calculer(int a, int b, char op) {
     };
 }
 \`\`\`
+:::
 
 :::exam Conseils d’examen sur le TD 1
 - Pour la **TVA en \`float\`**, déclarez \`final float TAUX_TVA = 0.20f;\` : sans le \`f\`, \`prixNet * 1.20\` est un \`double\` et provoque une erreur de compilation si vous l’affectez à un \`float\`.

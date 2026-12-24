@@ -16,7 +16,8 @@
     info: { fallback: 'Bon à savoir' },
     memo: { fallback: 'Moyen mnémotechnique' },
     diagram: { fallback: 'Schéma' },
-    enonce: { fallback: 'Énoncé officiel du TD' }
+    enonce: { fallback: 'Énoncé officiel du TD' },
+    correction: { fallback: 'Correction' }
   };
 
   const JAVA_KEYWORDS = 'abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|var|record|sealed|permits|yield|true|false|null';
@@ -213,6 +214,7 @@
         const meta = CALLOUT_META[type] || { fallback: 'Note' };
         const title = customTitle || meta.fallback;
         if (type === 'enonce') {
+          const isExam = /examen|rattrapage|normale|contrôle/i.test(title);
           const items = [];
           let intro = [];
           let current = null;
@@ -229,9 +231,14 @@
           });
           if (current) items.push(current);
 
-          let enonceHtml = '<div class="td-enonce">';
+          let enonceHtml = '<div class="td-enonce' + (isExam ? ' is-exam' : ' is-td') + '">';
           enonceHtml += '<div class="td-enonce-head">';
-          enonceHtml += '<span class="td-enonce-badge">Énoncé original · FST Tétouan</span>';
+          enonceHtml += '<div class="td-enonce-meta-row">';
+          enonceHtml += '<span class="td-enonce-badge' + (isExam ? ' is-exam' : '') + '">' + (isExam ? 'Examen officiel · FST Tétouan' : 'TD · Énoncé officiel · FST Tétouan') + '</span>';
+          if (items.length) {
+            enonceHtml += '<span class="td-enonce-count">' + items.length + (isExam ? ' questions' : ' exercices') + '</span>';
+          }
+          enonceHtml += '</div>';
           enonceHtml += '<h3 class="td-enonce-title">' + escapeHtml(title) + '</h3>';
           enonceHtml += '</div>';
           if (intro.join('').trim()) {
@@ -254,6 +261,21 @@
           }
           enonceHtml += '</div>';
           out.push(enonceHtml);
+          continue;
+        }
+
+        if (type === 'correction') {
+          const cleanLines = buf.filter(function (rawLine) {
+            return !/^###\s+(Indice|Corrigé|Correction|Solution)\b/i.test(rawLine.trim());
+          });
+          let corrHtml = '<details class="corr-gate">';
+          corrHtml += '<summary class="corr-gate-summary">';
+          corrHtml += '<span class="corr-gate-label">Corrigé · ' + escapeHtml(title) + '</span>';
+          corrHtml += '<span class="corr-gate-pill">Afficher</span>';
+          corrHtml += '</summary>';
+          corrHtml += '<div class="corr-gate-body">' + parseBlocks(cleanLines) + '</div>';
+          corrHtml += '</details>';
+          out.push(corrHtml);
           continue;
         }
 

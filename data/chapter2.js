@@ -786,21 +786,33 @@ Même epoch (ms) : true
       title: 'TD 1, TD 2 et examen : POO appliquée (Employe, Personne, Store)',
       content: `## L'essentiel
 
-- **TD 1 : Ex. 6 (TP 7)** : classe \`Etudiant(nom, age, moyenne)\` avec constructeur, \`afficherDetails()\` et \`estAdmis()\` (\`moyenne >= 10\`).
-- **TD 1 : Ex. 7 (TP 9)** : classe \`Employe(nom, prenom, salaire)\` et sous-classe \`Manager(prime)\` qui hérite d’\`Employe\`, appelle \`super(...)\` et redéfinit \`afficherDetails()\` dans un tableau polymorphe \`Employe[]\`.
-- **TD 2 (Gestion Universitaire)** : classe abstraite \`Personne(identifiant, nom, prenom)\` spécialisée en \`Etudiant\`, \`Professeur\`, \`Administrateur\` avec surcharge de constructeur.
-- **Examen Normale 2026 : Q8** : différence entre **classe abstraite** et **interface**, illustrée par la gestion des produits d’un **Store** (\`Produit\` abstrait + interface \`Promotionnable\`).
+:::enonce TD 1 (Ex. 6 & 7) & TD 2 : POO appliquée
+Exercices de programmation orientée objet issus des séries officielles (FST Tétouan).
 
-## Corrigé synthèse : Question 8 (Examen Normale 2026, 2 pts)
+### TD 1 : Exercice 6 — Gestion des Étudiants
+Créer une classe \`Etudiant\` (\`nom\`, \`age\`, \`moyenne\`) avec un constructeur, \`afficherDetails()\` et \`estAdmis()\` (\`true\` si \`moyenne >= 10\`). Dans \`main\`, créer plusieurs objets et afficher s'ils sont admis.
 
-> **Question** : Indiquez les différences entre une classe abstraite et une interface en Java. Illustrez votre réponse avec un exemple issu de la gestion des produits dans le Store.
+### TD 1 : Exercice 7 — Gestion des Employés et Managers
+Créer \`Employe\` (\`nom\`, \`prenom\`, \`salaire\`), puis \`Manager\` qui hérite d'\`Employe\` avec un attribut \`prime\`, un constructeur appelant \`super(...)\` et \`afficherDetails()\` redéfinie. Dans \`Main\`, utiliser un tableau polymorphe \`Employe[]\`.
 
+### TD 2 : Modélisation Gestion Universitaire
+Créer une classe abstraite \`Personne\` (\`identifiant\`, \`nom\`, \`prenom\`) spécialisée en \`Etudiant\`, \`Professeur\` et \`Administrateur\`, avec encapsulation, surcharge de constructeur et redéfinition d'\`afficherInformations()\`.
+:::
+
+:::enonce Examen Normale 2026 : Classe abstraite vs Interface (Q8 · 2 pts)
+Question de POO issue de l'examen final 2026 (FST Tétouan).
+
+### Question 8 : Classe abstraite vs Interface (2 pts)
+Indiquez les différences entre une classe abstraite et une interface en Java. Illustrez votre réponse avec un exemple issu de la gestion des produits dans le Store.
+:::
+
+:::correction Examen Normale 2026 : Q8 (Classe abstraite vs Interface)
 1. **Différences clés** :
    - Une **classe abstraite** (\`extends\`, héritage simple) peut avoir des **attributs d’instance**, un **constructeur** et des méthodes concrètes ; elle exprime une relation **« est un »**.
    - Une **interface** (\`implements\`, implémentation multiple) ne possède ni constructeur ni état d’instance (seulement des constantes et méthodes \`abstract\`/\`default\`/\`static\`) ; elle exprime une **capacité** (« peut faire »).
 2. **Illustration Store** :
    - \`abstract class Produit\` factorise \`idPrd\`, \`nomPrd\`, \`prix\` et impose \`abstract double calculerPrixFinal()\`.
-   - \`interface Promotionnable\` définit le contrat \`double appliquerPromo(int pourcentage)\` que seuls certains produits (ex. \`ProduitElectronique\`, \`ProduitAlimentaire\`) choisissent d’implémenter.
+   - \`interface Promotionnable\` définit le contrat \`double appliquerPromo(int pourcentage)\` que seuls certains produits choisissent d’implémenter.
 
 \`\`\`java
 interface Promotionnable {
@@ -817,6 +829,7 @@ abstract class Produit {
     public abstract double calculerPrixFinal();
 }
 \`\`\`
+:::
 
 :::exam Astuce de rédaction à l’examen
 Dans l’exercice 7 du TD 1, le sujet dit « surcharge la méthode \`afficherDetails()\` » : en termes stricts Java, il s’agit bien d’une **redéfinition (\`@Override\`)** car la signature est identique dans la sous-classe \`Manager\`. Mentionner \`@Override\` et \`super.afficherDetails()\` montre votre maîtrise.

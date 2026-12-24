@@ -753,11 +753,21 @@ Modéliser la hiérarchie \`Personne\` (abstraite : \`id\`, \`nom\`, \`prenom\`,
 Développer la classe \`Connexion\` et les classes de gestion (\`GestionEtudiant\`, \`GestionProfesseur\`, \`GestionDepartement\`…) assurant les 5 opérations : \`ajouter\`, \`modifier\`, \`supprimer\`, \`rechercher\` et \`afficher\` via \`PreparedStatement\` et \`ResultSet\`.
 :::
 
-- **Examen Normale 2026 : Problème \`StoreDB\`** :
-  - **Q1 (2 pts)** : classe \`ConnexionBD\` connectée à \`StoreDB\`.
-  - **Q3 (3 pts)** : \`addproduct()\` valide les champs, insère dans \`Produit\` avec \`PreparedStatement\` (et \`rollback()\` en cas d’erreur).
-  - **Q4 (2 pts)** : \`loadproduct()\` charge tous les produits avec \`INNER JOIN Categorie\` pour afficher \`NomCat\` au lieu de \`RefCategorie\`.
-  - **Q5 (2 pts)** : \`importproducts()\` lit le fichier \`listprd.xls\` (\`NomPrd \\t Prix \\t RefCategorie\`) et insère les produits en base.
+:::enonce Examen Normale 2026 : Partie JDBC StoreDB (Q1, Q3–Q5)
+Extrait JDBC du problème *Gestion de Store* (sujet complet dans le Chapitre 8).
+
+### Question 1 : Connexion à StoreDB (2 pts)
+Écrire la classe \`ConnexionBD\` permettant de se connecter à la base MySQL \`StoreDB\`.
+
+### Question 3 : Ajout de produit (3 pts)
+Écrire \`addproduct()\` : valider les champs, insérer dans \`Produit\` avec \`PreparedStatement\`, confirmer et annuler (\`rollback()\`) en cas d'erreur.
+
+### Question 4 : Chargement avec jointure (2 pts)
+Écrire \`loadproduct()\` : récupérer tous les produits avec \`INNER JOIN Categorie\` pour afficher \`NomCat\` au lieu de \`RefCategorie\`.
+
+### Question 5 : Import Excel (2 pts)
+Écrire \`importproducts()\` : lire \`listprd.xls\` (\`NomPrd \\t Prix \\t RefCategorie\`) et insérer les produits en base.
+:::
 
 ## Corrigé type : Examen Normale 2026 (Q1, Q3, Q4)
 

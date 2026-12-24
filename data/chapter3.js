@@ -729,7 +729,23 @@ Mettre en place un menu textuel répétitif traité avec \`switch\` proposant :
 0. Quitter
 :::
 
-- **Examen Normale 2026 : Q7 (2 pts)** : expliquer la différence entre \`List\`, \`Set\` et \`Map\` avec un exemple d’implémentation et un usage typique chacun.
+:::enonce Examen Normale 2026 : Collections en Java (Q7 · 2 pts)
+Question transversale issue de l'examen final 2026 (FST Tétouan).
+
+### Question 7 : List, Set et Map (2 pts)
+Expliquez la différence entre les principaux types de collections en Java : \`List\`, \`Set\` et \`Map\`.
+Donnez pour chacun un exemple d'implémentation concrète et précisez leurs usages typiques.
+:::
+
+:::correction Examen Normale 2026 : Q7 (Collections)
+### Indice
+Comparez chaque collection selon 3 critères : **ordre**, **doublons autorisés**, et **mode d'accès** (indice ou clé).
+
+### Corrigé
+- **\`List<E>\`** (\`ArrayList\`) : ordonnée, doublons autorisés, accès par indice. Idéale pour afficher des lignes de commande.
+- **\`Set<E>\`** (\`HashSet\`, \`TreeSet\`) : sans doublons. Idéal pour stocker des CNE ou catégories uniques.
+- **\`Map<K, V>\`** (\`HashMap\`, \`LinkedHashMap\`) : couple clé unique → valeur. Idéale pour rechercher un étudiant par ID.
+:::
 
 ## Corrigé synthèse : TD 2 (GestionEtudiants + FichierUtil)
 
