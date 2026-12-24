@@ -5665,6 +5665,7 @@ body.is-resizing-h {
 
 .ai-form:focus-within {
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .ai-input {
@@ -5677,6 +5678,10 @@ body.is-resizing-h {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 13px;
+  outline: none;
+}
+
+.ai-input:focus-visible {
   outline: none;
 }
 
@@ -5728,6 +5733,7 @@ body.is-resizing-h {
 
 .ai-quick-popup:focus-within {
   border-color: var(--accent);
+  box-shadow: var(--shadow-elevated), 0 0 0 2px var(--accent-soft);
 }
 
 .ai-quick-popup:has(.ai-quick-answer-wrap:not([hidden])) {
@@ -5755,6 +5761,10 @@ body.is-resizing-h {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 12.5px;
+  outline: none;
+}
+
+.ai-quick-input:focus-visible {
   outline: none;
 }
 
