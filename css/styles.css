@@ -1687,9 +1687,10 @@ body.is-resizing-h {
   top: var(--topbar-h);
   left: 0;
   bottom: 0;
-  width: var(--sidebar-w);
+  width: min(300px, 85vw);
   background: var(--surface);
   border-right: 1px solid var(--border);
+  box-shadow: var(--shadow-elevated);
   display: flex;
   flex-direction: column;
   z-index: 40;
@@ -1700,25 +1701,7 @@ body.is-resizing-h {
 .app.sidebar-collapsed .sidebar {
   transform: translateX(-100%);
   pointer-events: none;
-}
-
-@media (min-width: 1240px) {
-  .sidebar {
-    position: relative;
-    top: auto;
-    left: auto;
-    bottom: auto;
-    flex-shrink: 0;
-    transform: none;
-    transition: margin-left 200ms var(--ease-out), opacity 180ms var(--ease-out);
-  }
-
-  .app.sidebar-collapsed .sidebar {
-    transform: none;
-    margin-left: calc(var(--sidebar-w) * -1);
-    opacity: 0;
-    pointer-events: none;
-  }
+  box-shadow: none;
 }
 
 .sidebar-head {
@@ -4564,10 +4547,6 @@ body.is-resizing-h {
 
   .search-wrap {
     width: 168px;
-  }
-
-  .sidebar {
-    width: min(300px, 85vw);
   }
 
   .topic-btn {

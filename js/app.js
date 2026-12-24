@@ -11,10 +11,6 @@
     return window.matchMedia('(max-width: 1024px)').matches;
   }
 
-  function isSidebarDocked() {
-    return window.matchMedia('(min-width: 1240px)').matches;
-  }
-
   /* --------------------------- Thème, Palettes & Police -------------------- */
   function applyTheme() {
     const paletteId = JA.PALETTES[JA.state.palette] ? JA.state.palette : (JA.state.theme === 'light' ? 'daylight' : 'obsidian');
@@ -100,12 +96,12 @@
     setPalette(nextPalette);
   }
 
-  /* ------------------------- Sidebar (docked desktop / drawer) ------------- */
+  /* ------------------------- Sidebar drawer (overlay) ---------------------- */
   function syncSidebarScrim() {
     const scrim = $('#sidebar-scrim');
     if (!scrim) return;
     const open = !JA.state.sidebarCollapsed;
-    scrim.hidden = !open || isSidebarDocked();
+    scrim.hidden = !open;
   }
 
   function setSidebarOpen(open) {
@@ -119,12 +115,10 @@
     const btn = $('#btn-sidebar');
     if (btn) btn.classList.toggle('active', open);
     JA.saveSoon();
-    setTimeout(function () { if (JA.runtime.editor) JA.runtime.editor.layout(); }, 220);
   }
 
   function closeSidebarOverlay() {
-    if (isSidebarDocked()) return;
-    setSidebarOpen(false);
+    if (!JA.state.sidebarCollapsed) setSidebarOpen(false);
   }
   JA.closeSidebarOverlay = closeSidebarOverlay;
 
@@ -639,7 +633,7 @@
           toggleEditorMax();
           return;
         }
-        if (!JA.state.sidebarCollapsed && !isSidebarDocked()) {
+        if (!JA.state.sidebarCollapsed) {
           setSidebarOpen(false);
         }
       }
