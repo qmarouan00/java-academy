@@ -1610,6 +1610,31 @@ body.is-resizing-h {
   text-overflow: ellipsis;
 }
 
+.font-popover {
+  width: 244px;
+}
+
+.font-popover .theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 8px;
+  background: transparent;
+  border-color: transparent;
+  font-size: 13px;
+}
+
+.font-popover .theme-option:hover {
+  background: var(--surface-hover);
+  border-color: transparent;
+}
+
+.font-popover .theme-option[aria-checked="true"] {
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
 .project-popover {
   width: 212px;
   padding: 6px;
