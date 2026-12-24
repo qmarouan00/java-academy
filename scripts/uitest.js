@@ -693,22 +693,30 @@ async function main() {
     assert(r.provider === 'auto' && r.local === true, 'état = ' + JSON.stringify(r));
   });
 
-  await test('Thème clair / sombre : bascule et persistance après rechargement', async () => {
-    let r = await js("return { theme: document.documentElement.dataset.theme, label: document.querySelector('#btn-theme').getAttribute('aria-label') };");
-    assert(r.theme === 'dark', 'thème initial = ' + r.theme);
+  await test('Menu de thèmes : 20 palettes, sélection et persistance après rechargement', async () => {
+    let r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette, count: document.querySelectorAll('#theme-menu [data-palette-id]').length, menuHidden: document.querySelector('#theme-menu').hidden };");
+    assert(r.theme === 'dark' && r.palette === 'obsidian', 'thème initial = ' + JSON.stringify(r));
+    assert(r.count === 20, 'nombre de thèmes = ' + r.count);
+    assert(r.menuHidden === true, 'menu thèmes déjà ouvert');
     await js("__t.click('#btn-theme'); return true;");
     await sleep(100);
-    r = await js("return { theme: document.documentElement.dataset.theme, label: document.querySelector('#btn-theme').getAttribute('aria-label'), stored: JSON.parse(localStorage.getItem('java-academy:state:v1')).theme };");
-    assert(r.theme === 'light' && r.stored === 'light', 'bascule clair échouée');
-    assert(/thème sombre/.test(r.label), 'aria-label = ' + r.label);
+    r = await js("return { menuHidden: document.querySelector('#theme-menu').hidden, expanded: document.querySelector('#btn-theme').getAttribute('aria-expanded') };");
+    assert(r.menuHidden === false && r.expanded === 'true', 'menu thèmes non ouvert : ' + JSON.stringify(r));
+    await js("__t.click('#theme-menu [data-palette-id=\\\"daylight\\\"]'); return true;");
+    await sleep(120);
+    r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette, stored: JSON.parse(localStorage.getItem('java-academy:state:v1')).palette, menuHidden: document.querySelector('#theme-menu').hidden };");
+    assert(r.theme === 'light' && r.palette === 'daylight' && r.stored === 'daylight', 'sélection thème clair échouée : ' + JSON.stringify(r));
+    assert(r.menuHidden === true, 'menu thèmes non refermé après sélection');
     await reload();
-    r = await js("return { theme: document.documentElement.dataset.theme, label: document.querySelector('#btn-theme').getAttribute('aria-label') };");
-    assert(r.theme === 'light' && /thème sombre/.test(r.label), 'thème clair non persisté : ' + JSON.stringify(r));
-    await js("__t.click('#btn-theme'); return true;");
-    await sleep(100);
+    r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette };");
+    assert(r.theme === 'light' && r.palette === 'daylight', 'thème clair non persisté : ' + JSON.stringify(r));
+    await js("__t.click('#btn-theme'); __t.click('#theme-menu [data-palette-id=\\\"ember\\\"]'); return true;");
+    await sleep(120);
     await reload();
-    r = await js("return { theme: document.documentElement.dataset.theme };");
-    assert(r.theme === 'dark', 'thème sombre non persisté');
+    r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette };");
+    assert(r.theme === 'dark' && r.palette === 'ember', 'thème sombre non persisté : ' + JSON.stringify(r));
+    await js("__t.click('#btn-theme'); __t.click('#theme-menu [data-palette-id=\\\"obsidian\\\"]'); return true;");
+    await sleep(120);
   });
 
   await test('Responsive mobile : onglets Cours/Playground et tiroir latéral', async () => {
@@ -759,11 +767,11 @@ async function main() {
     await sleep(700);
     fs.writeFileSync(ROOT + '/assets/preview-dark.png', await screenshot());
     shots.push('preview-dark.png');
-    await js("__t.click('#btn-theme'); return true;");
+    await js("__t.click('#btn-theme'); __t.click('#theme-menu [data-palette-id=\\\"daylight\\\"]'); return true;");
     await sleep(600);
     fs.writeFileSync(ROOT + '/assets/preview-light.png', await screenshot());
     shots.push('preview-light.png');
-    await js("__t.click('#btn-theme'); return true;");
+    await js("__t.click('#btn-theme'); __t.click('#theme-menu [data-palette-id=\\\"obsidian\\\"]'); return true;");
     await sleep(300);
     await wd('POST', '/session/' + sid + '/window/rect', { width: 390, height: 844, x: 0, y: 0 });
     await waitFor('mobile pour capture', "return window.matchMedia('(max-width: 1024px)').matches;", 6000);

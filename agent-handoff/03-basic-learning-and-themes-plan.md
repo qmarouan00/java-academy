@@ -43,8 +43,8 @@ concepts before writing one line of Java:
    `src/DatabaseUtils.java`, `DatabaseUtils.repeter`, stdin prompt). A student
    on chapter 1 sees packages, a second file, `stdin`, `Ln 1, Col 1`,
    `2 fichiers` and a font indicator before understanding `main`.
-2. **Too many parallel controls**: workspace switch (3), palette popover
-   (9 palettes + 4 fonts + 4 sizes), sidebar filters (3), focus/revision
+2. **Too many parallel controls**: theme dropdown (20 palettes), font popover
+   (4 fonts + 4 sizes), sidebar filters (3), focus/revision
    toggles, revision mode, command palette, explorer actions, project menu.
    Many are useful only after chapter 3.
 3. **Console exposes raw compiler traces first** instead of a plain-French
@@ -59,8 +59,10 @@ concepts before writing one line of Java:
    **20 palettes** — 10 dark (`Obsidian`, `Roast`, `Forest`, `Midnight`,
    `Dusk`, `Carbon`, `Solar`, `Wine`, `Lagoon`, `Ember`) and 10 light
    (`Daylight`, `Cahier`, `Sage`, `Mist`, `Blush`, `Chalk`, `Honey`, `Lilac`,
-   `Coral`, `Orchid`). Each appears as a 2-column card with a 4-color swatch
-   strip in the scrollable appearance popover, above the code-font section.
+   `Coral`, `Orchid`). They live in a dropdown menu opened by the topbar
+   theme button (`#btn-theme` → `#theme-menu`): each appears as a 2-column
+   card with a 4-color swatch strip in the scrollable menu. The palette
+   button (`#btn-palette`) now holds only the code font and size controls.
 
 ---
 
@@ -71,10 +73,11 @@ until reviewed). Commit contains:
 
 | File | Change |
 |---|---|
-| `js/state.js` | `JA.PALETTES` gains `midnight` / `dusk` (dark) and `sage` / `mist` (light). |
-| `index.html` | 4 new `.theme-option` buttons with 3-swatch previews under Sombre / Clair. |
-| `css/styles.css` | 4 new `[data-palette="…"]` token blocks (same variables as existing themes, quiet neutrals + one accent, no gradients/glows). |
-| `README.md` | Palette list updated to 9. |
+| `js/state.js` | `JA.PALETTES` has 20 entries: 10 dark (`obsidian` … `ember`) and 10 light (`daylight` … `orchid`). |
+| `index.html` | `#btn-theme` opens `#theme-menu` with a 2-column `.theme-grid` of swatch cards per group; `#palette-popover` holds only code font and size controls. |
+| `js/app.js` | Theme menu toggles/closes on selection, outside click and Escape; opening one popover closes the other. |
+| `css/styles.css` | 20 `[data-palette="…"]` token blocks (same variables as existing themes, quiet neutrals + one accent, no gradients/glows), plus `.theme-grid` card and `.font-popover` styles. |
+| `README.md` | Palette list and dropdown description updated to 20. |
 
 Palette intent:
 - **Midnight** (dark): deep ink-blue study night, teal accent `#58c4d8`, solid `#0e7490`.
