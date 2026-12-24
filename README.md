@@ -46,11 +46,21 @@ node server.js          # ou : npm start
 
 ### Studio Java
 - **Explorateur de projet pleine hauteur (workbench IDE)** : onglets `Main.java`, fichiers associés (ex. `DatabaseUtils.java`, classes de packages), classe principale sélectionnable, arborescence de projet, création/renommage/suppression inline de fichiers et dossiers, modèles de projet, import/export JSON, ouverture d'un dossier local.
-- Éditeur **Monaco** (avec repli textarea synchronisé) : numéros de ligne, indentation Tab / Maj+Tab, auto-indentation, complétions Java (`psvm`, `sout`…), `Ctrl + Entrée` pour exécuter, plein écran, indicateur de fichier modifié.
+- Éditeur **Monaco** (avec repli textarea synchronisé) : numéros de ligne, indentation Tab / Maj+Tab, auto-indentation, assistance **LSP Java réelle** (complétion, survol, diagnostics), `Ctrl + Entrée` pour exécuter, plein écran, indicateur de fichier modifié.
 - Boutons **Exécuter** et **Réinitialiser** (restaure le code et l'entrée standard de l'exemple chargé).
 - **Simulation de `Scanner`** : zone « Entrée standard » transmise à `System.in`.
 - Console : sortie standard, erreur standard, erreurs/avertissements de compilation, durée, indices pédagogiques contextuels (NullPointerException, InputMismatchException, classe `public`…), badge **« Sortie conforme à l'attendu »** pour les exemples du cours.
 - **Exemples exécutables** dans chaque sujet exécutables directement depuis la leçon.
+
+### Assistance linguistique Java (LSP)
+
+Le studio embarque un client **Language Server Protocol** minimal, sans greffon VS Code/Monaco spécifique ni complétion par mots-clés :
+
+- **Pont WebSocket → stdio** (`/lsp/java`, `lsp/bridge.js` + `lsp/ws.js`) : lance **Eclipse JDT LS** (`jdtls`) par session, proxifie le JSON-RPC 2.0 avec tramage `Content-Length`, miroite le projet dans un dossier temporaire et arrête/redémarre le serveur de langage proprement à la déconnexion ou au crash.
+- **Client** (`js/lsp-client.js`) : `initialize` → `initialized` → `didOpen` / `didChange` (synchronisation incrémentale), puis `textDocument/completion`, `textDocument/hover` et `textDocument/publishDiagnostics`.
+- L'éditeur Monaco n'est utilisé que comme surface d'affichage via les API LSP standard (`registerCompletionItemProvider`, `registerHoverProvider`, `setModelMarkers`). Le repli textarea propose les mêmes fonctions (panneau de diagnostics cliquable, popup de complétion, popup de survol).
+- **Prérequis** : `jdtls` détecté via `JDTLS_BIN`, le `PATH`, `~/.local/share/nvim/mason/bin/jdtls` (Mason), `~/.local/bin/jdtls`, `/usr/local/bin/jdtls` ou `/opt/jdtls/bin/jdtls`. Sans `jdtls`, le studio reste utilisable et l'indicateur **LSP** signale l'indisponibilité.
+- L'état du serveur de langage apparaît dans la barre d'état (`LSP Java prêt`, démarrage, erreur) et dans `GET /api/health`.
 
 ## Moteurs d'exécution
 
@@ -95,15 +105,19 @@ Le mode **Automatique** utilise le serveur local s'il répond (`GET /api/health`
 ```
 java-academy/
 ├── index.html            # Coquille de l'application
-├── server.js             # Serveur statique + /api/run multi-fichiers + /api/health (zéro dépendance)
+├── server.js             # Serveur statique + /api/run multi-fichiers + /api/health + pont LSP (zéro dépendance)
 ├── package.json
+├── lsp/
+│   ├── ws.js             # WebSocket serveur minimal (RFC 6455)
+│   └── bridge.js         # Pont WebSocket ↔ stdio jdtls (JSON-RPC, tramage, cycle de vie)
 ├── css/styles.css        # Thèmes, palettes, layout, divulgation progressive, responsive
 ├── vendor/fonts/         # Polices woff2 embarquées (Plus Jakarta Sans, IBM Plex Mono, Source Code Pro, Fira Code, JetBrains Mono)
 ├── js/
 │   ├── markdown.js       # Moteur Markdown maison + coloration Java
 │   ├── state.js          # État, cours normalisé, localStorage, progression, mode révision
 │   ├── icons.js          # Bibliothèque d'icônes SVG
-│   ├── editor.js         # Éditeur Monaco + repli textarea et complétions Java
+│   ├── lsp-client.js     # Client LSP minimal (WebSocket → jdtls, complétion, survol, diagnostics)
+│   ├── editor.js         # Éditeur Monaco + repli textarea, fournisseurs LSP et widgets
 │   ├── course.js         # Sidebar, leçons, exemples, divulgation progressive, navigation
 │   ├── search.js         # Recherche globale
 │   ├── playground.js     # Projet multi-fichiers, onglets, console, rendu des résultats
@@ -160,6 +174,8 @@ Le test UI couvre le rendu du cours, les onglets, l'exécution locale (multi-fic
 | `/` | Focus sur la recherche globale |
 | `Ctrl + Entrée` (ou `Cmd + Entrée`) | Exécuter le code |
 | `Tab` / `Maj + Tab` | Indenter / désindenter |
+| `Ctrl + Espace` (ou `Cmd + Espace`) | Ouvrir les suggestions LSP |
+| `F1` ou `Ctrl + Maj + Espace` | Afficher la documentation LSP (survol) |
 | `Ctrl + B` | Afficher / masquer le programme |
 | `Ctrl + E` | Afficher / masquer l'explorateur de projet |
 | `Échap` | Fermer modal, recherche, tiroir ou éditeur agrandi |
