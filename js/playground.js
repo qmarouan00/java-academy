@@ -129,17 +129,23 @@
     folderList.forEach(function (folder) {
       const open = st.expandedFolders[folder.path] !== false;
       const selected = st.selectedFolder === folder.path;
+      const renaming = JA.runtime.inlineRename && JA.runtime.inlineRename.kind === 'folder' && JA.runtime.inlineRename.target === folder.path;
       html += '<div class="tree-branch">';
-      html += '<div class="tree-row tree-folder' + (selected ? ' is-selected' : '') + '" role="treeitem" aria-expanded="' + open + '" data-folder-path="' + esc(folder.path) + '">';
+      html += '<div class="tree-row tree-folder' + (selected ? ' is-selected' : '') + (renaming ? ' is-renaming' : '') + '" role="treeitem" aria-expanded="' + open + '" data-folder-path="' + esc(folder.path) + '">';
       html += '<span class="tree-caret">' + JA.icon(open ? 'chevronDown' : 'chevronRight', 12) + '</span>';
       html += '<span class="tree-icon">' + JA.icon(open ? 'folderOpen' : 'folder', 14) + '</span>';
-      html += '<span class="tree-name" title="' + esc(folder.path) + '">' + esc(folder.name) + '</span>';
-      html += '<span class="tree-row-actions">';
-      html += '<button type="button" class="tree-act" data-action="new-file" data-target="' + esc(folder.path) + '" title="Nouveau fichier ici" aria-label="Nouveau fichier dans ' + esc(folder.name) + '">' + JA.icon('filePlus', 13) + '</button>';
-      html += '<button type="button" class="tree-act" data-action="new-folder" data-target="' + esc(folder.path) + '" title="Nouveau sous-dossier" aria-label="Nouveau sous-dossier dans ' + esc(folder.name) + '">' + JA.icon('folderPlus', 13) + '</button>';
-      html += '<button type="button" class="tree-act" data-action="rename-folder" data-target="' + esc(folder.path) + '" title="Renommer le dossier" aria-label="Renommer ' + esc(folder.name) + '">' + JA.icon('pencil', 13) + '</button>';
-      html += '<button type="button" class="tree-act danger" data-action="delete-folder" data-target="' + esc(folder.path) + '" title="Supprimer le dossier" aria-label="Supprimer ' + esc(folder.name) + '">' + JA.icon('trash', 13) + '</button>';
-      html += '</span></div>';
+      if (renaming) {
+        html += '<input class="tree-rename-input" type="text" autocomplete="off" spellcheck="false" value="' + esc(folder.name) + '" aria-label="Renommer le dossier ' + esc(folder.name) + '" data-rename-kind="folder" data-rename-target="' + esc(folder.path) + '">';
+      } else {
+        html += '<span class="tree-name" title="' + esc(folder.path) + '">' + esc(folder.name) + '</span>';
+        html += '<span class="tree-row-actions">';
+        html += '<button type="button" class="tree-act" data-action="new-file" data-target="' + esc(folder.path) + '" title="Nouveau fichier ici" aria-label="Nouveau fichier dans ' + esc(folder.name) + '">' + JA.icon('filePlus', 13) + '</button>';
+        html += '<button type="button" class="tree-act" data-action="new-folder" data-target="' + esc(folder.path) + '" title="Nouveau sous-dossier" aria-label="Nouveau sous-dossier dans ' + esc(folder.name) + '">' + JA.icon('folderPlus', 13) + '</button>';
+        html += '<button type="button" class="tree-act" data-action="rename-folder" data-target="' + esc(folder.path) + '" title="Renommer le dossier" aria-label="Renommer ' + esc(folder.name) + '">' + JA.icon('pencil', 13) + '</button>';
+        html += '<button type="button" class="tree-act danger" data-action="delete-folder" data-target="' + esc(folder.path) + '" title="Supprimer le dossier" aria-label="Supprimer ' + esc(folder.name) + '">' + JA.icon('trash', 13) + '</button>';
+        html += '</span>';
+      }
+      html += '</div>';
 
       if (open) {
         const inner = renderTreeNodes(folder, depth + 1, mainSet);
@@ -156,16 +162,22 @@
       const isJava = filePath.endsWith('.java');
       const hasMain = mainSet.has(filePath);
       const modified = isFileModified(filePath);
-      html += '<div class="tree-row tree-file' + (active ? ' is-active' : '') + '" role="treeitem" aria-selected="' + active + '" data-file-path="' + esc(filePath) + '">';
+      const renaming = JA.runtime.inlineRename && JA.runtime.inlineRename.kind === 'file' && JA.runtime.inlineRename.target === filePath;
+      html += '<div class="tree-row tree-file' + (active ? ' is-active' : '') + (renaming ? ' is-renaming' : '') + '" role="treeitem" aria-selected="' + active + '" data-file-path="' + esc(filePath) + '">';
       html += '<span class="tree-caret is-empty" aria-hidden="true"></span>';
       html += '<span class="tree-icon">' + JA.icon(isJava ? 'fileCode' : 'fileText', 14) + '</span>';
-      html += '<span class="tree-name" title="' + esc(filePath) + '">' + esc(name) + '</span>';
-      if (hasMain) html += '<span class="tree-badge" title="Contient la méthode main">main</span>';
-      if (modified) html += '<span class="tree-dirty" title="Modifié"></span>';
-      html += '<span class="tree-row-actions">';
-      html += '<button type="button" class="tree-act" data-action="rename-file" data-target="' + esc(filePath) + '" title="Renommer" aria-label="Renommer ' + esc(name) + '">' + JA.icon('pencil', 13) + '</button>';
-      html += '<button type="button" class="tree-act danger" data-action="delete-file" data-target="' + esc(filePath) + '" title="Supprimer" aria-label="Supprimer ' + esc(name) + '">' + JA.icon('trash', 13) + '</button>';
-      html += '</span></div>';
+      if (renaming) {
+        html += '<input class="tree-rename-input" type="text" autocomplete="off" spellcheck="false" value="' + esc(name) + '" aria-label="Renommer ' + esc(name) + '" data-rename-kind="file" data-rename-target="' + esc(filePath) + '">';
+      } else {
+        html += '<span class="tree-name" title="' + esc(filePath) + '">' + esc(name) + '</span>';
+        if (hasMain) html += '<span class="tree-badge" title="Contient la méthode main">main</span>';
+        if (modified) html += '<span class="tree-dirty" title="Modifié"></span>';
+        html += '<span class="tree-row-actions">';
+        html += '<button type="button" class="tree-act" data-action="rename-file" data-target="' + esc(filePath) + '" title="Renommer" aria-label="Renommer ' + esc(name) + '">' + JA.icon('pencil', 13) + '</button>';
+        html += '<button type="button" class="tree-act danger" data-action="delete-file" data-target="' + esc(filePath) + '" title="Supprimer" aria-label="Supprimer ' + esc(name) + '">' + JA.icon('trash', 13) + '</button>';
+        html += '</span>';
+      }
+      html += '</div>';
     });
 
     return html;
@@ -194,8 +206,117 @@
       html = '<div class="tree-empty">Projet vide. Créez un fichier ou un dossier.</div>';
     }
     el.innerHTML = html;
+    mountRenameInput(el);
     updateMainClassSelector(mains);
   };
+
+  function mountRenameInput(container) {
+    const input = container.querySelector('.tree-rename-input');
+    const edit = JA.runtime.inlineRename;
+    if (!input || !edit) return;
+
+    input.addEventListener('click', function (event) { event.stopPropagation(); });
+    input.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!commitInlineRename(input)) {
+          input.focus();
+          input.select();
+        }
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelInlineRename();
+      }
+    });
+    input.addEventListener('blur', function () {
+      if (!JA.runtime.inlineRename) return;
+      if (!commitInlineRename(input)) cancelInlineRename();
+    });
+
+    input.focus();
+    if (edit.kind === 'file') {
+      const dot = input.value.lastIndexOf('.');
+      if (dot > 0) input.setSelectionRange(0, dot);
+      else input.select();
+    } else {
+      input.select();
+    }
+    if (input.scrollIntoView) input.scrollIntoView({ block: 'nearest' });
+  }
+
+  function beginInlineRename(kind, target) {
+    closeInlineForm();
+    JA.runtime.inlineRename = { kind: kind, target: target };
+    JA.renderFileTree();
+  }
+
+  function cancelInlineRename() {
+    if (!JA.runtime.inlineRename) return;
+    JA.runtime.inlineRename = null;
+    JA.renderFileTree();
+  }
+
+  function commitInlineRename(input) {
+    const edit = JA.runtime.inlineRename;
+    if (!edit) return true;
+    const raw = String(input.value || '').trim();
+    if (!raw) {
+      JA.runtime.inlineRename = null;
+      JA.renderFileTree();
+      return true;
+    }
+    const st = JA.state;
+    if (edit.kind === 'file') {
+      const oldPath = edit.target;
+      const dir = JA.dirName(oldPath);
+      const nextRaw = raw.indexOf('/') !== -1 ? raw : (dir ? (dir + '/' + raw) : raw);
+      const clean = JA.cleanPath(nextRaw);
+      if (!clean) {
+        JA.toast('Nom de fichier invalide.');
+        return false;
+      }
+      if (clean === oldPath) {
+        JA.runtime.inlineRename = null;
+        JA.renderFileTree();
+        return true;
+      }
+      if (st.filesOrder.indexOf(clean) !== -1) {
+        JA.toast('Un fichier porte déjà ce nom.');
+        return false;
+      }
+      JA.runtime.inlineRename = null;
+      renameProjectFile(oldPath, clean);
+      return true;
+    }
+    if (edit.kind === 'folder') {
+      const oldDir = edit.target;
+      const parent = JA.dirName(oldDir);
+      const nextRaw = raw.indexOf('/') !== -1 ? raw : (parent ? (parent + '/' + raw) : raw);
+      const clean = JA.cleanPath(nextRaw);
+      if (!clean) {
+        JA.toast('Nom de dossier invalide.');
+        return false;
+      }
+      if (clean === oldDir) {
+        JA.runtime.inlineRename = null;
+        JA.renderFileTree();
+        return true;
+      }
+      if (clean.startsWith(oldDir + '/')) {
+        JA.toast('Impossible de déplacer un dossier dans lui-même.');
+        return false;
+      }
+      JA.runtime.inlineRename = null;
+      renameProjectFolder(oldDir, clean);
+      return true;
+    }
+    JA.runtime.inlineRename = null;
+    JA.renderFileTree();
+    return true;
+  }
 
   function updateMainClassSelector(mains) {
     const sel = JA.$('#main-class-select');
@@ -226,6 +347,10 @@
 
     // Ouvre l'explorateur si fermé
     if (!JA.state.explorerOpen) toggleExplorer(true);
+    if (JA.runtime.inlineRename) {
+      JA.runtime.inlineRename = null;
+      JA.renderFileTree();
+    }
 
     JA.runtime.inlineFormMode = { mode: mode, target: target || '' };
     if (prefix) {
@@ -944,6 +1069,7 @@
     resizer.addEventListener('pointerdown', function (event) {
       if (event.button !== undefined && event.button !== 0) return;
       event.preventDefault();
+      if (JA.closeProjectMenu) JA.closeProjectMenu();
       drag = {
         startX: event.clientX,
         startW: explorer.getBoundingClientRect().width
@@ -984,6 +1110,7 @@
   function toggleExplorer(force) {
     const next = typeof force === 'boolean' ? force : !JA.state.explorerOpen;
     JA.state.explorerOpen = next;
+    if (JA.closeProjectMenu) JA.closeProjectMenu();
     const explorer = JA.$('#project-explorer');
     const resizer = JA.$('#explorer-resizer');
     const btn = JA.$('#btn-explorer-toggle');
@@ -1295,6 +1422,7 @@
     // Explorateur de fichiers : clic & actions CRUD
     if (tree) {
       tree.addEventListener('click', function (event) {
+        if (event.target.closest('.tree-rename-input')) return;
         const actBtn = event.target.closest('[data-action]');
         if (actBtn) {
           event.stopPropagation();
@@ -1305,9 +1433,9 @@
           } else if (action === 'new-folder') {
             openInlineForm('new-folder', target, '', 'package');
           } else if (action === 'rename-file') {
-            openInlineForm('rename-file', target, JA.baseName(target), 'NouveauNom.java');
+            beginInlineRename('file', target);
           } else if (action === 'rename-folder') {
-            openInlineForm('rename-folder', target, JA.baseName(target), 'nouveau-dossier');
+            beginInlineRename('folder', target);
           } else if (action === 'delete-file') {
             deleteProjectFile(target);
           } else if (action === 'delete-folder') {
@@ -1369,13 +1497,38 @@
       });
     }
 
+    // Popover menu projet (modèles + export/import)
+    const btnProjMenu = JA.$('#btn-project-menu');
+    const projPopover = JA.$('#project-popover');
+
+    function closeProjectMenu() {
+      if (!projPopover || projPopover.hidden) return;
+      projPopover.hidden = true;
+      if (btnProjMenu) btnProjMenu.setAttribute('aria-expanded', 'false');
+    }
+    JA.closeProjectMenu = closeProjectMenu;
+
+    function openProjectMenu() {
+      if (!projPopover || !btnProjMenu) return;
+      projPopover.hidden = false;
+      btnProjMenu.setAttribute('aria-expanded', 'true');
+      const pr = projPopover.getBoundingClientRect();
+      const br = btnProjMenu.getBoundingClientRect();
+      const margin = 8;
+      let left = br.right - pr.width;
+      left = Math.max(margin, Math.min(left, window.innerWidth - pr.width - margin));
+      let top = br.bottom + 6;
+      if (top + pr.height > window.innerHeight - margin) {
+        top = Math.max(margin, br.top - pr.height - 6);
+      }
+      projPopover.style.left = Math.round(left) + 'px';
+      projPopover.style.top = Math.round(top) + 'px';
+    }
+
     const btnOpenFolder = JA.$('#btn-open-folder');
     if (btnOpenFolder) {
       btnOpenFolder.addEventListener('click', function () {
-        const pop = JA.$('#project-popover');
-        const btn = JA.$('#btn-project-menu');
-        if (pop) pop.hidden = true;
-        if (btn) btn.setAttribute('aria-expanded', 'false');
+        closeProjectMenu();
         openLocalFolder();
       });
     }
@@ -1387,15 +1540,11 @@
       });
     }
 
-    // Popover menu projet (modèles + export/import)
-    const btnProjMenu = JA.$('#btn-project-menu');
-    const projPopover = JA.$('#project-popover');
     if (btnProjMenu && projPopover) {
       btnProjMenu.addEventListener('click', function (event) {
         event.stopPropagation();
-        const open = projPopover.hidden;
-        projPopover.hidden = !open;
-        btnProjMenu.setAttribute('aria-expanded', String(open));
+        if (projPopover.hidden) openProjectMenu();
+        else closeProjectMenu();
       });
       projPopover.addEventListener('click', function (event) {
         const tmplBtn = event.target.closest('[data-template]');
@@ -1405,22 +1554,24 @@
             loadProjectSnapshot(tpl);
             JA.toast('Modèle chargé : ' + tpl.title);
           }
-          projPopover.hidden = true;
-          btnProjMenu.setAttribute('aria-expanded', 'false');
+          closeProjectMenu();
         }
       });
       document.addEventListener('click', function (event) {
         if (!projPopover.hidden && !projPopover.contains(event.target) && !btnProjMenu.contains(event.target)) {
-          projPopover.hidden = true;
-          btnProjMenu.setAttribute('aria-expanded', 'false');
+          closeProjectMenu();
         }
       });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !projPopover.hidden) closeProjectMenu();
+      });
+      window.addEventListener('resize', closeProjectMenu);
     }
 
     const btnExport = JA.$('#btn-export-project');
     if (btnExport) {
       btnExport.addEventListener('click', function () {
-        if (projPopover) projPopover.hidden = true;
+        closeProjectMenu();
         exportProjectJson();
       });
     }
@@ -1429,7 +1580,7 @@
     const importInput = JA.$('#import-json-input');
     if (btnImport && importInput) {
       btnImport.addEventListener('click', function () {
-        if (projPopover) projPopover.hidden = true;
+        closeProjectMenu();
         importInput.value = '';
         importInput.click();
       });
