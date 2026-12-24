@@ -136,7 +136,7 @@
   --studio-header-h: 40px;
   --statusbar-h: 28px;
   --sidebar-w: 276px;
-  --explorer-w: 224px;
+  --explorer-w: 200px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1455,33 +1455,36 @@ body.is-resizing-h {
   margin: 4px 0;
 }
 
-.theme-popover {
-  width: 304px;
+.appearance-popover {
+  width: 288px;
   padding: 10px;
   max-height: calc(100vh - 68px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
+.theme-section {
+  display: flex;
+  flex-direction: column;
+}
+
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 3px;
+  margin-bottom: 6px;
 }
 
 .theme-option {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "swatch swatch" "name check";
+  display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
   min-width: 0;
-  height: auto;
-  padding: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  height: 28px;
+  padding: 0 6px;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-size: 12px;
@@ -1492,45 +1495,42 @@ body.is-resizing-h {
 
 .theme-option:hover {
   background: var(--surface-hover);
-  border-color: var(--border-strong);
   color: var(--text);
 }
 
 .theme-option[aria-checked="true"] {
   background: var(--surface);
-  border-color: var(--accent);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 
 .theme-swatches {
-  grid-area: swatch;
   display: flex;
-  width: 100%;
-  height: 20px;
-  border-radius: 4px;
-  overflow: hidden;
+  width: 22px;
+  height: 14px;
   flex-shrink: 0;
-  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.22);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.25);
 }
 
 .theme-swatches span {
   flex: 1;
   height: 100%;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 .theme-name {
-  grid-area: name;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .theme-check {
-  grid-area: check;
   color: var(--accent);
   opacity: 0;
+  flex-shrink: 0;
 }
 
 .theme-option[aria-checked="true"] .theme-check {
@@ -1588,18 +1588,15 @@ body.is-resizing-h {
 }
 
 .theme-group-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--text-muted);
-  padding: 8px 8px 2px;
+  padding: 6px 6px 3px;
 }
 
 .theme-group-label:first-of-type {
-  padding-top: 2px;
-}
-
-.theme-option[aria-checked="true"] .theme-check {
-  opacity: 1;
+  padding-top: 0;
 }
 
 .font-option .font-preview {
@@ -1611,35 +1608,43 @@ body.is-resizing-h {
 }
 
 .font-popover {
-  width: 244px;
+  width: 288px;
 }
 
-.font-popover .theme-option {
-  display: flex;
-  align-items: center;
+.font-popover .font-option {
   gap: 10px;
   height: 32px;
   padding: 0 8px;
-  background: transparent;
-  border-color: transparent;
   font-size: 13px;
 }
 
-.font-popover .theme-option:hover {
-  background: var(--surface-hover);
-  border-color: transparent;
-}
-
-.font-popover .theme-option[aria-checked="true"] {
-  background: var(--surface);
-  border-color: var(--border-strong);
-}
-
 .project-popover {
-  width: 212px;
-  padding: 6px;
-  left: auto;
-  right: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: auto;
+  width: 220px;
+  padding: 5px;
+  gap: 1px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.project-popover .popover-title {
+  font-size: 11px;
+  padding: 4px 6px;
+}
+
+.project-popover .popover-divider {
+  margin: 3px 0;
+}
+
+.project-popover .menu-item {
+  min-height: 28px;
+  padding: 4px 6px;
+  font-size: 12px;
+  border-radius: var(--radius-xs);
 }
 
 .menu-item {
@@ -3294,42 +3299,46 @@ body.is-resizing-h {
 }
 
 .explorer-head {
-  height: var(--studio-header-h);
-  padding: 0 8px 0 12px;
+  height: 36px;
+  padding: 0 6px 0 10px;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .explorer-title {
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--text);
+  letter-spacing: 0.01em;
+  color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 2px 4px;
   margin-left: -4px;
   border-radius: var(--radius-xs);
-  transition: background-color 120ms var(--ease-out);
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
 }
 
 .explorer-title:hover {
   background: var(--surface);
+  color: var(--text);
 }
 
 .explorer-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   flex-shrink: 0;
 }
 
 .explorer-actions .icon-btn {
+  width: 24px;
+  height: 24px;
   color: var(--text-muted);
 }
 
@@ -3342,8 +3351,8 @@ body.is-resizing-h {
 .tree-inline-form {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 8px;
+  gap: 3px;
+  padding: 5px 6px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
@@ -3361,14 +3370,14 @@ body.is-resizing-h {
 #tree-inline-input {
   flex: 1;
   min-width: 0;
-  height: 28px;
-  padding: 0 8px;
+  height: 26px;
+  padding: 0 7px;
   background: var(--bg);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 11.5px;
   transition: border-color 140ms var(--ease-out);
 }
 
@@ -3377,28 +3386,46 @@ body.is-resizing-h {
   border-color: var(--accent);
 }
 
+.tree-rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0 4px;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.tree-rename-input:focus {
+  outline: none;
+}
+
 /* Tree Rows */
 .file-tree {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  padding: 4px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .tree-branch {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .tree-children {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-left: 14px;
-  padding-left: 6px;
+  gap: 1px;
+  margin-left: 10px;
+  padding-left: 4px;
   border-left: 1px solid var(--border);
 }
 
@@ -3411,14 +3438,14 @@ body.is-resizing-h {
 
 .tree-row {
   position: relative;
-  height: 28px;
-  padding: 0 8px 0 6px;
-  border-radius: var(--radius-sm);
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 5px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text-secondary);
   cursor: pointer;
@@ -3438,6 +3465,7 @@ body.is-resizing-h {
 
 .tree-row.is-active {
   background: var(--surface-elevated);
+  box-shadow: inset 2px 0 0 var(--accent);
   color: var(--text);
   font-weight: 500;
 }
@@ -3448,13 +3476,20 @@ body.is-resizing-h {
 
 .tree-caret,
 .tree-icon {
-  width: 16px;
   height: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
   flex-shrink: 0;
+}
+
+.tree-caret {
+  width: 13px;
+}
+
+.tree-icon {
+  width: 15px;
 }
 
 .tree-caret.is-empty {
@@ -3477,15 +3512,15 @@ body.is-resizing-h {
 
 .tree-badge {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-muted);
-  padding: 0 4px;
+  padding: 0 3px;
   flex-shrink: 0;
 }
 
 .tree-dirty {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--accent);
   flex-shrink: 0;
@@ -3493,13 +3528,13 @@ body.is-resizing-h {
 
 .tree-row-actions {
   position: absolute;
-  right: 4px;
+  right: 2px;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding-left: 8px;
+  gap: 1px;
+  padding-left: 4px;
   background: var(--surface);
   border-radius: var(--radius-xs);
   opacity: 0;
@@ -3523,8 +3558,8 @@ body.is-resizing-h {
 }
 
 .tree-act {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: none;
   border-radius: var(--radius-xs);

@@ -59,10 +59,11 @@ concepts before writing one line of Java:
    **20 palettes** — 10 dark (`Obsidian`, `Roast`, `Forest`, `Midnight`,
    `Dusk`, `Carbon`, `Solar`, `Wine`, `Lagoon`, `Ember`) and 10 light
    (`Daylight`, `Cahier`, `Sage`, `Mist`, `Blush`, `Chalk`, `Honey`, `Lilac`,
-   `Coral`, `Orchid`). They live in a dropdown menu opened by the topbar
-   theme button (`#btn-theme` → `#theme-menu`): each appears as a 2-column
-   card with a 4-color swatch strip in the scrollable menu. The palette
-   button (`#btn-palette`) now holds only the code font and size controls.
+   `Coral`, `Orchid`). They live in the compact appearance popover opened by
+   the palette icon (`#btn-palette` → `#palette-popover` → `#theme-menu`):
+   each appears as a compact 2-column row with a 3-color swatch strip, above
+   the code font and size controls. The sun/moon button (`#btn-theme`) is a
+   quick dark/light toggle.
 
 ---
 
@@ -74,7 +75,7 @@ until reviewed). Commit contains:
 | File | Change |
 |---|---|
 | `js/state.js` | `JA.PALETTES` has 20 entries: 10 dark (`obsidian` … `ember`) and 10 light (`daylight` … `orchid`). |
-| `index.html` | `#btn-theme` opens `#theme-menu` with a 2-column `.theme-grid` of swatch cards per group; `#palette-popover` holds only code font and size controls. |
+| `index.html` | `#btn-palette` opens `#palette-popover` containing `#theme-menu` (compact 2-column theme rows with 3-color swatches) plus code font and size controls; `#btn-theme` toggles dark/light directly. |
 | `js/app.js` | Theme menu toggles/closes on selection, outside click and Escape; opening one popover closes the other. |
 | `css/styles.css` | 20 `[data-palette="…"]` token blocks (same variables as existing themes, quiet neutrals + one accent, no gradients/glows), plus `.theme-grid` card and `.font-popover` styles. |
 | `README.md` | Palette list and dropdown description updated to 20. |

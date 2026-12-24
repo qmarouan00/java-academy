@@ -693,29 +693,42 @@ async function main() {
     assert(r.provider === 'auto' && r.local === true, 'état = ' + JSON.stringify(r));
   });
 
-  await test('Menu de thèmes : 20 palettes, sélection et persistance après rechargement', async () => {
-    let r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette, count: document.querySelectorAll('#theme-menu [data-palette-id]').length, menuHidden: document.querySelector('#theme-menu').hidden };");
+  await test('Apparence : 20 palettes compactes (3 pastilles), sélection, bascule soleil et persistance', async () => {
+    let r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette, count: document.querySelectorAll('#theme-menu [data-palette-id]').length, swatches: Array.from(document.querySelectorAll('#theme-menu .theme-swatches')).map(function (s) { return s.children.length; }), hidden: document.querySelector('#palette-popover').hidden };");
     assert(r.theme === 'dark' && r.palette === 'obsidian', 'thème initial = ' + JSON.stringify(r));
     assert(r.count === 20, 'nombre de thèmes = ' + r.count);
-    assert(r.menuHidden === true, 'menu thèmes déjà ouvert');
-    await js("__t.click('#btn-theme'); return true;");
+    assert(r.swatches.length === 20 && r.swatches.every(function (n) { return n === 3; }), 'pastilles par thème = ' + JSON.stringify(r.swatches));
+    assert(r.hidden === true, 'popover apparence déjà ouvert');
+    await js("__t.click('#btn-palette'); return true;");
     await sleep(100);
-    r = await js("return { menuHidden: document.querySelector('#theme-menu').hidden, expanded: document.querySelector('#btn-theme').getAttribute('aria-expanded') };");
-    assert(r.menuHidden === false && r.expanded === 'true', 'menu thèmes non ouvert : ' + JSON.stringify(r));
+    r = await js("return { hidden: document.querySelector('#palette-popover').hidden, expanded: document.querySelector('#btn-palette').getAttribute('aria-expanded') };");
+    assert(r.hidden === false && r.expanded === 'true', 'popover apparence non ouvert : ' + JSON.stringify(r));
     await js("__t.click('#theme-menu [data-palette-id=\\\"daylight\\\"]'); return true;");
     await sleep(120);
-    r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette, stored: JSON.parse(localStorage.getItem('java-academy:state:v1')).palette, menuHidden: document.querySelector('#theme-menu').hidden };");
+    r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette, stored: JSON.parse(localStorage.getItem('java-academy:state:v1')).palette, hidden: document.querySelector('#palette-popover').hidden };");
     assert(r.theme === 'light' && r.palette === 'daylight' && r.stored === 'daylight', 'sélection thème clair échouée : ' + JSON.stringify(r));
-    assert(r.menuHidden === true, 'menu thèmes non refermé après sélection');
+    assert(r.hidden === false, 'popover apparence refermé pendant la sélection');
+    await js("__t.click('#btn-palette'); return true;");
+    await sleep(80);
+    r = await js("return { hidden: document.querySelector('#palette-popover').hidden };");
+    assert(r.hidden === true, 'popover apparence non refermé');
     await reload();
     r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette };");
     assert(r.theme === 'light' && r.palette === 'daylight', 'thème clair non persisté : ' + JSON.stringify(r));
-    await js("__t.click('#btn-theme'); __t.click('#theme-menu [data-palette-id=\\\"ember\\\"]'); return true;");
+    await js("__t.click('#btn-palette'); __t.click('#theme-menu [data-palette-id=\\\"ember\\\"]'); return true;");
     await sleep(120);
     await reload();
     r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette };");
     assert(r.theme === 'dark' && r.palette === 'ember', 'thème sombre non persisté : ' + JSON.stringify(r));
-    await js("__t.click('#btn-theme'); __t.click('#theme-menu [data-palette-id=\\\"obsidian\\\"]'); return true;");
+    await js("__t.click('#btn-theme'); return true;");
+    await sleep(120);
+    r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette, label: document.querySelector('#btn-theme').getAttribute('aria-label') };");
+    assert(r.theme === 'light' && r.palette === 'daylight' && /sombre/.test(r.label), 'bascule soleil vers clair échouée : ' + JSON.stringify(r));
+    await js("__t.click('#btn-theme'); return true;");
+    await sleep(120);
+    r = await js("return { theme: document.documentElement.dataset.theme, palette: document.documentElement.dataset.palette };");
+    assert(r.theme === 'dark' && r.palette === 'obsidian', 'bascule soleil vers sombre échouée : ' + JSON.stringify(r));
+    await js("__t.click('#btn-palette'); __t.click('#theme-menu [data-palette-id=\\\"obsidian\\\"]'); __t.click('#btn-palette'); return true;");
     await sleep(120);
   });
 
@@ -767,11 +780,11 @@ async function main() {
     await sleep(700);
     fs.writeFileSync(ROOT + '/assets/preview-dark.png', await screenshot());
     shots.push('preview-dark.png');
-    await js("__t.click('#btn-theme'); __t.click('#theme-menu [data-palette-id=\\\"daylight\\\"]'); return true;");
+    await js("__t.click('#btn-palette'); __t.click('#theme-menu [data-palette-id=\\\"daylight\\\"]'); __t.click('#btn-palette'); return true;");
     await sleep(600);
     fs.writeFileSync(ROOT + '/assets/preview-light.png', await screenshot());
     shots.push('preview-light.png');
-    await js("__t.click('#btn-theme'); __t.click('#theme-menu [data-palette-id=\\\"obsidian\\\"]'); return true;");
+    await js("__t.click('#btn-palette'); __t.click('#theme-menu [data-palette-id=\\\"obsidian\\\"]'); __t.click('#btn-palette'); return true;");
     await sleep(300);
     await wd('POST', '/session/' + sid + '/window/rect', { width: 390, height: 844, x: 0, y: 0 });
     await waitFor('mobile pour capture', "return window.matchMedia('(max-width: 1024px)').matches;", 6000);
