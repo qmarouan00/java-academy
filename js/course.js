@@ -315,6 +315,9 @@
     if (crumb && ch) {
       crumb.textContent = ch.number + '. ' + ch.title;
     }
+    if (JA.AI && JA.AI.updateTopicMeta) {
+      JA.AI.updateTopicMeta();
+    }
   }
 
   JA.renderCourse = function () {

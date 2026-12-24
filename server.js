@@ -446,6 +446,171 @@ async function handleRun(req, res) {
   }
 }
 
+const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
+const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+const MAX_AI_BODY = 64 * 1024;
+const AI_TIMEOUT_MS = 25000;
+
+function hasEnvGroqKey() {
+  return Boolean(process.env.GROQ_API_KEY && String(process.env.GROQ_API_KEY).trim());
+}
+
+function resolveGroqKey(body) {
+  const clientKey = body && typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
+  return clientKey || String(process.env.GROQ_API_KEY || '').trim();
+}
+
+async function handleGroqModels(req, res) {
+  let raw;
+  try {
+    raw = await readBody(req, MAX_AI_BODY);
+  } catch (err) {
+    return sendJson(res, err.statusCode || 400, { error: err.message });
+  }
+
+  let body;
+  try {
+    body = JSON.parse(raw || '{}');
+  } catch (_e) {
+    return sendJson(res, 400, { error: 'JSON invalide.' });
+  }
+
+  const apiKey = resolveGroqKey(body);
+  if (!apiKey) {
+    return sendJson(res, 401, { error: 'Clé API Groq manquante.' });
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, AI_TIMEOUT_MS);
+    let groqRes;
+    try {
+      groqRes = await fetch(GROQ_BASE_URL + '/models', {
+        headers: { Authorization: 'Bearer ' + apiKey },
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const data = await groqRes.json().catch(function () { return {}; });
+    if (!groqRes.ok) {
+      return sendJson(res, groqRes.status, {
+        error: (data && data.error && data.error.message) || ('Erreur Groq (' + groqRes.status + ')')
+      });
+    }
+
+    const excluded = /whisper|tts|playai|guard|prompt-guard|safeguard|orpheus/i;
+    const models = (Array.isArray(data && data.data) ? data.data : [])
+      .map(function (m) { return m && m.id; })
+      .filter(function (id) { return typeof id === 'string' && !excluded.test(id); })
+      .sort();
+
+    return sendJson(res, 200, { models: models });
+  } catch (err) {
+    const msg = err && err.name === 'AbortError' ? 'Délai dépassé en contactant Groq.' : (err && err.message ? err.message : String(err));
+    return sendJson(res, 502, { error: 'Impossible de charger les modèles Groq : ' + msg });
+  }
+}
+
+async function handleAskAI(req, res) {
+  let raw;
+  try {
+    raw = await readBody(req, MAX_AI_BODY);
+  } catch (err) {
+    return sendJson(res, err.statusCode || 400, { error: err.message });
+  }
+
+  let body;
+  try {
+    body = JSON.parse(raw || '{}');
+  } catch (_e) {
+    return sendJson(res, 400, { error: 'JSON invalide.' });
+  }
+
+  const apiKey = resolveGroqKey(body);
+  if (!apiKey) {
+    return sendJson(res, 401, {
+      error: 'Clé API Groq manquante. Ajoutez-la dans le panneau Tuteur IA ou définissez GROQ_API_KEY dans votre environnement.'
+    });
+  }
+
+  const selectedText = typeof body.selectedText === 'string' ? body.selectedText.trim() : '';
+  const question = typeof body.question === 'string' ? body.question.trim() : '';
+  const lessonTitle = typeof body.lessonTitle === 'string' ? body.lessonTitle.trim() : '';
+  const model = typeof body.model === 'string' && body.model.trim()
+    ? body.model.trim()
+    : DEFAULT_GROQ_MODEL;
+
+  if (!selectedText && !question) {
+    return sendJson(res, 400, { error: 'Surlignez un passage ou posez une question.' });
+  }
+
+  const systemPrompt = [
+    'Tu es un tuteur Java patient, rigoureux et pédagogue intégré dans Java Academy (cours universitaire de Java S5 avec studio multi-fichiers exécutable).',
+    'Réponds toujours en français clair et direct (sauf si l’étudiant écrit dans une autre langue).',
+    'Va à l’essentiel : 2 à 6 phrases ou une courte liste à puces, avec un petit extrait ```java uniquement s’il aide à comprendre.',
+    'Signale les pièges classiques d’examen quand c’est pertinent, sans bavardage ni formules creuses.',
+    'Écris dans un style naturel et humain. N’utilise pas de tirets cadratins (« — »).',
+    'Utilise un Markdown simple (`code inline`, blocs ```java, **gras**).'
+  ].join(' ');
+
+  const userParts = [];
+  if (lessonTitle) userParts.push('Chapitre / sujet actuel : ' + lessonTitle.slice(0, 240));
+  if (selectedText) userParts.push('Passage ou sortie sélectionné :\n"""\n' + selectedText.slice(0, 2500) + '\n"""');
+  userParts.push('Question : ' + (question || 'Explique ce passage clairement et brièvement.'));
+
+  const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+  const messages = [{ role: 'system', content: systemPrompt }];
+  history.forEach(function (msg) {
+    if (!msg || (msg.role !== 'user' && msg.role !== 'assistant') || typeof msg.text !== 'string') return;
+    const text = msg.text.trim().slice(0, 1200);
+    if (text) messages.push({ role: msg.role, content: text });
+  });
+  messages.push({ role: 'user', content: userParts.join('\n\n') });
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, AI_TIMEOUT_MS);
+    let groqRes;
+    try {
+      groqRes = await fetch(GROQ_BASE_URL + '/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + apiKey
+        },
+        body: JSON.stringify({
+          model: model,
+          temperature: 0.3,
+          max_tokens: 700,
+          messages: messages
+        }),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const data = await groqRes.json().catch(function () { return {}; });
+    if (!groqRes.ok) {
+      return sendJson(res, groqRes.status, {
+        error: (data && data.error && data.error.message) || ('Erreur Groq (' + groqRes.status + ')')
+      });
+    }
+
+    const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
+    const answer = choice && choice.message && typeof choice.message.content === 'string'
+      ? choice.message.content.trim()
+      : 'Aucune réponse retournée.';
+
+    return sendJson(res, 200, { answer: answer, model: model });
+  } catch (err) {
+    const msg = err && err.name === 'AbortError' ? 'Délai dépassé en contactant Groq.' : (err && err.message ? err.message : String(err));
+    return sendJson(res, 502, { error: 'Impossible de joindre l’API Groq : ' + msg });
+  }
+}
+
 /* ------------------------------ Fichiers statiques ----------------------- */
 async function handleStatic(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -516,6 +681,7 @@ const server = http.createServer(function (req, res) {
       java: javaInfo.version,
       error: javaInfo.error,
       service: 'java-academy-local',
+      hasEnvGroqKey: hasEnvGroqKey(),
       lsp: lspStatus(),
       limits: {
         sourceBytes: MAX_SOURCE,
@@ -530,6 +696,24 @@ const server = http.createServer(function (req, res) {
   if (pathname === '/api/run') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'Méthode non autorisée.' });
     handleRun(req, res).catch(function (err) {
+      if (!res.headersSent) sendJson(res, 500, { error: 'Erreur interne : ' + (err && err.message ? err.message : String(err)) });
+      else res.end();
+    });
+    return;
+  }
+
+  if (pathname === '/api/groq-models') {
+    if (req.method !== 'POST') return sendJson(res, 405, { error: 'Méthode non autorisée.' });
+    handleGroqModels(req, res).catch(function (err) {
+      if (!res.headersSent) sendJson(res, 500, { error: 'Erreur interne : ' + (err && err.message ? err.message : String(err)) });
+      else res.end();
+    });
+    return;
+  }
+
+  if (pathname === '/api/ask') {
+    if (req.method !== 'POST') return sendJson(res, 405, { error: 'Méthode non autorisée.' });
+    handleAskAI(req, res).catch(function (err) {
       if (!res.headersSent) sendJson(res, 500, { error: 'Erreur interne : ' + (err && err.message ? err.message : String(err)) });
       else res.end();
     });
