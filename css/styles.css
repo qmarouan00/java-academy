@@ -5368,7 +5368,7 @@ body.is-resizing-h {
 /* API key & model drawer */
 .ai-key-drawer {
   flex-shrink: 0;
-  padding: 12px;
+  padding: 10px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -5389,16 +5389,16 @@ body.is-resizing-h {
 .ai-field > span {
   font-size: 11px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .ai-field input,
 .ai-field select {
   width: 100%;
-  height: 32px;
+  height: 30px;
   padding: 0 9px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-mono);
@@ -5417,11 +5417,10 @@ body.is-resizing-h {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 2px;
 }
 
 .ai-key-status {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-muted);
   min-width: 0;
   overflow: hidden;
@@ -5434,9 +5433,9 @@ body.is-resizing-h {
 }
 
 .ai-save-btn {
-  height: 28px;
-  padding: 0 12px;
-  font-size: 12px;
+  height: 26px;
+  padding: 0 11px;
+  font-size: 11.5px;
   flex-shrink: 0;
 }
 
@@ -5620,12 +5619,11 @@ body.is-resizing-h {
 /* Composer */
 .ai-composer-wrap {
   flex-shrink: 0;
-  padding: 9px 12px 12px;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
+  padding: 6px 12px 12px;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .ai-chips {
@@ -5637,19 +5635,19 @@ body.is-resizing-h {
 .ai-chip {
   appearance: none;
   border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-secondary);
+  background: transparent;
+  color: var(--text-muted);
   font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
-  padding: 4px 9px;
+  padding: 3px 9px;
   border-radius: 999px;
   cursor: pointer;
   transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
 }
 
 .ai-chip:hover {
-  background: var(--surface-elevated);
+  background: var(--surface);
   border-color: var(--border-strong);
   color: var(--text);
 }
@@ -5661,7 +5659,7 @@ body.is-resizing-h {
   padding: 4px 4px 4px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
-  background: var(--bg);
+  background: var(--surface);
   transition: border-color 140ms var(--ease-out);
 }
 
@@ -5715,19 +5713,25 @@ body.is-resizing-h {
   height: 26px;
 }
 
-/* Inline quick-ask selection popup */
+/* Inline quick-ask selection popup (single unified container) */
 .ai-quick-popup {
   position: fixed;
   z-index: 75;
-  width: min(330px, calc(100vw - 24px));
+  width: min(320px, calc(100vw - 24px));
   background: var(--surface-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 18px;
+  border-radius: 20px;
   box-shadow: var(--shadow-elevated);
-  padding: 5px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  overflow: hidden;
+  transition: border-color 140ms var(--ease-out);
+}
+
+.ai-quick-popup:focus-within {
+  border-color: var(--accent);
+}
+
+.ai-quick-popup:has(.ai-quick-answer-wrap:not([hidden])) {
+  border-radius: 14px;
 }
 
 .ai-quick-popup[hidden] {
@@ -5738,15 +5742,7 @@ body.is-resizing-h {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 3px 3px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  transition: border-color 140ms var(--ease-out);
-}
-
-.ai-quick-form:focus-within {
-  border-color: var(--accent);
+  padding: 4px 4px 4px 14px;
 }
 
 .ai-quick-input {
@@ -5768,7 +5764,7 @@ body.is-resizing-h {
 
 .ai-quick-answer-wrap {
   border-top: 1px solid var(--border);
-  padding: 8px 8px 4px;
+  padding: 10px 12px 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;
