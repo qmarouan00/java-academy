@@ -83,11 +83,11 @@
       return;
     }
     if (keyVal) {
-      els.keyStatus.textContent = 'Clé enregistrée dans le navigateur.';
+      els.keyStatus.textContent = 'Enregistrée';
     } else if (hasEnv) {
-      els.keyStatus.textContent = 'Utilise GROQ_API_KEY du serveur local.';
+      els.keyStatus.textContent = 'GROQ_API_KEY actif';
     } else {
-      els.keyStatus.textContent = 'Renseignez une clé Groq (gsk_...) ou définissez GROQ_API_KEY.';
+      els.keyStatus.textContent = 'Clé requise';
     }
   }
 
