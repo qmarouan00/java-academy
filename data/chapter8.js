@@ -20,13 +20,14 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 ## Structure d’une fenêtre Swing (projet Gestion Universitaire)
 
 \`\`\`diagram
-JFrame ("GESTION UNIVERSITAIRE - FS Tétouan")
- ├── JMenuBar
- │    ├── JMenu("Fichier")  ──▶ JMenuItem("Accueil"), Separator, JMenuItem("Quitter")
- │    ├── JMenu("Gestion")  ──▶ Départements, Professeurs, Filières, Modules, Étudiants, Notes
- │    └── JMenu("Aide")     ──▶ JMenuItem("À propos de l'application")
- └── ContentPane (BorderLayout par défaut)
-      └── JPanel (centre)   ──▶ JLabel("Bienvenue"), ImageIcon(logo_fst_tetouan)
+type: tree
+- JFrame ("GESTION UNIVERSITAIRE - FS Tétouan") [accent]
+  - JMenuBar
+    - JMenu("Fichier") :: JMenuItem("Accueil"), Separator, JMenuItem("Quitter")
+    - JMenu("Gestion") :: Départements, Professeurs, Filières, Modules, Étudiants, Notes
+    - JMenu("Aide") :: JMenuItem("À propos de l'application")
+  - ContentPane (BorderLayout par défaut) [green]
+    - JPanel (centre) :: JLabel("Bienvenue"), ImageIcon(logo_fst_tetouan)
 \`\`\`
 
 ### Code Swing réel (inspiré de \`FenetrePrincipale.java\`)

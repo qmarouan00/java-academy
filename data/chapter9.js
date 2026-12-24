@@ -19,18 +19,19 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 ## Structure Maven du projet *Gestion Universitaire* (FS Tétouan)
 
 \`\`\`diagram
-GestionUniversitaire/
- ├── pom.xml                             ◄── dépendances (mysql-connector-j, jbcrypt) + Java 17
- ├── src/main/java/
- │    └── ma/uae/gestionuniversitaire/
- │         ├── Main.java                 ◄── point d'entrée
- │         ├── model/                    ◄── Professeur, Etudiant, Departement, Filiere, Module, Note...
- │         ├── view/                     ◄── FenetrePrincipale, GestionProfesseur, GestionEtudiant...
- │         ├── controller/               ◄── ProfesseurController, LoginController (MVC strict)
- │         ├── service/                  ◄── AuthentificationService, Validation, règles métier
- │         ├── dao/                      ◄── ProfesseurDAO, DepartementDAO, EtudiantDAO, NoteDAO...
- │         └── util/                     ◄── Connexion, BaseDeDonnees, SessionUtilisateur
- └── src/main/resources/                 ◄── images (logo_fst_tetouan), fichiers FXML / CSS
+type: tree
+- GestionUniversitaire/ [accent]
+  - pom.xml :: dépendances (mysql-connector-j, jbcrypt) + Java 17
+  - src/main/java/
+    - ma/uae/gestionuniversitaire/
+      - Main.java :: point d'entrée
+      - model/ :: Professeur, Etudiant, Departement, Filiere, Module, Note…
+      - view/ :: FenetrePrincipale, GestionProfesseur, GestionEtudiant…
+      - controller/ :: ProfesseurController, LoginController (MVC strict)
+      - service/ :: AuthentificationService, Validation, règles métier
+      - dao/ :: ProfesseurDAO, DepartementDAO, EtudiantDAO, NoteDAO…
+      - util/ :: Connexion, BaseDeDonnees, SessionUtilisateur
+  - src/main/resources/ :: images (logo_fst_tetouan), fichiers FXML / CSS
 \`\`\`
 
 ### Extrait réel de \`pom.xml\` (TD5 : FS Tétouan)
@@ -468,25 +469,30 @@ public class ProfesseurDAO {
 ## Diagramme de séquence d’un ajout complet
 
 \`\`\`diagram
-  [1. VIEW : GestionProfesseur]
-    Saisie formulaire + clic btnAjouter
-          │  ActionEvent
-          ▼
-  [2. CONTRÔLE : valider & instancier]
-    Vérifie nom/prénom/email/genre/département ──(invalide)──▶ JOptionPane erreur (STOP)
-    Crée new Professeur(0, nom, prenom, email, specialite, genre, d.getId())
-          │  objet Professeur
-          ▼
-  [3. DAO : ProfesseurDAO.ajouter(p)]
-    Prépare PreparedStatement + bind des 6 paramètres
-          │  SQL INSERT
-          ▼
-  [4. MYSQL : DBFSTetouan.professeur]
-    Insère la ligne (vérifie contrainte FK fkDepartement)
-          │  executeUpdate() > 0 (true)
-          ▼
-  [5. RETOUR À LA VIEW]
-    JOptionPane("Ajouté avec succès !") -> afficher() (recharge JTable) -> vider()
+dir: TB
+node view "1. VIEW : GestionProfesseur" [accent]
+  sub: Saisie formulaire + clic btnAjouter
+  pos: 0,0
+node ctrl "2. CONTRÔLE : valider & instancier" [amber]
+  sub: Vérifie champs · crée new Professeur(...)
+  pos: 0,1
+node err "JOptionPane erreur (STOP)" [red]
+  pos: 1,1
+node dao "3. DAO : ProfesseurDAO.ajouter(p)"
+  sub: PreparedStatement + bind des 6 paramètres
+  pos: 0,2
+node sql "4. MYSQL : DBFSTetouan.professeur" [green]
+  sub: Insère la ligne (vérifie FK fkDepartement)
+  pos: 0,3
+node ret "5. RETOUR À LA VIEW" [accent]
+  sub: JOptionPane → afficher() → vider()
+  pos: 0,4
+
+view -> ctrl : ActionEvent
+ctrl -.-> err : invalide
+ctrl -> dao : objet Professeur
+dao -> sql : SQL INSERT
+sql -> ret : executeUpdate() > 0
 \`\`\`
 
 ## Gestion des clés étrangères lors de la sélection d’une ligne

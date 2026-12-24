@@ -32,16 +32,13 @@ Avec une **GUI**, l’utilisateur dispose d’une vue globale et peut déclenche
 ## Séparer la présentation du traitement métier
 
 \`\`\`diagram
-┌──────────────────────────────────────────────────────────┐
-│                 Interface graphique (GUI)                │
-│   Cadres, menus, boutons, champs de saisie, tableaux     │
-└───────────────────────────┬──────────────────────────────┘
-                            │  appels métier (indépendants de l'écran)
-                            ▼
-┌──────────────────────────────────────────────────────────┐
-│                Fond du programme (Métier)                │
-│   Règles de validation, calculs, accès BD (DBFSTetouan)  │
-└──────────────────────────────────────────────────────────┘
+dir: TB
+node gui "Interface graphique (GUI)" [accent]
+  sub: Cadres, menus, boutons, champs de saisie, tableaux
+node metier "Fond du programme (Métier)" [green]
+  sub: Règles de validation, calculs, accès BD (DBFSTetouan)
+
+gui -> metier : appels métier (indépendants de l'écran)
 \`\`\`
 
 L’un des objectifs majeurs de l’Élément 3 est de **ne pas mélanger** l’affichage graphique et la logique métier. Ainsi, la même couche métier (\`Etudiant\`, \`Professeur\`, \`ProfesseurDAO\`) peut être pilotée par une interface console (TD3), puis Swing (TD5), puis JavaFX sans réécrire les requêtes SQL.
@@ -129,16 +126,21 @@ public class Main {
 ## Deux paradigmes de contrôle
 
 \`\`\`diagram
-Programmation séquentielle :
-  Début ──▶ Lire entrée ──▶ Traiter ──▶ Afficher ──▶ Fin
+dir: LR
+node init "Initialiser GUI" [accent]
+  pos: 0,0
+node loop "Boucle d'événements" [amber]
+  sub: File FIFO d'événements
+  pos: 1,0
+node user "Clic, touche, souris" [muted]
+  pos: 2,0
+node listener "Notifier le Listener" [green]
+  sub: ActionListener / EventHandler
+  pos: 1,1
 
-Programmation événementielle :
-  Initialiser GUI ──▶ ┌─────────────────────────────┐
-                      │   Boucle d'événements       │◀── Clic, touche, souris
-                      │   (File FIFO d'événements)  │
-                      └──────────────┬──────────────┘
-                                     ▼
-                      Notifier le Listener enregistré
+init -> loop
+user -> loop : événement
+loop -> listener : dispatch
 \`\`\`
 
 Dans un programme console classique, l’application s’arrête à la fin de \`main()\`. Dans une application GUI, \`main()\` crée les fenêtres, enregistre les écouteurs (*listeners*) puis rend la main à la boucle d’événements qui reste active tant que l’utilisateur n’a pas fermé la fenêtre.
@@ -232,20 +234,21 @@ public class Main {
 ## Articulation des trois responsabilités
 
 \`\`\`diagram
-                   ┌───────────────────┐
-                   │   Utilisateur     │
-                   └────┬─────────▲────┘
-       1. Action/Signal │         │ 5. Affichage mis à jour
-                        ▼         │
-               ┌────────────┐  ┌────────────┐
-               │ Contrôleur │  │    Vue     │
-               └─────┬──────┘  └─────▲──────┘
-      2. Validation  │               │ 4. Notification / Lecture
-      & mise à jour  ▼               │
-               ┌────────────────────────────┐
-               │           Modèle           │
-               │   Données + Règles métier  │
-               └────────────────────────────┘
+dir: TB
+node user "Utilisateur" [accent]
+  pos: 1,0
+node ctrl "Contrôleur" [amber]
+  pos: 0,1
+node vue "Vue" [green]
+  pos: 2,1
+node model "Modèle" [accent]
+  sub: Données + Règles métier
+  pos: 1,2
+
+user -> ctrl : 1. Action / Signal
+ctrl -> model : 2. Validation & MAJ
+model -> vue : 3. Notification / Lecture
+vue -> user : 4. Affichage mis à jour
 \`\`\`
 
 ### Correspondance concrète dans le cours
@@ -375,11 +378,24 @@ Première bibliothèque graphique standard du JDK, AWT adopte une approche dite 
 Intégré depuis le JDK 1.2 dans le package \`javax.swing.*\`, Swing adopte l’approche **légère (*lightweight*)** : ce n’est plus l’OS qui pixelise les boutons et tableaux, mais Java lui-même.
 
 \`\`\`diagram
-AWT (heavyweight) :   Button Java ──▶ Peer natif OS (Windows / macOS / Linux)
-                                      └─ rendu différent selon la machine
+dir: LR
+node awt "AWT (heavyweight)" [amber]
+  sub: Button Java
+  pos: 0,0
+node peer "Peer natif OS" [muted]
+  sub: Windows / macOS / Linux
+  note: rendu différent selon l'OS
+  pos: 1,0
+node swing "Swing (lightweight)" [green]
+  sub: JButton
+  pos: 0,1
+node j2d "Moteur Java 2D + Look & Feel" [accent]
+  sub: Metal, Nimbus, FlatLaf…
+  note: rendu identique partout
+  pos: 1,1
 
-Swing (lightweight) : JButton     ──▶ Moteur Java 2D + Look & Feel (Metal, Nimbus...)
-                                      └─ rendu identique sur toutes les plateformes
+awt -> peer
+swing -> j2d
 \`\`\`
 
 - **Avantages** :
@@ -585,15 +601,22 @@ Démo fenêtre basique 1 bouton => AWT (composants natifs bas-niveau, démo rapi
 ### Corrigé structuré
 
 \`\`\`diagram
-  [Vue : StoreFrame (Swing)]
-   txtNom, spPrix, slPromo, cbCat, jtProduit, btnAdd / btnLoad / btnImport
-        │  événements (ActionListener)           ▲  mise à jour DefaultTableModel
-        ▼                                        │  + JOptionPane
-  [Contrôleur : StoreController] ────────────────┘
-   validation, addproduct(), loadproduct(), importproducts()
-        │  objets Produit / Categorie
-        ▼
-  [Modèle : Categorie, Produit]  ◄── persistance via DAO (ProduitDAO / ConnexionBD) ──► StoreDB
+dir: TB
+node vue "Vue : StoreFrame (Swing)" [accent]
+  sub: txtNom, spPrix, slPromo, cbCat, jtProduit
+  pos: 0,0
+node ctrl "Contrôleur : StoreController" [amber]
+  sub: validation, addproduct(), loadproduct(), importproducts()
+  pos: 0,1
+node model "Modèle : Categorie, Produit" [green]
+  sub: ProduitDAO / ConnexionBD
+  pos: 0,2
+node db "StoreDB (MySQL)" [green]
+  pos: 1,2
+
+vue <-> ctrl : événements (ActionListener) | MAJ DefaultTableModel
+ctrl -> model : objets Produit / Categorie
+model <-> db : persistance DAO
 \`\`\`
 
 - **Modèle (\`model\`)** : classes métier \`Categorie(idCat, nomCat)\` et \`Produit(idPrd, nomPrd, prix, promo, refCategorie)\`, plus les règles métier (prix positif, calcul du prix remisé). Les opérations SQL sont déléguées à une couche **DAO** (\`ProduitDAO\`, \`CategorieDAO\`, \`ConnexionBD\`).

@@ -76,8 +76,20 @@
     return s;
   }
 
+  function renderStructuredDiagram(raw) {
+    const renderer = global.JavaAcademyDiagram;
+    if (!renderer || !renderer.isStructuredSpec(raw)) return '';
+    return renderer.render(raw);
+  }
+
   function codeBlockHtml(code, lang) {
     const language = String(lang || 'text').toLowerCase().trim() || 'text';
+    if (language === 'diagram') {
+      const svg = renderStructuredDiagram(code);
+      if (svg) {
+        return '<div class="diagram-block"><div class="diagram-canvas">' + svg + '</div></div>';
+      }
+    }
     const isJava = language === 'java' || language === 'jav';
     const isDiagram = language === 'diagram' || language === 'text' || language === 'txt' || language === 'ascii';
     const highlighted = isJava ? highlightJava(code) : escapeHtml(code);
@@ -279,9 +291,16 @@
           continue;
         }
 
-        const bodyHtml = type === 'diagram'
-          ? '<pre class="diagram-pre">' + escapeHtml(buf.join('\n').replace(/^\n+|\n+$/g, '')) + '</pre>'
-          : parseBlocks(buf);
+        let bodyHtml;
+        if (type === 'diagram') {
+          const rawDiagram = buf.join('\n').replace(/^\n+|\n+$/g, '');
+          const svg = renderStructuredDiagram(rawDiagram);
+          bodyHtml = svg
+            ? '<div class="diagram-canvas">' + svg + '</div>'
+            : '<pre class="diagram-pre">' + escapeHtml(rawDiagram) + '</pre>';
+        } else {
+          bodyHtml = parseBlocks(buf);
+        }
         out.push(
           '<div class="callout callout-' + escapeHtml(type) + '">' +
             '<div class="callout-title">' + escapeHtml(title) + '</div>' +

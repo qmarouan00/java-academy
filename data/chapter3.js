@@ -124,20 +124,26 @@ Fermeture automatique de etudiants.txt
 ## Arborescence Throwable
 
 :::diagram
-                    ┌───────────────┐
-                    │   Throwable   │
-                    └───────┬───────┘
-            ┌───────────────┴────────────────┐
-            ▼                                ▼
-     ┌────────────┐                   ┌────────────┐
-     │   Error    │                   │ Exception  │
-     └─────┬──────┘                   └─────┬──────┘
-  OutOfMemoryError                    ┌─────┴────────────┐
-  StackOverflowError                  ▼                  ▼
-                              RuntimeException     IOException
-                              (UNCHECKED)          SQLException
-                              NullPointerException ClassNotFoundException
-                              ArithmeticException  (CHECKED)
+dir: TB
+node throwable "Throwable" [accent]
+node err "Error" [red]
+  - OutOfMemoryError
+  - StackOverflowError
+node exc "Exception" [amber]
+node rt "RuntimeException" [amber]
+  sub: UNCHECKED
+  - NullPointerException
+  - ArithmeticException
+node chk "Exceptions vérifiées" [green]
+  sub: CHECKED
+  - IOException
+  - SQLException
+  - ClassNotFoundException
+
+throwable -> err
+throwable -> exc
+exc -> rt
+exc -> chk
 :::
 
 | Catégorie | Exemples | Obligatoire (\`try/catch\` ou \`throws\`) ? |

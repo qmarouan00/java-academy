@@ -19,9 +19,16 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 ## Le principe WORA et les plateformes Java
 
 :::diagram
-Fichier source        Compilation          Exécution
- Main.java   ──javac──▶  Main.class  ──JVM──▶  Windows / Linux / macOS
- (texte)               (bytecode)            (même bytecode portable)
+dir: LR
+node src "Main.java" [accent]
+  sub: Fichier source (texte)
+node bytecode "Main.class" [amber]
+  sub: Bytecode portable
+node os "Windows / Linux / macOS" [green]
+  sub: Même bytecode exécuté partout
+
+src -> bytecode : javac
+bytecode -> os : JVM
 :::
 
 1. Le code source \`.java\` est compilé une seule fois par \`javac\` en **bytecode** (\`.class\`), un format intermédiaire indépendant du processeur.
@@ -95,15 +102,13 @@ Toujours vivant via a : Amine Benali
 ## Architecture JDK / JRE / JVM
 
 :::diagram
-┌──────────────────────────── JDK ────────────────────────────┐
-│  Outils : javac, java, jar, javadoc, jdb                    │
-│  ┌──────────────────────── JRE ─────────────────────────┐   │
-│  │  Bibliothèques standard (java.lang, java.util, …)    │   │
-│  │  ┌──────────────── JVM ────────────────┐             │   │
-│  │  │ ClassLoader · Vérificateur · GC · JIT│             │   │
-│  │  └────────────────────────────────────┘             │   │
-│  └──────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
+type: nested
+box jdk "JDK" [accent]
+  sub: Outils : javac, java, jar, javadoc, jdb
+  box jre "JRE" [green]
+    sub: Bibliothèques standard (java.lang, java.util, …)
+    box jvm "JVM" [amber]
+      sub: ClassLoader · Vérificateur · GC · JIT
 :::
 
 | Composant | Contient | Rôle |
@@ -593,17 +598,18 @@ Tableau après appels : [20, 16, 14]
 ## Arborescence standard d’un projet fil rouge
 
 :::diagram
-gestion-universitaire/
-├── pom.xml                        ← configuration Maven et dépendances
-├── .gitignore                     ← exclut target/ et les fichiers IDE
-├── README.md
-├── src/
-│   ├── main/
-│   │   ├── java/ma/uae/gestion/   ← code source Java
-│   │   └── resources/             ← fichiers de configuration
-│   └── test/
-│       └── java/                  ← tests unitaires JUnit
-└── target/                        ← généré par Maven (ne jamais versionner)
+type: tree
+- gestion-universitaire/ [accent]
+  - pom.xml :: configuration Maven et dépendances
+  - .gitignore :: exclut target/ et les fichiers IDE
+  - README.md
+  - src/
+    - main/
+      - java/ma/uae/gestion/ :: code source Java
+      - resources/ :: fichiers de configuration
+    - test/
+      - java/ :: tests unitaires JUnit
+  - target/ [muted] :: généré par Maven (ne jamais versionner)
 :::
 
 ## Extrait typique de pom.xml

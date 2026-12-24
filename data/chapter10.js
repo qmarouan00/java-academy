@@ -131,12 +131,13 @@ Projet avec WebView + FXML :
 ## Hiérarchie du Scene Graph
 
 \`\`\`diagram
-Stage ("GESTION UNIVERSITAIRE - FS Tétouan")       ◄── Fenêtre principale
- └── Scene (900 x 680)                             ◄── Scène active
-      └── BorderPane (root : Parent/Pane)          ◄── Racine du Scene Graph
-           ├── top    : VBox  ──▶ ImageView (logo), Label (titre)
-           ├── center : GridPane ──▶ Label, TextField, PasswordField, ComboBox, Button
-           └── bottom : Label ("Faculté des Sciences - Tétouan")
+type: tree
+- Stage ("GESTION UNIVERSITAIRE - FS Tétouan") [accent] :: Fenêtre principale
+  - Scene (900 × 680) [green] :: Scène active
+    - BorderPane (root : Parent/Pane) :: Racine du Scene Graph
+      - top : VBox :: ImageView (logo), Label (titre)
+      - center : GridPane :: Label, TextField, PasswordField, ComboBox, Button
+      - bottom : Label :: "Faculté des Sciences - Tétouan"
 \`\`\`
 
 ### Classe \`MainApp.java\` réelle du projet FS Tétouan
@@ -306,9 +307,37 @@ hbox.getChildren().addAll(txtLogin, connexionButton);
 ### Propagation d’un événement : Capture vs Bubbling
 
 \`\`\`diagram
-   Stage ──▶ Scene ──▶ VBox (EventFilter) ──▶ Button (Target)     [Phase 1 : CAPTURE]
-                                                    │
-   Stage ◀── Scene ◀── VBox (EventHandler) ◀── Button (Handler)   [Phase 2 : BUBBLING]
+dir: LR
+node stage1 "Stage" [accent]
+  sub: Phase 1 : CAPTURE
+  pos: 0,0
+node scene1 "Scene" [accent]
+  pos: 1,0
+node vbox1 "VBox" [accent]
+  sub: EventFilter
+  pos: 2,0
+node btn1 "Button" [amber]
+  sub: Target
+  pos: 3,0
+node btn2 "Button" [green]
+  sub: EventHandler
+  pos: 3,1
+node vbox2 "VBox" [green]
+  sub: EventHandler
+  pos: 2,1
+node scene2 "Scene" [green]
+  pos: 1,1
+node stage2 "Stage" [green]
+  sub: Phase 2 : BUBBLING
+  pos: 0,1
+
+stage1 -> scene1
+scene1 -> vbox1
+vbox1 -> btn1
+btn1 -> btn2 : dispatch
+btn2 -> vbox2
+vbox2 -> scene2
+scene2 -> stage2
 \`\`\`
 
 Appeler \`event.consume()\` à n’importe quelle étape **stoppe** immédiatement la propagation restante.

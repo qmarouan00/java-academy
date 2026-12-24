@@ -48,15 +48,20 @@ public class Etudiant {
 ## Les 4 piliers en un coup d’œil
 
 :::diagram
-              ┌──────────────────────┐
-              │   Abstraction        │  « Quoi faire ? »
-              │  abstract / interface│
-              └─────────┬────────────┘
-      ┌─────────────────┼─────────────────┐
-      ▼                 ▼                 ▼
- Héritage         Polymorphisme      Encapsulation
- « est un »       « liaison          « private +
-  extends          dynamique »        getters/setters »
+dir: TB
+node abs "Abstraction" [accent]
+  sub: abstract / interface
+  sub: « Quoi faire ? »
+node her "Héritage"
+  sub: « est un » · extends
+node poly "Polymorphisme" [green]
+  sub: « liaison dynamique »
+node enc "Encapsulation" [amber]
+  sub: « private + getters/setters »
+
+abs -> her
+abs -> poly
+abs -> enc
 :::
 
 :::exam Règles d’examen sur les constructeurs
@@ -703,17 +708,18 @@ Déconnexion de Pr. Rachid
 ## Découpage par responsabilité
 
 :::diagram
-src/main/java/ma/uae/gestion/
-├── Main.java                 → package ma.uae.gestion;
-├── model/
-│   ├── Personne.java         → package ma.uae.gestion.model;
-│   └── Etudiant.java
-├── dao/
-│   └── EtudiantDAO.java      → package ma.uae.gestion.dao;
-├── service/
-│   └── GestionEtudiants.java → package ma.uae.gestion.service;
-└── util/
-    └── FichierUtil.java      → package ma.uae.gestion.util;
+type: tree
+- src/main/java/ma/uae/gestion/ [accent]
+  - Main.java :: package ma.uae.gestion;
+  - model/
+    - Personne.java :: package ma.uae.gestion.model;
+    - Etudiant.java
+  - dao/
+    - EtudiantDAO.java :: package ma.uae.gestion.dao;
+  - service/
+    - GestionEtudiants.java :: package ma.uae.gestion.service;
+  - util/
+    - FichierUtil.java :: package ma.uae.gestion.util;
 :::
 
 ## Règles des imports

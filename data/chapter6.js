@@ -143,12 +143,21 @@ try (Connection cn = Connexion.getConnexion()) {
 ## Diagramme de décision d’une transaction
 
 :::diagram
-setAutoCommit(false)
-        │
-        ▼
-  Opération 1 ──▶ Opération 2 ──▶ Succès ?
-                                   ├── OUI ──▶ commit()   ──┐
-                                   └── NON ──▶ rollback() ──┴──▶ finally: setAutoCommit(true)
+dir: LR
+node start "setAutoCommit(false)" [accent]
+node op1 "Opération 1"
+node op2 "Opération 2"
+node ok "commit()" [green]
+node ko "rollback()" [red]
+node fin "finally" [muted]
+  sub: setAutoCommit(true)
+
+start -> op1
+op1 -> op2
+op2 -> ok : Succès
+op2 -> ko : Erreur
+ok -> fin
+ko -> fin
 :::
 
 :::exam À retenir pour l’examen
@@ -374,13 +383,17 @@ if (rs.next()) {
 \`\`\`
 
 :::diagram
-Saisie hostile :  login = admin' --     (ou mdp = ' OR '1'='1)
-                         │
-                         ▼  concaténation (+)
-Requête générée : SELECT * FROM utilisateur WHERE login = 'admin' -- ' AND mdp = '...'
-                         │                                        ▲
-                         ▼                                  commentaire SQL !
-Exécution SGBD :  test du mot de passe ignoré ──▶ ACCÈS ACCORDÉ SANS MOT DE PASSE
+dir: TB
+node input "Saisie hostile" [amber]
+  sub: login = admin' --   (ou mdp = ' OR '1'='1)
+node query "Requête SQL générée" [red]
+  sub: WHERE login = 'admin' -- ' AND mdp = '...'
+  note: -- commente le mot de passe !
+node exec "Exécution SGBD" [red]
+  sub: Test du mot de passe ignoré → ACCÈS ACCORDÉ
+
+input -> query : concaténation (+)
+query -> exec : exécution directe
 :::
 
 ## Panorama des 5 types d’attaques (slide 122 du cours)

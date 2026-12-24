@@ -23,22 +23,18 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 ## Architecture JDBC et dépendance Maven
 
 :::diagram
-┌───────────────────────────┐
-│   Application Java        │  import java.sql.*;
-│   (DriverManager,         │
-│    Connection, Statement) │
-└─────────────┬─────────────┘
-              │ API JDBC standard
-              ▼
-┌───────────────────────────┐
-│  Driver MySQL Connector/J │  com.mysql.cj.jdbc.Driver
-│  (mysql-connector-j.jar)  │
-└─────────────┬─────────────┘
-              │ TCP port 3306
-              ▼
-┌───────────────────────────┐
-│      Serveur MySQL        │  DBFSTetouan / StoreDB
-└───────────────────────────┘
+dir: TB
+node app "Application Java" [accent]
+  sub: DriverManager, Connection, Statement
+  note: import java.sql.*;
+node driver "Driver MySQL Connector/J" [amber]
+  sub: mysql-connector-j.jar
+  note: com.mysql.cj.jdbc.Driver
+node mysql "Serveur MySQL" [green]
+  sub: DBFSTetouan / StoreDB
+
+app -> driver : API JDBC standard
+driver -> mysql : TCP port 3306
 :::
 
 \`\`\`xml

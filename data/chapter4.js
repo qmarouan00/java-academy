@@ -19,14 +19,19 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 ## Rôle du serveur de base de données dans une architecture distribuée
 
 :::diagram
-┌──────────────────┐   SQL (TCP 3306)   ┌───────────────────────────┐
-│ Application Java │ ─────────────────▶ │     Serveur MySQL         │
-│ (JDBC / Swing)   │ ◀───────────────── │        (mysqld)           │
-└──────────────────┘     ResultSet      │                           │
-┌──────────────────┐   SQL (TCP 3306)   │  • DBFSTetouan            │
-│ Client CLI / Web │ ─────────────────▶ │  • StoreDB                │
-│ (Workbench, PHP) │ ◀───────────────── │  • Utilisateurs & Droits  │
-└──────────────────┘                    └───────────────────────────┘
+dir: LR
+node java "Application Java" [accent]
+  sub: (JDBC / Swing)
+node cli "Client CLI / Web"
+  sub: (Workbench, PHP)
+node mysql "Serveur MySQL" [green]
+  sub: (mysqld)
+  - DBFSTetouan
+  - StoreDB
+  - Utilisateurs & Droits
+
+java <-> mysql : SQL (TCP 3306) | ResultSet
+cli <-> mysql : SQL (TCP 3306) | ResultSet
 :::
 
 Un serveur SGBDR assure 7 missions clés vues en cours :
@@ -527,13 +532,32 @@ DELETE apogee='220011' -> 1 ligne, reste 2
 ## Graphe relationnel simplifié de DBFSTetouan
 
 :::diagram
-DEPARTEMENT ──1..*──▶ FILIERE ──1..*──▶ ETUDIANT ──1..*──▶ NOTE
-     │                   │                                   ▲
-   1..*                1..*                                1..*
-     ▼                   ▼                                   │
-PROFESSEUR ──1..*──▶  MODULE ────────────────────────────────┘
+dir: LR
+node dept "DEPARTEMENT" [accent]
+  pos: 0,0
+node fil "FILIERE" [accent]
+  pos: 1,0
+node etud "ETUDIANT" [green]
+  pos: 2,0
+node note "NOTE" [amber]
+  pos: 3,0
+node prof "PROFESSEUR"
+  pos: 0,1
+node mod "MODULE"
+  pos: 1,1
+node srv "SERVICE" [muted]
+  pos: 0,2
+node admin "ADMINISTRATEUR" [muted]
+  pos: 1,2
 
-SERVICE ─────1..*──▶ ADMINISTRATEUR
+dept -> fil : 1..*
+fil -> etud : 1..*
+etud -> note : 1..*
+dept -> prof : 1..*
+fil -> mod : 1..*
+prof -> mod : 1..*
+mod -> note : 1..*
+srv -> admin : 1..*
 :::
 
 ## Requêtes avec jointures (issues des TD 4 et Examen 2026)
