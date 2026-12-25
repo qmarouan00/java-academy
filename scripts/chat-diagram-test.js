@@ -116,14 +116,14 @@ async function readSse(res) {
 /* ------------------------------ Test Runner ------------------------------- */
 (async function main() {
   /* 1. System prompt contract */
-  await test('System prompt defines ```diagram contract, concise edges, max_tokens:1000, no JSON leak', function () {
+  await test('System prompt defines ```diagram contract, concise edges, dynamic tier max_tokens, no JSON leak', function () {
     const serverSource = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
     assert(serverSource.includes('```diagram'), 'System prompt must reference ```diagram fence');
     assert(serverSource.includes('"direction"'), 'System prompt must specify direction field');
     assert(serverSource.includes('"sublabel"'), 'System prompt must specify sublabel field');
     assert(serverSource.includes('<svg>'), 'System prompt must forbid raw <svg> output');
     assert(serverSource.includes('ASCII'), 'System prompt must forbid ASCII box art');
-    assert(serverSource.includes('max_tokens: 1000'), 'max_tokens should be 1000');
+    assert(serverSource.includes('diagram: 1600') && serverSource.includes('complex: 1100') && serverSource.includes('simple: 900'), 'Dynamic tier max_tokens (900/1100/1600) should be configured');
     assert(serverSource.includes('compactDiagramHistory'), 'Server must compact prior diagram history');
   });
 
@@ -234,6 +234,199 @@ async function readSse(res) {
     const pillRects = Array.from(svg.matchAll(/<g class="dg-pill">[\s\S]*?<rect x="(-?\d+)" y="(-?\d+)"/g));
     assert.strictEqual(pillRects.length, 2, 'Expected 2 edge label pills for parallel edges');
     assert.notStrictEqual(pillRects[0][2], pillRects[1][2], 'Parallel edge pills must have offset Y positions');
+  });
+
+  /* 6b. Multi-style diagram engines: sequence, class, memory, state, and flow shapes+groups */
+  await test('Multi-style diagram engines render sequence, class, memory, state, and flow shapes+groups cleanly', function () {
+    // 1. Sequence diagram
+    const seqHtml = md.render('```diagram\n' + JSON.stringify({
+      type: 'sequence',
+      title: 'Séquence JDBC',
+      participants: [
+        { id: 'app', label: 'App Java', sublabel: 'Main', tone: 'accent' },
+        { id: 'db', label: 'MySQL', tone: 'green' }
+      ],
+      messages: [
+        { from: 'app', to: 'db', label: 'executeQuery()', kind: 'sync' },
+        { from: 'db', to: 'db', label: 'plan SQL', kind: 'sync' },
+        { from: 'db', to: 'app', label: 'ResultSet', kind: 'return' }
+      ]
+    }) + '\n```', { streaming: false });
+    assert(seqHtml.includes('<svg class="diagram-svg"') && seqHtml.includes('dg-seq-lifeline') && seqHtml.includes('dg-seq-act'), 'Sequence diagram must render lifelines and activation bars');
+    assert(seqHtml.includes('1. executeQuery()') && seqHtml.includes('3. ResultSet') && !seqHtml.includes('diagram-fallback'));
+
+    // 2. UML Class diagram
+    const clsHtml = md.render('```diagram\n' + JSON.stringify({
+      type: 'class',
+      title: 'Hiérarchie List',
+      classes: [
+        { id: 'list', name: 'List<E>', stereotype: 'interface', methods: ['+ add(e: E): boolean'], tone: 'accent' },
+        { id: 'arr', name: 'ArrayList<E>', fields: ['- data: Object[]'], methods: ['+ get(i: int): E'], tone: 'green' }
+      ],
+      relations: [
+        { from: 'arr', to: 'list', kind: 'implements', label: 'implémente' }
+      ]
+    }) + '\n```', { streaming: false });
+    assert(clsHtml.includes('dg-uml-class') && clsHtml.includes('«interface»') && clsHtml.includes('triangle-hollow'), 'Class diagram must render UML compartments, stereotype, and hollow triangle');
+    assert(!clsHtml.includes('diagram-fallback'));
+
+    // 3. Stack & Heap Memory diagram
+    const memHtml = md.render('```diagram\n' + JSON.stringify({
+      type: 'memory',
+      title: 'Stack vs Heap',
+      stack: [
+        { frame: 'main()', vars: [{ name: 'n', type: 'int', value: '3' }, { name: 'arr', type: 'int[]', ref: 'a1' }] }
+      ],
+      heap: [
+        { id: 'a1', type: 'int[3]', address: '@1a2b', tone: 'green', cells: ['10', '20', '30'] },
+        { id: 'u1', type: 'Node', address: '@3c4d', fields: [{ name: 'next', ref: 'a1' }] }
+      ]
+    }) + '\n```', { streaming: false });
+    assert(memHtml.includes('STACK') && memHtml.includes('HEAP') && memHtml.includes('dg-mem-ptr') && memHtml.includes('dg-mem-cell'), 'Memory diagram must render Stack, Heap, array cells, and reference pointers');
+    assert(!memHtml.includes('diagram-fallback'));
+
+    // 4. State / Lifecycle diagram
+    const stHtml = md.render('```diagram\n' + JSON.stringify({
+      type: 'state',
+      direction: 'LR',
+      title: 'Cycle Thread',
+      states: [
+        { id: 'n', label: 'NEW', initial: true, tone: 'accent' },
+        { id: 'r', label: 'RUNNABLE', tone: 'green' },
+        { id: 't', label: 'TERMINATED', final: true, tone: 'red' }
+      ],
+      transitions: [
+        { from: 'n', to: 'r', label: 'start()' },
+        { from: 'r', to: 'r', label: 'yield()' },
+        { from: 'r', to: 't', label: 'fin' }
+      ]
+    }) + '\n```', { streaming: false });
+    assert(stHtml.includes('dg-state-init') && stHtml.includes('dg-state-final-ring') && stHtml.includes('yield()'), 'State diagram must render initial dot, final double ring, and self-loop');
+    assert(!stHtml.includes('diagram-fallback'));
+
+    // 5. Flow with semantic shapes & groups
+    const flowHtml = md.render('```diagram\n' + JSON.stringify({
+      type: 'flow',
+      direction: 'TB',
+      title: 'Pipeline Auth',
+      nodes: [
+        { id: 's', label: 'Requête', shape: 'pill', tone: 'accent' },
+        { id: 'd', label: 'Token valide ?', shape: 'diamond', tone: 'amber' },
+        { id: 'db', label: 'MySQL', shape: 'database', tone: 'green' }
+      ],
+      edges: [
+        { from: 's', to: 'd', label: 'vérifie' },
+        { from: 'd', to: 'db', label: 'oui' }
+      ],
+      groups: [{ label: 'Backend', nodes: ['d', 'db'] }]
+    }) + '\n```', { streaming: false });
+    assert(flowHtml.includes('dg-shape-pill') && flowHtml.includes('dg-shape-diamond') && flowHtml.includes('dg-shape-database') && flowHtml.includes('dg-group-box'), 'Flow diagram must render semantic shapes and group container');
+    assert(!flowHtml.includes('diagram-fallback'));
+  });
+
+  /* 6c. Geometry polish regressions: class parallel/skip-layer, memory barycenter, flow group contiguity, sequence notes */
+  await test('Geometry polish: class parallel+skip-layer, memory barycenter ordering, flow group contiguity, sequence notes', function () {
+    // 1. Class diagram: 3 layers, 2 parallel relations between B and C, plus skip-layer relation C -> A
+    const clsSvg = diagram.render({
+      type: 'class',
+      direction: 'TB',
+      title: 'UML 3 couches',
+      classes: [
+        { id: 'A', name: 'Base', stereotype: 'abstract', methods: ['+ run()'] },
+        { id: 'B', name: 'Middle', fields: ['- x: int'] },
+        { id: 'C', name: 'Leaf', methods: ['+ work()'] }
+      ],
+      relations: [
+        { from: 'B', to: 'A', kind: 'extends', label: 'hérite' },
+        { from: 'C', to: 'B', kind: 'association', label: 'utilise' },
+        { from: 'C', to: 'B', kind: 'uses', label: 'notifie' },
+        { from: 'C', to: 'A', kind: 'implements', label: 'saut' }
+      ]
+    });
+    const vbMatch = clsSvg.match(/viewBox="(-?\d+) (-?\d+) (\d+) (\d+)"/);
+    assert(vbMatch, 'Class SVG must have valid viewBox');
+    const vbX = Number(vbMatch[1]);
+    const vbW = Number(vbMatch[3]);
+    const edgePaths = Array.from(clsSvg.matchAll(/<path d="([^"]+)" class="dg-edge"/g)).map(function (m) { return m[1]; });
+    assert.strictEqual(edgePaths.length, 4, 'Expected 4 relation paths');
+    // Parallel edges (indices 1 and 2) must have distinct path strings (non-overlapping offsets)
+    assert.notStrictEqual(edgePaths[1], edgePaths[2], 'Parallel UML relations must have distinct paths');
+    // Skip-layer edge (index 3) routes via outer gutter X inside viewBox
+    const skipCoords = edgePaths[3].match(/C (-?\d+)/);
+    assert(skipCoords, 'Skip-layer edge must be a cubic detour');
+    const gutterX = Number(skipCoords[1]);
+    assert(gutterX < vbX + vbW, 'Outer gutterX (' + gutterX + ') must fit inside viewBox right edge (' + (vbX + vbW) + ')');
+
+    // 2. Memory diagram: heap objects declared in reverse order of stack refs -> reordered by stack Y
+    const memSvg = diagram.render({
+      type: 'memory',
+      title: 'Tri barycentre',
+      stack: [
+        {
+          frame: 'main()',
+          vars: [
+            { name: 'first', type: 'User', ref: 'hTop' },
+            { name: 'second', type: 'User', ref: 'hBot' }
+          ]
+        }
+      ],
+      heap: [
+        { id: 'hBot', type: 'HeapSecond', address: '@2222', fields: [{ name: 'v', value: '2' }] },
+        { id: 'hTop', type: 'HeapFirst', address: '@1111', fields: [{ name: 'v', value: '1' }] }
+      ]
+    });
+    const yFirstMatch = memSvg.match(/<rect x="\d+" y="(\d+)"[^>]*class="dg-box"\/><text[^>]*>HeapFirst</);
+    const ySecondMatch = memSvg.match(/<rect x="\d+" y="(\d+)"[^>]*class="dg-box"\/><text[^>]*>HeapSecond</);
+    assert(yFirstMatch && ySecondMatch, 'Both heap objects must be rendered');
+    assert(Number(yFirstMatch[1]) < Number(ySecondMatch[1]), 'Top stack ref (HeapFirst) must be placed above HeapSecond');
+
+    // 3. Flow group contiguity: [A (g1), X (ungrouped), B (g1)] -> X must not fall inside g1 box
+    const flowSvg = diagram.render({
+      type: 'flow',
+      direction: 'TB',
+      nodes: [
+        { id: 'root', label: 'Start' },
+        { id: 'A', label: 'GroupNodeA' },
+        { id: 'X', label: 'OutsiderX' },
+        { id: 'B', label: 'GroupNodeB' }
+      ],
+      edges: [
+        { from: 'root', to: 'A' },
+        { from: 'root', to: 'X' },
+        { from: 'root', to: 'B' }
+      ],
+      groups: [{ id: 'g1', label: 'Cluster 1', nodes: ['A', 'B'] }]
+    });
+    const grpRect = flowSvg.match(/<rect x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)"[^>]*class="dg-group-box"/);
+    const xRect = flowSvg.match(/<rect x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)" rx="6" class="dg-box"\/><text[^>]*>OutsiderX</);
+    assert(grpRect && xRect, 'Group box and OutsiderX node must be rendered');
+    const gx1 = Number(grpRect[1]);
+    const gx2 = gx1 + Number(grpRect[3]);
+    const xx1 = Number(xRect[1]);
+    const xx2 = xx1 + Number(xRect[3]);
+    const xOverlapsGroupHorizontally = xx1 < gx2 && xx2 > gx1;
+    assert.strictEqual(xOverlapsGroupHorizontally, false, 'Ungrouped node X must not be enclosed inside group g1');
+
+    // 4. Sequence note rendering: note rendered and pushes next message Y below note bottom edge
+    const seqSvg = diagram.render({
+      type: 'sequence',
+      title: 'Notes séquence',
+      participants: [
+        { id: 'c', label: 'Client' },
+        { id: 's', label: 'Serveur' }
+      ],
+      messages: [
+        { from: 'c', to: 's', label: 'login()', kind: 'sync', note: 'Vérification BCrypt' },
+        { from: 's', to: 'c', label: 'token JWT', kind: 'return' }
+      ]
+    });
+    assert(seqSvg.includes('dg-seq-note') && seqSvg.includes('Vérification BCrypt'), 'Sequence note must be rendered');
+    const noteBottomMatch = seqSvg.match(/<g class="dg-seq-note"><path d="M -?\d+ (-?\d+) L -?\d+ -?\d+ L -?\d+ -?\d+ L -?\d+ (-?\d+)/);
+    const msgLines = Array.from(seqSvg.matchAll(/<line x1="-?\d+" y1="(\d+)" x2="-?\d+" y2="(\d+)" class="dg-edge/g));
+    assert(noteBottomMatch && msgLines.length === 2, 'Expected note box and 2 message lines');
+    const noteBottomY = Number(noteBottomMatch[2]);
+    const secondMsgY = Number(msgLines[1][1]);
+    assert(secondMsgY > noteBottomY, 'Second message Y (' + secondMsgY + ') must be strictly below note bottom (' + noteBottomY + ')');
   });
 
   /* 7. Streaming placeholder & finished truncation fallback */
@@ -531,6 +724,7 @@ async function readSse(res) {
   let mockTurn = 0;
   let capturedHistories = [];
   let capturedModels = [];
+  let capturedMaxTokens = [];
   let mode = 'flow';
 
   const mockGroq = await startMockGroq(function (req, res, body) {
@@ -598,6 +792,7 @@ async function readSse(res) {
     // 4-turn flow mode
     mockTurn++;
     capturedModels.push(body.model);
+    capturedMaxTokens.push(body.max_tokens);
     capturedHistories.push(body.messages || []);
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     let reply = '';
@@ -655,6 +850,7 @@ async function readSse(res) {
       const ev1 = await readSse(r1);
       const meta1 = ev1.find(function (e) { return e.meta; });
       assert(meta1 && meta1.meta.model === 'openai/gpt-oss-120b' && meta1.meta.intent === 'diagram', 'Auto mode must route /visualize to openai/gpt-oss-120b');
+      assert.strictEqual(capturedMaxTokens[0], 1600, 'Diagram tier must use max_tokens=1600');
       const text1 = ev1.filter(function (e) { return e.delta; }).map(function (e) { return e.delta; }).join('');
       assert(md.render(text1, { streaming: false }).includes('<svg class="diagram-svg"'), 'Turn 1 must render SVG');
       history.push({ role: 'user', text: '/visualize comment une application Java JDBC se connecte à MySQL' });
@@ -677,6 +873,7 @@ async function readSse(res) {
       const ev2 = await readSse(r2);
       const meta2 = ev2.find(function (e) { return e.meta; });
       assert(meta2 && meta2.meta.intent === 'simple' && meta2.meta.model === 'openai/gpt-oss-20b', 'Simple follow-up should auto-cycle to fast openai/gpt-oss-20b');
+      assert.strictEqual(capturedMaxTokens[1], 900, 'Simple tier must use max_tokens=900');
       const text2 = ev2.filter(function (e) { return e.delta; }).map(function (e) { return e.delta; }).join('');
       assert(text2.includes('PreparedStatement'), 'Turn 2 must answer follow-up');
       const sentHistory2 = capturedHistories[1].find(function (m) { return m.role === 'assistant'; });

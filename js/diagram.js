@@ -35,6 +35,23 @@
     muted: true
   };
 
+  const SHAPES = {
+    rect: true,
+    pill: true,
+    diamond: true,
+    database: true,
+    circle: true,
+    note: true
+  };
+
+  function normalizeShape(shape) {
+    const s = String(shape || 'rect').toLowerCase().trim();
+    if (s === 'stadium' || s === 'rounded' || s === 'oval') return 'pill';
+    if (s === 'cylinder' || s === 'db' || s === 'storage') return 'database';
+    if (s === 'rhombus' || s === 'decision') return 'diamond';
+    return SHAPES[s] ? s : 'rect';
+  }
+
   function escapeXml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -89,7 +106,12 @@
     if (raw.charAt(0) === '{') {
       try {
         const parsed = JSON.parse(raw);
-        return Boolean(parsed && typeof parsed === 'object' && (parsed.nodes || parsed.root || parsed.items || parsed.boxes));
+        return Boolean(
+          parsed && typeof parsed === 'object' && (
+            parsed.nodes || parsed.root || parsed.items || parsed.boxes ||
+            parsed.participants || parsed.classes || parsed.stack || parsed.heap || parsed.states
+          )
+        );
       } catch (_e) {
         return false;
       }
@@ -523,7 +545,15 @@
 
   function normalizeObjectSpec(obj) {
     if (!obj || typeof obj !== 'object') return null;
-    const type = String(obj.type || 'flow').toLowerCase();
+    const rawType = String(obj.type || '').toLowerCase().trim();
+    const type = rawType || (
+      Array.isArray(obj.participants) ? 'sequence'
+        : Array.isArray(obj.classes) ? 'class'
+          : (Array.isArray(obj.stack) || Array.isArray(obj.heap)) ? 'memory'
+            : Array.isArray(obj.states) ? 'state'
+              : Array.isArray(obj.boxes) ? 'nested'
+                : 'flow'
+    );
     if (type === 'nested') {
       const rawBoxes = Array.isArray(obj.boxes) ? obj.boxes : (obj.root ? [obj.root] : []);
       return {
@@ -540,6 +570,217 @@
         title: obj.title ? String(obj.title) : '',
         caption: obj.caption ? String(obj.caption) : '',
         items: rawItems.map(normalizeTreeItemObj).filter(Boolean)
+      };
+    }
+    if (type === 'sequence') {
+      const participants = [];
+      const byId = Object.create(null);
+      (Array.isArray(obj.participants) ? obj.participants : []).forEach(function (p, idx) {
+        if (typeof p === 'string' && p.trim()) p = { id: p.trim(), label: p.trim() };
+        if (!p || typeof p !== 'object') return;
+        const id = String(p.id != null ? p.id : (p.name || ('p' + idx))).trim() || ('p' + idx);
+        const label = String(p.label != null ? p.label : (p.name || p.title || id)).trim() || id;
+        const sub = String(p.sublabel || p.subtitle || p.sub || '').trim();
+        if (!byId[id]) {
+          byId[id] = { id: id, label: label, sub: sub, tone: normalizeTone(p.tone) };
+          participants.push(byId[id]);
+        }
+      });
+      function ensureParticipant(raw) {
+        const key = String(raw || '').trim();
+        if (!key) return '';
+        if (!byId[key]) {
+          byId[key] = { id: key, label: key, sub: '', tone: 'default' };
+          participants.push(byId[key]);
+        }
+        return key;
+      }
+      const rawMsgs = Array.isArray(obj.messages) ? obj.messages : (Array.isArray(obj.steps) ? obj.steps : []);
+      const messages = [];
+      rawMsgs.forEach(function (m) {
+        if (!m || typeof m !== 'object') return;
+        const from = ensureParticipant(m.from != null ? m.from : m.source);
+        const to = ensureParticipant(m.to != null ? m.to : m.target);
+        if (!from || !to) return;
+        const rawKind = String(m.kind || m.type || '').toLowerCase().trim();
+        const kind = rawKind === 'return' || rawKind === 'reply' || m.dashed ? 'return'
+          : (rawKind === 'async' ? 'async' : 'sync');
+        messages.push({
+          from: from,
+          to: to,
+          label: String(m.label != null ? m.label : (m.text || '')).trim(),
+          kind: kind,
+          note: m.note ? String(m.note).trim() : ''
+        });
+      });
+      return {
+        type: 'sequence',
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        participants: participants,
+        messages: messages
+      };
+    }
+    if (type === 'class') {
+      const classes = [];
+      const byId = Object.create(null);
+      (Array.isArray(obj.classes) ? obj.classes : []).forEach(function (c, idx) {
+        if (!c || typeof c !== 'object') return;
+        const id = String(c.id != null ? c.id : (c.name || ('c' + idx))).trim() || ('c' + idx);
+        const name = String(c.name != null ? c.name : (c.label || c.title || id)).trim() || id;
+        const stereo = String(c.stereotype || c.kind || '').trim().replace(/^«|»$/g, '').replace(/^<<|>>$/g, '');
+        const fields = Array.isArray(c.fields) ? c.fields.filter(function (v) { return v != null && String(v).trim() !== ''; }).map(String)
+          : (Array.isArray(c.attributes) ? c.attributes.filter(function (v) { return v != null && String(v).trim() !== ''; }).map(String) : []);
+        const methods = Array.isArray(c.methods) ? c.methods.filter(function (v) { return v != null && String(v).trim() !== ''; }).map(String) : [];
+        if (!byId[id]) {
+          byId[id] = { id: id, name: name, stereotype: stereo, fields: fields, methods: methods, tone: normalizeTone(c.tone) };
+          classes.push(byId[id]);
+        }
+      });
+      function ensureClass(raw) {
+        const key = String(raw || '').trim();
+        if (!key) return '';
+        if (!byId[key]) {
+          byId[key] = { id: key, name: key, stereotype: '', fields: [], methods: [], tone: 'default' };
+          classes.push(byId[key]);
+        }
+        return key;
+      }
+      const rawRels = Array.isArray(obj.relations) ? obj.relations : (Array.isArray(obj.edges) ? obj.edges : []);
+      const relations = [];
+      rawRels.forEach(function (r) {
+        if (!r || typeof r !== 'object') return;
+        const from = ensureClass(r.from != null ? r.from : r.source);
+        const to = ensureClass(r.to != null ? r.to : r.target);
+        if (!from || !to || from === to) return;
+        const rawKind = String(r.kind || r.type || 'association').toLowerCase().trim();
+        const kind = (rawKind === 'extends' || rawKind === 'inherits' || rawKind === 'inheritance') ? 'extends'
+          : (rawKind === 'implements' || rawKind === 'realization') ? 'implements'
+            : (rawKind === 'composition' || rawKind === 'composed') ? 'composition'
+              : (rawKind === 'aggregation' || rawKind === 'aggregates') ? 'aggregation'
+                : (rawKind === 'uses' || rawKind === 'dependency' || rawKind === 'depends') ? 'uses'
+                  : 'association';
+        relations.push({
+          from: from,
+          to: to,
+          kind: kind,
+          label: String(r.label || '').trim(),
+          multiplicity: String(r.multiplicity || '').trim()
+        });
+      });
+      return {
+        type: 'class',
+        dir: normalizeDirection(obj.dir || obj.direction || 'TB'),
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        classes: classes,
+        relations: relations
+      };
+    }
+    if (type === 'memory') {
+      const stack = (Array.isArray(obj.stack) ? obj.stack : []).map(function (f, idx) {
+        if (!f || typeof f !== 'object') return null;
+        const vars = (Array.isArray(f.vars) ? f.vars : (Array.isArray(f.variables) ? f.variables : [])).map(function (v) {
+          if (!v || typeof v !== 'object') return null;
+          return {
+            name: String(v.name || v.label || '').trim(),
+            type: String(v.type || '').trim(),
+            value: v.value != null ? String(v.value) : '',
+            ref: v.ref != null ? String(v.ref).trim() : '',
+            tone: normalizeTone(v.tone)
+          };
+        }).filter(function (v) { return v && v.name; });
+        return {
+          frame: String(f.frame || f.label || f.name || ('frame ' + (idx + 1))).trim(),
+          tone: normalizeTone(f.tone || 'accent'),
+          vars: vars
+        };
+      }).filter(Boolean);
+      const heap = (Array.isArray(obj.heap) ? obj.heap : []).map(function (h, idx) {
+        if (!h || typeof h !== 'object') return null;
+        const fields = (Array.isArray(h.fields) ? h.fields : []).map(function (fld) {
+          if (typeof fld === 'string') return { name: fld, value: '', ref: '' };
+          if (!fld || typeof fld !== 'object') return null;
+          return {
+            name: String(fld.name || fld.label || '').trim(),
+            value: fld.value != null ? String(fld.value) : '',
+            ref: fld.ref != null ? String(fld.ref).trim() : ''
+          };
+        }).filter(function (fld) { return fld && fld.name; });
+        const cells = Array.isArray(h.cells) ? h.cells.map(function (c) {
+          if (c && typeof c === 'object') {
+            return { value: c.value != null ? String(c.value) : '', ref: c.ref != null ? String(c.ref).trim() : '' };
+          }
+          return { value: String(c == null ? '' : c), ref: '' };
+        }) : [];
+        return {
+          id: String(h.id != null ? h.id : ('obj' + idx)).trim(),
+          type: String(h.type || h.label || h.name || 'Object').trim(),
+          address: String(h.address || h.addr || '').trim(),
+          tone: normalizeTone(h.tone || 'green'),
+          fields: fields,
+          cells: cells
+        };
+      }).filter(Boolean);
+      return {
+        type: 'memory',
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        stack: stack,
+        heap: heap
+      };
+    }
+    if (type === 'state') {
+      const states = [];
+      const byId = Object.create(null);
+      (Array.isArray(obj.states) ? obj.states : []).forEach(function (s, idx) {
+        if (typeof s === 'string' && s.trim()) s = { id: s.trim(), label: s.trim() };
+        if (!s || typeof s !== 'object') return;
+        const id = String(s.id != null ? s.id : (s.label || ('s' + idx))).trim() || ('s' + idx);
+        const label = String(s.label != null ? s.label : (s.name || id)).trim() || id;
+        const sub = String(s.sublabel || s.sub || s.description || '').trim();
+        if (!byId[id]) {
+          byId[id] = {
+            id: id,
+            label: label,
+            sub: sub,
+            initial: Boolean(s.initial || s.start),
+            final: Boolean(s.final || s.end || s.terminal),
+            tone: normalizeTone(s.tone)
+          };
+          states.push(byId[id]);
+        }
+      });
+      function ensureState(raw) {
+        const key = String(raw || '').trim();
+        if (!key) return '';
+        if (!byId[key]) {
+          byId[key] = { id: key, label: key, sub: '', initial: false, final: false, tone: 'default' };
+          states.push(byId[key]);
+        }
+        return key;
+      }
+      const rawTrans = Array.isArray(obj.transitions) ? obj.transitions : (Array.isArray(obj.edges) ? obj.edges : []);
+      const transitions = [];
+      rawTrans.forEach(function (t) {
+        if (!t || typeof t !== 'object') return;
+        const from = ensureState(t.from != null ? t.from : t.source);
+        const to = ensureState(t.to != null ? t.to : t.target);
+        if (!from || !to) return;
+        transitions.push({
+          from: from,
+          to: to,
+          label: String(t.label != null ? t.label : (t.event || t.text || '')).trim(),
+          dashed: Boolean(t.dashed)
+        });
+      });
+      return {
+        type: 'state',
+        dir: normalizeDirection(obj.dir || obj.direction || 'LR'),
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        states: states,
+        transitions: transitions
       };
     }
     const nodes = [];
@@ -566,6 +807,7 @@
         items: rawItems,
         note: n.note ? String(n.note) : '',
         tone: normalizeTone(n.tone),
+        shape: normalizeShape(n.shape),
         pos: normalizeGridPos(n.pos)
       };
       if (!nodeById[id]) {
@@ -621,13 +863,26 @@
       });
     });
 
+    const groups = (Array.isArray(obj.groups) ? obj.groups : []).map(function (g, idx) {
+      if (!g || typeof g !== 'object' || !Array.isArray(g.nodes)) return null;
+      const memberIds = g.nodes.map(function (nid) { return String(nid || '').trim(); }).filter(function (nid) { return Boolean(nodeById[nid]); });
+      if (!memberIds.length) return null;
+      return {
+        id: String(g.id || ('grp' + idx)),
+        label: String(g.label || g.title || '').trim(),
+        nodes: memberIds,
+        tone: normalizeTone(g.tone || 'muted')
+      };
+    }).filter(Boolean);
+
     return {
       type: 'flow',
       dir: normalizeDirection(obj.dir || obj.direction || obj.orientation || obj.rankdir || 'LR'),
       title: obj.title ? String(obj.title) : '',
       caption: obj.caption ? String(obj.caption) : '',
       nodes: nodes,
-      edges: edges
+      edges: edges,
+      groups: groups
     };
   }
 
@@ -639,7 +894,15 @@
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
       return { valid: false, reason: 'Objet JSON attendu.' };
     }
-    const type = String(obj.type || 'flow').toLowerCase().trim();
+    const rawType = String(obj.type || '').toLowerCase().trim();
+    const type = rawType || (
+      Array.isArray(obj.participants) ? 'sequence'
+        : Array.isArray(obj.classes) ? 'class'
+          : (Array.isArray(obj.stack) || Array.isArray(obj.heap)) ? 'memory'
+            : Array.isArray(obj.states) ? 'state'
+              : Array.isArray(obj.boxes) ? 'nested'
+                : 'flow'
+    );
     if (type === 'nested') {
       const boxes = Array.isArray(obj.boxes) ? obj.boxes : (obj.root ? [obj.root] : null);
       if (!boxes || !boxes.length) return { valid: false, reason: 'Champ "boxes" manquant ou vide.' };
@@ -648,6 +911,35 @@
     if (type === 'tree') {
       const items = Array.isArray(obj.items) ? obj.items : (obj.root ? [obj.root] : null);
       if (!items || !items.length) return { valid: false, reason: 'Champ "items" manquant ou vide.' };
+      return { valid: true };
+    }
+    if (type === 'sequence') {
+      if (!Array.isArray(obj.participants) || !obj.participants.length) {
+        return { valid: false, reason: 'Champ "participants" manquant ou vide.' };
+      }
+      if (!Array.isArray(obj.messages) && !Array.isArray(obj.steps)) {
+        return { valid: false, reason: 'Champ "messages" manquant.' };
+      }
+      return { valid: true };
+    }
+    if (type === 'class') {
+      if (!Array.isArray(obj.classes) || !obj.classes.length) {
+        return { valid: false, reason: 'Champ "classes" manquant ou vide.' };
+      }
+      return { valid: true };
+    }
+    if (type === 'memory') {
+      const hasStack = Array.isArray(obj.stack) && obj.stack.length > 0;
+      const hasHeap = Array.isArray(obj.heap) && obj.heap.length > 0;
+      if (!hasStack && !hasHeap) {
+        return { valid: false, reason: 'Champs "stack" ou "heap" manquants.' };
+      }
+      return { valid: true };
+    }
+    if (type === 'state') {
+      if (!Array.isArray(obj.states) || !obj.states.length) {
+        return { valid: false, reason: 'Champ "states" manquant ou vide.' };
+      }
       return { valid: true };
     }
     const rawDir = obj.direction != null ? obj.direction : (obj.dir != null ? obj.dir : (obj.orientation != null ? obj.orientation : obj.rankdir));
@@ -674,6 +966,18 @@
         '</marker>' +
         '<marker id="' + uid + '-arrow-accent" viewBox="0 0 10 8" refX="8.5" refY="4" markerWidth="7.5" markerHeight="6.5" orient="auto-start-reverse">' +
           '<path d="M 0.5 0.8 L 8.8 4 L 0.5 7.2 z" class="dg-arrow-head dg-arrow-accent"/>' +
+        '</marker>' +
+        '<marker id="' + uid + '-arrow-open" viewBox="0 0 10 8" refX="8.2" refY="4" markerWidth="8" markerHeight="7" orient="auto-start-reverse">' +
+          '<path d="M 1 1 L 8.4 4 L 1 7" class="dg-arrow-open"/>' +
+        '</marker>' +
+        '<marker id="' + uid + '-triangle-hollow" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto-start-reverse">' +
+          '<path d="M 1 1.2 L 10.5 5 L 1 8.8 z" class="dg-marker-hollow"/>' +
+        '</marker>' +
+        '<marker id="' + uid + '-diamond-filled" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="11" markerHeight="8" orient="auto">' +
+          '<path d="M 1 5 L 7 1.2 L 13 5 L 7 8.8 z" class="dg-arrow-head"/>' +
+        '</marker>' +
+        '<marker id="' + uid + '-diamond-hollow" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="11" markerHeight="8" orient="auto">' +
+          '<path d="M 1 5 L 7 1.2 L 13 5 L 7 8.8 z" class="dg-marker-hollow"/>' +
         '</marker>' +
       '</defs>'
     );
@@ -895,7 +1199,7 @@
       if (w > maxW) maxW = w;
     });
 
-    const width = Math.max(140, Math.ceil(maxW + padX * 2));
+    let width = Math.max(140, Math.ceil(maxW + padX * 2));
 
     let height = padY * 2 + Math.max(1, titleLines.length) * titleLineH;
     if (subLines.length) {
@@ -905,11 +1209,28 @@
       height += 14 + itemLines.length * itemLineH; // divider + bullets
     }
 
+    const shape = node.shape || 'rect';
+    let topOffset = 0;
+    if (shape === 'diamond') {
+      width = Math.max(150, Math.ceil(width * 1.32));
+      height = Math.max(76, Math.ceil(height * 1.42));
+    } else if (shape === 'database') {
+      topOffset = 10;
+      height += 20;
+    } else if (shape === 'circle') {
+      const side = Math.max(82, Math.min(148, Math.ceil(Math.max(width, height) * 0.92)));
+      width = side;
+      height = side;
+    } else if (shape === 'pill') {
+      width = Math.max(130, width + 16);
+    }
+
     return {
       w: width,
       h: Math.ceil(height),
       padX: padX,
       padY: padY,
+      topOffset: topOffset,
       titleLineH: titleLineH,
       subLineH: subLineH,
       itemLineH: itemLineH,
@@ -1009,6 +1330,16 @@
       });
     }
 
+    // Map each node to its group (if any) so siblings in the same group stay contiguous
+    const nodeGroupId = Object.create(null);
+    if (Array.isArray(spec.groups)) {
+      spec.groups.forEach(function (g) {
+        (g.nodes || []).forEach(function (nid) {
+          if (!nodeGroupId[nid]) nodeGroupId[nid] = g.id;
+        });
+      });
+    }
+
     // Group nodes by layer
     const layers = [];
     nodes.forEach(function (n) {
@@ -1020,6 +1351,23 @@
     if (hasExplicitPos) {
       layers.forEach(function (col) {
         col.sort(function (a, b) { return a.order - b.order; });
+      });
+    } else if (Array.isArray(spec.groups) && spec.groups.length) {
+      // Cluster siblings by groupId within each layer so unrelated nodes never fall inside a group box
+      layers.forEach(function (group) {
+        const clusterOrder = Object.create(null);
+        let nextCluster = 0;
+        group.forEach(function (info, idx) {
+          const gid = nodeGroupId[info.node.id];
+          const key = gid ? ('g:' + gid) : ('u:' + idx);
+          if (clusterOrder[key] == null) clusterOrder[key] = nextCluster++;
+          info._clusterRank = clusterOrder[key];
+          info._origLayerIdx = idx;
+        });
+        group.sort(function (a, b) {
+          if (a._clusterRank !== b._clusterRank) return a._clusterRank - b._clusterRank;
+          return a._origLayerIdx - b._origLayerIdx;
+        });
       });
     }
 
@@ -1055,8 +1403,18 @@
       }
     }
 
-    // Guaranteed sibling spacing inside a layer (>= 36px)
+    // Guaranteed sibling spacing inside a layer (>= 36px), plus extra gap across group boundaries
     const siblingGap = isLR ? 36 : 40;
+    const groupBoundaryGap = 16;
+
+    function gapBetweenSiblings(prevInfo, nextInfo) {
+      const g1 = nodeGroupId[prevInfo.node.id] || '';
+      const g2 = nodeGroupId[nextInfo.node.id] || '';
+      if (g1 !== g2 && (g1 || g2)) {
+        return siblingGap + groupBoundaryGap;
+      }
+      return siblingGap;
+    }
 
     // Measure each layer's primary size (width for LR, height for TB) and cross size
     const layerMainSizes = layers.map(function (group) {
@@ -1073,7 +1431,7 @@
       let total = 0;
       group.forEach(function (info, idx) {
         total += isLR ? info.h : info.w;
-        if (idx > 0) total += siblingGap;
+        if (idx > 0) total += gapBetweenSiblings(group[idx - 1], info);
       });
       return total;
     });
@@ -1086,16 +1444,19 @@
       const crossTotal = layerCrossSizes[l];
       let cursorCross = Math.round((maxCross - crossTotal) / 2);
 
-      group.forEach(function (info) {
+      group.forEach(function (info, idx) {
+        if (idx > 0) {
+          cursorCross += gapBetweenSiblings(group[idx - 1], info);
+        }
         if (isLR) {
           // Center narrower boxes inside their column
           info.x = cursorMain + Math.round((layerMainSizes[l] - info.w) / 2);
           info.y = cursorCross;
-          cursorCross += info.h + siblingGap;
+          cursorCross += info.h;
         } else {
           info.x = cursorCross;
           info.y = cursorMain + Math.round((layerMainSizes[l] - info.h) / 2);
-          cursorCross += info.w + siblingGap;
+          cursorCross += info.w;
         }
       });
 
@@ -1146,11 +1507,41 @@
 
     bounds.expand(x, y, x + w, y + h);
 
-    let svg = '<g class="dg-node dg-tone-' + n.tone + '">';
-    svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" class="dg-box"/>';
+    const shape = n.shape || 'rect';
+    let svg = '<g class="dg-node dg-shape-' + shape + ' dg-tone-' + n.tone + '">';
+    if (shape === 'pill') {
+      const rx = Math.round(h / 2);
+      svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '" class="dg-box"/>';
+    } else if (shape === 'diamond') {
+      const mx = Math.round(x + w / 2);
+      const my = Math.round(y + h / 2);
+      svg += '<polygon points="' + mx + ',' + y + ' ' + (x + w) + ',' + my + ' ' + mx + ',' + (y + h) + ' ' + x + ',' + my + '" class="dg-box"/>';
+    } else if (shape === 'database') {
+      const ry = 10;
+      const bodyTop = y + ry;
+      const bodyBot = y + h - ry;
+      const rx = Math.round(w / 2);
+      const cxDb = Math.round(x + w / 2);
+      svg += '<path d="M ' + x + ' ' + bodyTop + ' L ' + x + ' ' + bodyBot + ' A ' + rx + ' ' + ry + ' 0 0 0 ' + (x + w) + ' ' + bodyBot + ' L ' + (x + w) + ' ' + bodyTop + ' Z" class="dg-box"/>';
+      svg += '<ellipse cx="' + cxDb + '" cy="' + bodyTop + '" rx="' + rx + '" ry="' + ry + '" class="dg-box dg-db-cap"/>';
+    } else if (shape === 'circle') {
+      const r = Math.round(Math.min(w, h) / 2);
+      svg += '<circle cx="' + Math.round(x + w / 2) + '" cy="' + Math.round(y + h / 2) + '" r="' + r + '" class="dg-box"/>';
+    } else if (shape === 'note') {
+      const fold = 14;
+      svg += '<path d="M ' + x + ' ' + y + ' L ' + (x + w - fold) + ' ' + y + ' L ' + (x + w) + ' ' + (y + fold) + ' L ' + (x + w) + ' ' + (y + h) + ' L ' + x + ' ' + (y + h) + ' Z" class="dg-box"/>';
+      svg += '<path d="M ' + (x + w - fold) + ' ' + y + ' L ' + (x + w - fold) + ' ' + (y + fold) + ' L ' + (x + w) + ' ' + (y + fold) + '" class="dg-divider" fill="none"/>';
+    } else {
+      svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" class="dg-box"/>';
+    }
 
     const cx = Math.round(x + w / 2);
-    let ty = y + dim.padY + 13;
+    let contentH = Math.max(1, dim.titleLines.length) * dim.titleLineH;
+    if (dim.subLines.length) contentH += 6 + dim.subLines.length * dim.subLineH;
+    if (dim.itemLines.length) contentH += 14 + dim.itemLines.length * dim.itemLineH;
+    let ty = (shape === 'diamond' || shape === 'circle')
+      ? Math.round(y + (h - contentH) / 2 + 14)
+      : (y + dim.padY + (dim.topOffset || 0) + 13);
 
     // Wrapped title lines
     for (let i = 0; i < dim.titleLines.length; i++) {
@@ -1408,14 +1799,47 @@
       renderFlowEdge(e, idx, layout, uid, bounds, allNodes, parallelOffsets[idx] || 0, edgePaths, labelPills);
     });
 
+    let groupsSvg = '';
+    if (Array.isArray(spec.groups) && spec.groups.length) {
+      spec.groups.forEach(function (g) {
+        let gx1 = Infinity, gy1 = Infinity, gx2 = -Infinity, gy2 = -Infinity;
+        g.nodes.forEach(function (nid) {
+          const info = layout.byId[nid];
+          if (!info) return;
+          if (info.x < gx1) gx1 = info.x;
+          if (info.y < gy1) gy1 = info.y;
+          if (info.x + info.w > gx2) gx2 = info.x + info.w;
+          if (info.y + info.h > gy2) gy2 = info.y + info.h;
+        });
+        if (!isFinite(gx1)) return;
+        const padSide = 20;
+        const padTop = g.label ? 38 : 20;
+        const padBot = 20;
+        const rx = gx1 - padSide;
+        const ry = gy1 - padTop;
+        const rw = (gx2 - gx1) + padSide * 2;
+        const rh = (gy2 - gy1) + padTop + padBot;
+        bounds.expand(rx, ry, rx + rw, ry + rh);
+        groupsSvg += '<g class="dg-group dg-tone-' + g.tone + '">';
+        groupsSvg += '<rect x="' + rx + '" y="' + ry + '" width="' + rw + '" height="' + rh + '" rx="10" class="dg-group-box"/>';
+        if (g.label) {
+          const lw = Math.max(48, measureText(g.label, 11.5, true, true) + 18);
+          groupsSvg += '<rect x="' + (rx + 12) + '" y="' + (ry + 8) + '" width="' + lw + '" height="20" rx="4" class="dg-badge-bg"/>';
+          groupsSvg += '<text x="' + Math.round(rx + 12 + lw / 2) + '" y="' + (ry + 22) + '" text-anchor="middle" class="dg-badge-text">' + escapeXml(g.label) + '</text>';
+        }
+        groupsSvg += '</g>';
+      });
+    }
+
     let nodesSvg = '';
     allNodes.forEach(function (info) {
       nodesSvg += renderFlowNode(info, bounds);
     });
 
-    // Strict 3-layer z-order: edges (bottom) -> nodes (middle) -> edge label pills (top)
+    // Strict layer z-order: groups (back) -> edges -> nodes -> edge label pills (top)
     const inner =
       makeDefs(uid) +
+      (groupsSvg ? '<g class="groups dg-groups">' + groupsSvg + '</g>' : '') +
       '<g class="edges dg-edges">' + edgePaths.join('') + '</g>' +
       '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
       '<g class="labels dg-labels">' + labelPills.join('') + '</g>';
@@ -1605,7 +2029,897 @@
   }
 
   /* ------------------------------------------------------------------------
-     6. Public API
+     6. UML Sequence Diagram Renderer (`type: sequence`)
+     ------------------------------------------------------------------------ */
+
+  function renderSequence(spec, uid) {
+    const parts = spec.participants || [];
+    const msgs = spec.messages || [];
+    if (!parts.length) return '';
+
+    const bounds = createBounds();
+    const headerH = 44;
+    const minColGap = 44;
+    const msgRowH = 54;
+    const selfRowH = 58;
+    const topMargin = 26;
+    const botMargin = 22;
+
+    // Measure participant boxes
+    const pMetrics = parts.map(function (p) {
+      const labelW = measureText(p.label, 13, false, true);
+      const subW = p.sub ? measureText(p.sub, 11, true, false) : 0;
+      const w = Math.max(116, Math.ceil(Math.max(labelW, subW) + 32));
+      const h = p.sub ? 52 : headerH;
+      return { p: p, w: w, h: h, cx: 0 };
+    });
+    const pIdxById = Object.create(null);
+    pMetrics.forEach(function (pm, i) { pIdxById[pm.p.id] = i; });
+    const maxHeadH = pMetrics.reduce(function (m, pm) { return Math.max(m, pm.h); }, headerH);
+
+    // Ensure adjacent column spacing accommodates message labels between them
+    const colGaps = [];
+    for (let i = 0; i < pMetrics.length - 1; i++) {
+      colGaps.push(Math.round((pMetrics[i].w + pMetrics[i + 1].w) / 2) + minColGap);
+    }
+    msgs.forEach(function (m) {
+      const i1 = pIdxById[m.from];
+      const i2 = pIdxById[m.to];
+      if (i1 == null || i2 == null || i1 === i2) return;
+      const lo = Math.min(i1, i2);
+      const hi = Math.max(i1, i2);
+      const needed = Math.max(140, measureText(m.label || '', 11.5, true, false) + 56);
+      const span = hi - lo;
+      const perGap = Math.ceil(needed / span);
+      for (let g = lo; g < hi; g++) {
+        if (perGap > colGaps[g]) colGaps[g] = perGap;
+      }
+    });
+
+    // Assign participant X centers
+    let curCx = Math.round(pMetrics[0].w / 2);
+    pMetrics[0].cx = curCx;
+    for (let i = 1; i < pMetrics.length; i++) {
+      curCx += colGaps[i - 1];
+      pMetrics[i].cx = curCx;
+    }
+
+    // Pre-measure optional notes on messages so row spacing never overlaps them
+    const msgNotes = msgs.map(function (m) {
+      if (!m.note) return null;
+      const lines = wrapNodeLines(m.note, 34, 3);
+      if (!lines.length) return null;
+      let maxW = 0;
+      lines.forEach(function (ln) {
+        const lw = measureText(ln, 11, true, false);
+        if (lw > maxW) maxW = lw;
+      });
+      return {
+        lines: lines,
+        w: Math.max(116, Math.ceil(maxW + 26)),
+        h: 14 + lines.length * 15
+      };
+    });
+
+    // Compute message Y positions
+    let curY = maxHeadH + topMargin + 18;
+    const msgY = [];
+    msgs.forEach(function (m, idx) {
+      msgY.push(curY);
+      const baseH = m.from === m.to ? selfRowH : msgRowH;
+      const noteDim = msgNotes[idx];
+      curY += baseH + (noteDim ? (noteDim.h + 16) : 0);
+    });
+    const lifelineEndY = Math.max(maxHeadH + 80, curY + botMargin);
+
+    // Compute activation spans per participant
+    const activations = [];
+    const activeStack = Object.create(null);
+    msgs.forEach(function (m, idx) {
+      const y = msgY[idx];
+      if (m.kind !== 'return' && m.from !== m.to) {
+        if (!activeStack[m.to]) activeStack[m.to] = [];
+        activeStack[m.to].push({ y1: y - 4, y2: y + 26 });
+      } else if (m.kind === 'return' && activeStack[m.from] && activeStack[m.from].length) {
+        const span = activeStack[m.from].pop();
+        span.y2 = y + 4;
+        activations.push({ pid: m.from, y1: span.y1, y2: span.y2 });
+      }
+    });
+    Object.keys(activeStack).forEach(function (pid) {
+      activeStack[pid].forEach(function (span) {
+        activations.push({ pid: pid, y1: span.y1, y2: span.y2 });
+      });
+    });
+
+    let lifelinesSvg = '';
+    let headersSvg = '';
+    let activationsSvg = '';
+    let arrowsSvg = '';
+    let labelsSvg = '';
+
+    // Lifelines & headers/footers
+    pMetrics.forEach(function (pm) {
+      const x = Math.round(pm.cx - pm.w / 2);
+      const y = Math.round((maxHeadH - pm.h) / 2);
+      bounds.expand(x, y, x + pm.w, lifelineEndY + 26);
+
+      lifelinesSvg += '<line x1="' + pm.cx + '" y1="' + (y + pm.h) + '" x2="' + pm.cx + '" y2="' + lifelineEndY + '" class="dg-seq-lifeline"/>';
+
+      // Top participant card
+      headersSvg += '<g class="dg-node dg-tone-' + pm.p.tone + '">';
+      headersSvg += '<rect x="' + x + '" y="' + y + '" width="' + pm.w + '" height="' + pm.h + '" rx="6" class="dg-box"/>';
+      if (pm.p.sub) {
+        headersSvg += '<text x="' + pm.cx + '" y="' + (y + 22) + '" text-anchor="middle" class="dg-title">' + escapeXml(pm.p.label) + '</text>';
+        headersSvg += '<text x="' + pm.cx + '" y="' + (y + 40) + '" text-anchor="middle" class="dg-sub">' + escapeXml(pm.p.sub) + '</text>';
+      } else {
+        headersSvg += '<text x="' + pm.cx + '" y="' + Math.round(y + pm.h / 2 + 5) + '" text-anchor="middle" class="dg-title">' + escapeXml(pm.p.label) + '</text>';
+      }
+      headersSvg += '</g>';
+
+      // Compact bottom participant pill
+      const footW = Math.min(pm.w, Math.max(76, measureText(pm.p.label, 11.5, false, true) + 22));
+      const fx = Math.round(pm.cx - footW / 2);
+      headersSvg += '<g class="dg-node dg-tone-' + pm.p.tone + '">';
+      headersSvg += '<rect x="' + fx + '" y="' + lifelineEndY + '" width="' + footW + '" height="24" rx="5" class="dg-box dg-seq-foot"/>';
+      headersSvg += '<text x="' + pm.cx + '" y="' + (lifelineEndY + 16) + '" text-anchor="middle" class="dg-sub">' + escapeXml(pm.p.label) + '</text>';
+      headersSvg += '</g>';
+    });
+
+    // Activation bars
+    activations.forEach(function (act) {
+      const idx = pIdxById[act.pid];
+      if (idx == null) return;
+      const cx = pMetrics[idx].cx;
+      const h = Math.max(18, act.y2 - act.y1);
+      activationsSvg += '<rect x="' + (cx - 5) + '" y="' + act.y1 + '" width="10" height="' + h + '" rx="2" class="dg-seq-act"/>';
+    });
+
+    // Messages
+    msgs.forEach(function (m, idx) {
+      const i1 = pIdxById[m.from];
+      const i2 = pIdxById[m.to];
+      if (i1 == null || i2 == null) return;
+      const y = msgY[idx];
+      const x1 = pMetrics[i1].cx;
+      const x2 = pMetrics[i2].cx;
+
+      if (i1 === i2) {
+        // Self-call loop on right side
+        const loopW = 46;
+        const loopH = 26;
+        const pathD = 'M ' + (x1 + 5) + ' ' + y + ' H ' + (x1 + loopW) + ' V ' + (y + loopH) + ' H ' + (x1 + 7);
+        arrowsSvg += '<path d="' + pathD + '" class="dg-edge" marker-end="url(#' + uid + '-arrow)"/>';
+        if (m.label) {
+          const lx = x1 + loopW + 10;
+          const ly = Math.round(y + loopH / 2 + 4);
+          const lw = measureText(m.label, 11.5, true, false);
+          labelsSvg += '<text x="' + lx + '" y="' + ly + '" text-anchor="start" class="dg-seq-msg-text">' + escapeXml(m.label) + '</text>';
+          bounds.expand(lx, ly - 14, lx + lw + 6, ly + 6);
+        }
+        const selfNote = msgNotes[idx];
+        if (selfNote) {
+          const nx = Math.round(x1 + 14);
+          const ny = y + loopH + 10;
+          const nw = selfNote.w;
+          const nh = selfNote.h;
+          const fold = 10;
+          labelsSvg += '<g class="dg-seq-note">';
+          labelsSvg += '<path d="M ' + nx + ' ' + ny + ' L ' + (nx + nw - fold) + ' ' + ny + ' L ' + (nx + nw) + ' ' + (ny + fold) + ' L ' + (nx + nw) + ' ' + (ny + nh) + ' L ' + nx + ' ' + (ny + nh) + ' Z" class="dg-seq-note-box"/>';
+          labelsSvg += '<path d="M ' + (nx + nw - fold) + ' ' + ny + ' L ' + (nx + nw - fold) + ' ' + (ny + fold) + ' L ' + (nx + nw) + ' ' + (ny + fold) + '" class="dg-divider" fill="none"/>';
+          selfNote.lines.forEach(function (ln, li) {
+            labelsSvg += '<text x="' + (nx + 10) + '" y="' + (ny + 17 + li * 15) + '" text-anchor="start" class="dg-seq-note-text">' + escapeXml(ln) + '</text>';
+          });
+          labelsSvg += '</g>';
+          bounds.expand(nx, ny, nx + nw, ny + nh);
+        }
+        return;
+      }
+
+      const dir = x2 > x1 ? 1 : -1;
+      const sx = x1 + dir * 6;
+      const ex = x2 - dir * 8;
+      const isReturn = m.kind === 'return';
+      const isAsync = m.kind === 'async';
+      const dashAttr = isReturn ? ' stroke-dasharray="5 4"' : '';
+      const marker = (isReturn || isAsync) ? ('url(#' + uid + '-arrow-open)') : ('url(#' + uid + '-arrow)');
+
+      arrowsSvg += '<line x1="' + sx + '" y1="' + y + '" x2="' + ex + '" y2="' + y + '" class="dg-edge' + (isReturn ? ' dg-seq-return' : '') + '"' + dashAttr + ' marker-end="' + marker + '"/>';
+
+      // Step badge + label centered above arrow
+      const midX = Math.round((sx + ex) / 2);
+      if (m.label) {
+        const labelText = (idx + 1) + '. ' + m.label;
+        const pill = renderPill(midX, y - 15, labelText, bounds);
+        labelsSvg += pill;
+      }
+
+      const noteDim = msgNotes[idx];
+      if (noteDim) {
+        const nw = noteDim.w;
+        const nh = noteDim.h;
+        const nx = Math.round(midX - nw / 2);
+        const ny = y + 10;
+        const fold = 10;
+        labelsSvg += '<g class="dg-seq-note">';
+        labelsSvg += '<path d="M ' + nx + ' ' + ny + ' L ' + (nx + nw - fold) + ' ' + ny + ' L ' + (nx + nw) + ' ' + (ny + fold) + ' L ' + (nx + nw) + ' ' + (ny + nh) + ' L ' + nx + ' ' + (ny + nh) + ' Z" class="dg-seq-note-box"/>';
+        labelsSvg += '<path d="M ' + (nx + nw - fold) + ' ' + ny + ' L ' + (nx + nw - fold) + ' ' + (ny + fold) + ' L ' + (nx + nw) + ' ' + (ny + fold) + '" class="dg-divider" fill="none"/>';
+        noteDim.lines.forEach(function (ln, li) {
+          labelsSvg += '<text x="' + (nx + 10) + '" y="' + (ny + 17 + li * 15) + '" text-anchor="start" class="dg-seq-note-text">' + escapeXml(ln) + '</text>';
+        });
+        labelsSvg += '</g>';
+        bounds.expand(nx, ny, nx + nw, ny + nh);
+      }
+    });
+
+    const inner =
+      makeDefs(uid) +
+      '<g class="dg-seq-lifelines">' + lifelinesSvg + '</g>' +
+      '<g class="dg-seq-activations">' + activationsSvg + '</g>' +
+      '<g class="edges dg-edges">' + arrowsSvg + '</g>' +
+      '<g class="nodes dg-nodes">' + headersSvg + '</g>' +
+      '<g class="labels dg-labels">' + labelsSvg + '</g>';
+    return wrapSvg(inner, bounds, 24, spec.title || 'Diagramme de séquence');
+  }
+
+  /* ------------------------------------------------------------------------
+     7. UML Class & Interface Diagram Renderer (`type: class`)
+     ------------------------------------------------------------------------ */
+
+  function sizeClassNode(cls) {
+    const padX = 18;
+    const headerLineH = 19;
+    const stereoH = cls.stereotype ? 15 : 0;
+    const rowH = 19;
+    const nameW = measureText(cls.name, 13.5, false, true);
+    const stereoW = cls.stereotype ? measureText('«' + cls.stereotype + '»', 11, true, false) : 0;
+    let maxW = Math.max(nameW, stereoW);
+    (cls.fields || []).forEach(function (f) {
+      const w = measureText(f, 11.5, true, false);
+      if (w > maxW) maxW = w;
+    });
+    (cls.methods || []).forEach(function (m) {
+      const w = measureText(m, 11.5, true, false);
+      if (w > maxW) maxW = w;
+    });
+
+    const w = Math.max(168, Math.ceil(maxW + padX * 2));
+    const headH = 14 + stereoH + headerLineH + 10;
+    const fieldsH = cls.fields.length ? (10 + cls.fields.length * rowH + 8) : 0;
+    const methodsH = cls.methods.length ? (10 + cls.methods.length * rowH + 8) : 0;
+    const h = headH + fieldsH + methodsH;
+    return { w: w, h: h, headH: headH, fieldsH: fieldsH, methodsH: methodsH, rowH: rowH, padX: padX };
+  }
+
+  function renderClassDiagram(spec, uid) {
+    const classes = spec.classes || [];
+    const rels = spec.relations || [];
+    if (!classes.length) return '';
+
+    // Adapt into layered flow layout: invert extends/implements for ranking so parents sit ABOVE children
+    const flowNodes = classes.map(function (c) {
+      return { id: c.id, label: c.name, sub: [], items: [], note: '', tone: c.tone, shape: 'rect', pos: null, _cls: c };
+    });
+    const layoutEdges = rels.map(function (r) {
+      const invert = (r.kind === 'extends' || r.kind === 'implements');
+      return {
+        from: invert ? r.to : r.from,
+        to: invert ? r.from : r.to,
+        label: r.label,
+        reverseLabel: '',
+        bidirectional: false,
+        dashed: false,
+        undirected: false
+      };
+    });
+
+    // Compute custom dimensions via layoutFlow with overridden sizing
+    const dimById = Object.create(null);
+    classes.forEach(function (c) { dimById[c.id] = sizeClassNode(c); });
+
+    const isLR = spec.dir === 'LR';
+    const byId = Object.create(null);
+    flowNodes.forEach(function (n, idx) {
+      const dim = dimById[n.id];
+      byId[n.id] = { node: n, dim: dim, w: dim.w, h: dim.h, noteW: 0, order: idx, layer: 0, x: 0, y: 0 };
+    });
+
+    // Topological layer assignment (cycle-safe)
+    const outAdj = Object.create(null);
+    flowNodes.forEach(function (n) { outAdj[n.id] = []; });
+    layoutEdges.forEach(function (e, idx) {
+      if (outAdj[e.from]) outAdj[e.from].push({ to: e.to, idx: idx });
+    });
+    const state = Object.create(null);
+    const backEdges = Object.create(null);
+    function dfs(id) {
+      state[id] = 1;
+      (outAdj[id] || []).forEach(function (ed) {
+        if (state[ed.to] === 1) backEdges[ed.idx] = true;
+        else if (!state[ed.to]) dfs(ed.to);
+      });
+      state[id] = 2;
+    }
+    flowNodes.forEach(function (n) { if (!state[n.id]) dfs(n.id); });
+    for (let iter = 0; iter < flowNodes.length; iter++) {
+      let changed = false;
+      layoutEdges.forEach(function (e, idx) {
+        if (backEdges[idx]) return;
+        const a = byId[e.from];
+        const b = byId[e.to];
+        if (a && b && b.layer < a.layer + 1) {
+          b.layer = a.layer + 1;
+          changed = true;
+        }
+      });
+      if (!changed) break;
+    }
+    const layers = [];
+    flowNodes.forEach(function (n) {
+      const info = byId[n.id];
+      if (!layers[info.layer]) layers[info.layer] = [];
+      layers[info.layer].push(info);
+    });
+    const mainGap = isLR ? 110 : 84;
+    const crossGap = isLR ? 34 : 44;
+    const layerMainSizes = layers.map(function (grp) {
+      return grp.reduce(function (m, info) { return Math.max(m, isLR ? info.w : info.h); }, 0);
+    });
+    const layerCrossSizes = layers.map(function (grp) {
+      let total = 0;
+      grp.forEach(function (info, idx) {
+        total += (isLR ? info.h : info.w);
+        if (idx > 0) total += crossGap;
+      });
+      return total;
+    });
+    const maxCross = layerCrossSizes.reduce(function (m, v) { return Math.max(m, v); }, 0);
+    let mainCursor = 0;
+    layers.forEach(function (grp, l) {
+      const crossStart = Math.round((maxCross - layerCrossSizes[l]) / 2);
+      let crossCursor = crossStart;
+      grp.forEach(function (info) {
+        if (isLR) {
+          info.x = mainCursor + Math.round((layerMainSizes[l] - info.w) / 2);
+          info.y = crossCursor;
+          crossCursor += info.h + crossGap;
+        } else {
+          info.x = crossCursor;
+          info.y = mainCursor + Math.round((layerMainSizes[l] - info.h) / 2);
+          crossCursor += info.w + crossGap;
+        }
+      });
+      mainCursor += layerMainSizes[l] + mainGap;
+    });
+
+    const bounds = createBounds();
+    const edgePaths = [];
+    const labelPills = [];
+
+    // Group parallel relations sharing the same unordered endpoint pair
+    const pairGroups = Object.create(null);
+    rels.forEach(function (r, idx) {
+      const a = r.from < r.to ? r.from : r.to;
+      const b = r.from < r.to ? r.to : r.from;
+      const key = a + '|' + b;
+      if (!pairGroups[key]) pairGroups[key] = [];
+      pairGroups[key].push(idx);
+    });
+    const parallelOffsets = Object.create(null);
+    Object.keys(pairGroups).forEach(function (key) {
+      const list = pairGroups[key];
+      if (list.length <= 1) return;
+      const step = 32;
+      list.forEach(function (relIdx, slot) {
+        parallelOffsets[relIdx] = Math.round((slot - (list.length - 1) / 2) * step);
+      });
+    });
+
+    let skipChannelIdx = 0;
+
+    // Draw UML relations (with parallel-edge separation and cross-layer detour routing)
+    rels.forEach(function (r, idx) {
+      const src = byId[r.from];
+      const dst = byId[r.to];
+      if (!src || !dst) return;
+
+      const pOff = parallelOffsets[idx] || 0;
+      const layerSpan = Math.abs(src.layer - dst.layer);
+      const srcCx = Math.round(src.x + src.w / 2);
+      const srcCy = Math.round(src.y + src.h / 2);
+      const dstCx = Math.round(dst.x + dst.w / 2);
+      const dstCy = Math.round(dst.y + dst.h / 2);
+
+      const dashed = (r.kind === 'implements' || r.kind === 'uses') ? ' stroke-dasharray="5 4"' : '';
+      let markers = '';
+      if (r.kind === 'extends' || r.kind === 'implements') {
+        markers = ' marker-end="url(#' + uid + '-triangle-hollow)"';
+      } else if (r.kind === 'composition') {
+        markers = ' marker-start="url(#' + uid + '-diamond-filled)" marker-end="url(#' + uid + '-arrow-open)"';
+      } else if (r.kind === 'aggregation') {
+        markers = ' marker-start="url(#' + uid + '-diamond-hollow)" marker-end="url(#' + uid + '-arrow-open)"';
+      } else {
+        markers = ' marker-end="url(#' + uid + '-arrow-open)"';
+      }
+
+      const pillText = [r.label, r.multiplicity].filter(Boolean).join(' ');
+      let d = '';
+      let pillX = 0;
+      let pillY = 0;
+
+      if (layerSpan > 1) {
+        // Cross-layer obstacle avoidance: route around intermediate layers via outer gutter
+        const loLayer = Math.min(src.layer, dst.layer);
+        const hiLayer = Math.max(src.layer, dst.layer);
+        skipChannelIdx++;
+        if (!isLR) {
+          let maxRight = Math.max(src.x + src.w, dst.x + dst.w);
+          for (let l = loLayer + 1; l < hiLayer; l++) {
+            (layers[l] || []).forEach(function (info) {
+              if (info.x + info.w > maxRight) maxRight = info.x + info.w;
+            });
+          }
+          const gutterX = maxRight + 38 + (skipChannelIdx - 1) * 28 + Math.round(pOff * 0.5);
+          const x1 = src.x + src.w;
+          const y1 = clamp(srcCy + pOff, src.y + 14, src.y + src.h - 14);
+          const x2 = dst.x + dst.w;
+          const y2 = clamp(dstCy + pOff, dst.y + 14, dst.y + dst.h - 14);
+          d = 'M ' + x1 + ' ' + y1 + ' C ' + gutterX + ' ' + y1 + ', ' + gutterX + ' ' + y2 + ', ' + x2 + ' ' + y2;
+          pillX = Math.round(0.25 * ((x1 + x2) / 2) + 0.75 * gutterX);
+          pillY = Math.round((y1 + y2) / 2);
+          bounds.expand(Math.min(x1, x2) - 6, Math.min(y1, y2) - 6, gutterX + 12, Math.max(y1, y2) + 6);
+        } else {
+          let maxBot = Math.max(src.y + src.h, dst.y + dst.h);
+          for (let l = loLayer + 1; l < hiLayer; l++) {
+            (layers[l] || []).forEach(function (info) {
+              if (info.y + info.h > maxBot) maxBot = info.y + info.h;
+            });
+          }
+          const gutterY = maxBot + 38 + (skipChannelIdx - 1) * 28 + Math.round(pOff * 0.5);
+          const x1 = clamp(srcCx + pOff, src.x + 14, src.x + src.w - 14);
+          const y1 = src.y + src.h;
+          const x2 = clamp(dstCx + pOff, dst.x + 14, dst.x + dst.w - 14);
+          const y2 = dst.y + dst.h;
+          d = 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + gutterY + ', ' + x2 + ' ' + gutterY + ', ' + x2 + ' ' + y2;
+          pillX = Math.round((x1 + x2) / 2);
+          pillY = Math.round(0.25 * ((y1 + y2) / 2) + 0.75 * gutterY);
+          bounds.expand(Math.min(x1, x2) - 6, Math.min(y1, y2) - 6, Math.max(x1, x2) + 6, gutterY + 12);
+        }
+      } else if (Math.abs(dstCy - srcCy) >= Math.abs(dstCx - srcCx)) {
+        const goingDown = dstCy >= srcCy;
+        const x1 = clamp(srcCx + pOff, src.x + 14, src.x + src.w - 14);
+        const y1 = goingDown ? (src.y + src.h) : src.y;
+        const x2 = clamp(dstCx + pOff, dst.x + 14, dst.x + dst.w - 14);
+        const y2 = goingDown ? dst.y : (dst.y + dst.h);
+        const midY = Math.round((y1 + y2) / 2);
+        const bowX = Math.round(pOff * 0.6);
+        d = 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + bowX) + ' ' + midY + ', ' + (x2 + bowX) + ' ' + midY + ', ' + x2 + ' ' + y2;
+        pillX = Math.round((x1 + x2) / 2 + bowX);
+        pillY = midY;
+        bounds.expand(Math.min(x1, x2, x1 + bowX, x2 + bowX) - 6, Math.min(y1, y2) - 6, Math.max(x1, x2, x1 + bowX, x2 + bowX) + 6, Math.max(y1, y2) + 6);
+      } else {
+        const goingRight = dstCx >= srcCx;
+        const x1 = goingRight ? (src.x + src.w) : src.x;
+        const y1 = clamp(srcCy + pOff, src.y + 14, src.y + src.h - 14);
+        const x2 = goingRight ? dst.x : (dst.x + dst.w);
+        const y2 = clamp(dstCy + pOff, dst.y + 14, dst.y + dst.h - 14);
+        const midX = Math.round((x1 + x2) / 2);
+        const bowY = Math.round(pOff * 0.6);
+        d = 'M ' + x1 + ' ' + y1 + ' C ' + midX + ' ' + (y1 + bowY) + ', ' + midX + ' ' + (y2 + bowY) + ', ' + x2 + ' ' + y2;
+        pillX = midX;
+        pillY = Math.round((y1 + y2) / 2 + bowY);
+        bounds.expand(Math.min(x1, x2) - 6, Math.min(y1, y2, y1 + bowY, y2 + bowY) - 6, Math.max(x1, x2) + 6, Math.max(y1, y2, y1 + bowY, y2 + bowY) + 6);
+      }
+
+      edgePaths.push('<path d="' + d + '" class="dg-edge"' + dashed + markers + '/>');
+
+      if (pillText) {
+        labelPills.push(renderPill(pillX, pillY, pillText, bounds));
+      }
+    });
+
+    // Draw UML class boxes
+    let nodesSvg = '';
+    classes.forEach(function (c) {
+      const info = byId[c.id];
+      const d = info.dim;
+      const x = info.x;
+      const y = info.y;
+      const w = info.w;
+      const h = info.h;
+      const cx = Math.round(x + w / 2);
+      bounds.expand(x, y, x + w, y + h);
+
+      nodesSvg += '<g class="dg-node dg-uml-class dg-tone-' + c.tone + '">';
+      nodesSvg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" class="dg-box"/>';
+      // Header tinted band
+      nodesSvg += '<path d="M ' + x + ' ' + (y + 6) + ' Q ' + x + ' ' + y + ' ' + (x + 6) + ' ' + y + ' L ' + (x + w - 6) + ' ' + y + ' Q ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + 6) + ' L ' + (x + w) + ' ' + (y + d.headH) + ' L ' + x + ' ' + (y + d.headH) + ' Z" class="dg-uml-head"/>';
+
+      let ty = y + 18;
+      if (c.stereotype) {
+        nodesSvg += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" class="dg-uml-stereo">«' + escapeXml(c.stereotype) + '»</text>';
+        ty += 16;
+      } else {
+        ty += 7;
+      }
+      nodesSvg += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" class="dg-title">' + escapeXml(c.name) + '</text>';
+
+      let curY = y + d.headH;
+      if (c.fields.length) {
+        nodesSvg += '<line x1="' + x + '" y1="' + curY + '" x2="' + (x + w) + '" y2="' + curY + '" class="dg-divider"/>';
+        let fy = curY + 21;
+        c.fields.forEach(function (fld) {
+          nodesSvg += '<text x="' + (x + d.padX) + '" y="' + fy + '" text-anchor="start" class="dg-item">' + escapeXml(fld) + '</text>';
+          fy += d.rowH;
+        });
+        curY += d.fieldsH;
+      }
+      if (c.methods.length) {
+        nodesSvg += '<line x1="' + x + '" y1="' + curY + '" x2="' + (x + w) + '" y2="' + curY + '" class="dg-divider"/>';
+        let my = curY + 21;
+        c.methods.forEach(function (meth) {
+          nodesSvg += '<text x="' + (x + d.padX) + '" y="' + my + '" text-anchor="start" class="dg-item">' + escapeXml(meth) + '</text>';
+          my += d.rowH;
+        });
+      }
+      nodesSvg += '</g>';
+    });
+
+    const inner =
+      makeDefs(uid) +
+      '<g class="edges dg-edges">' + edgePaths.join('') + '</g>' +
+      '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
+      '<g class="labels dg-labels">' + labelPills.join('') + '</g>';
+    return wrapSvg(inner, bounds, 24, spec.title || 'Diagramme de classes UML');
+  }
+
+  /* ------------------------------------------------------------------------
+     8. Stack & Heap Memory Diagram Renderer (`type: memory`)
+     ------------------------------------------------------------------------ */
+
+  function renderMemory(spec, uid) {
+    const stack = spec.stack || [];
+    const heap = spec.heap || [];
+    if (!stack.length && !heap.length) return '';
+
+    const bounds = createBounds();
+    const zonePad = 18;
+    const zoneHeadH = 34;
+    const rowH = 26;
+    const frameGap = 14;
+    const objGap = 18;
+    const colGap = 104;
+
+    // Measure Stack frames
+    let stackInnerW = 210;
+    stack.forEach(function (f) {
+      const fw = measureText(f.frame, 12.5, true, true) + 28;
+      if (fw > stackInnerW) stackInnerW = fw;
+      f.vars.forEach(function (v) {
+        const leftTxt = (v.type ? v.type + ' ' : '') + v.name;
+        const rightTxt = v.ref ? 'ref' : (v.value || 'null');
+        const rw = measureText(leftTxt, 11.5, true, false) + measureText(rightTxt, 11.5, true, false) + 56;
+        if (rw > stackInnerW) stackInnerW = rw;
+      });
+    });
+    stackInnerW = Math.min(340, Math.ceil(stackInnerW));
+
+    // Measure Heap objects
+    let heapInnerW = 220;
+    const heapSizes = heap.map(function (h) {
+      let w = measureText(h.type + (h.address ? ' ' + h.address : ''), 12.5, true, true) + 36;
+      h.fields.forEach(function (fld) {
+        const rightTxt = fld.ref ? 'ref' : fld.value;
+        const rw = measureText(fld.name, 11.5, true, false) + measureText(rightTxt, 11.5, true, false) + 52;
+        if (rw > w) w = rw;
+      });
+      if (h.cells && h.cells.length) {
+        const cellW = Math.max(40, h.cells.reduce(function (m, c) {
+          return Math.max(m, measureText(c.value || '•', 11.5, true, false) + 18);
+        }, 40));
+        const arrW = h.cells.length * cellW + 24;
+        if (arrW > w) w = arrW;
+      }
+      w = Math.ceil(Math.max(200, w));
+      if (w > heapInnerW) heapInnerW = w;
+      const headH = 30;
+      const fieldsH = h.fields.length ? (h.fields.length * rowH + 8) : 0;
+      const cellsH = (h.cells && h.cells.length) ? 54 : 0;
+      const totalH = headH + Math.max(fieldsH + cellsH, 10);
+      return { obj: h, w: w, h: totalH, headH: headH };
+    });
+
+    const stackZoneW = stackInnerW + zonePad * 2;
+    const heapZoneW = heapInnerW + zonePad * 2;
+    const stackX = 0;
+    const heapX = stack.length ? (stackZoneW + colGap) : 0;
+
+    // Position Stack frames and collect reference Y coordinates for heap barycenter sorting
+    let sy = zoneHeadH + zonePad;
+    const stackAnchors = []; // { x, y, ref }
+    const refYsByHeapId = Object.create(null);
+    const stackFramesPos = stack.map(function (f) {
+      const fh = 30 + Math.max(1, f.vars.length) * rowH + 8;
+      const pos = { f: f, x: stackX + zonePad, y: sy, w: stackInnerW, h: fh };
+      f.vars.forEach(function (v, vi) {
+        if (v.ref) {
+          const vy = sy + 28 + vi * rowH + 13;
+          if (!refYsByHeapId[v.ref]) refYsByHeapId[v.ref] = [];
+          refYsByHeapId[v.ref].push(vy);
+        }
+      });
+      sy += fh + frameGap;
+      return pos;
+    });
+    const stackZoneH = stack.length ? (sy - frameGap + zonePad) : 0;
+
+    // Order Heap objects by barycenter Y of referencing Stack variables to minimize pointer crossings
+    const orderedHeapSizes = heapSizes.map(function (hs, idx) {
+      const ys = refYsByHeapId[hs.obj.id];
+      const baryY = (ys && ys.length)
+        ? (ys.reduce(function (acc, val) { return acc + val; }, 0) / ys.length)
+        : Infinity;
+      return { hs: hs, baryY: baryY, origIdx: idx };
+    });
+    orderedHeapSizes.sort(function (a, b) {
+      if (a.baryY !== b.baryY) return a.baryY - b.baryY;
+      return a.origIdx - b.origIdx;
+    });
+
+    // Position Heap objects
+    let hy = zoneHeadH + zonePad;
+    const heapById = Object.create(null);
+    const heapPos = orderedHeapSizes.map(function (entry) {
+      const hs = entry.hs;
+      const pos = { obj: hs.obj, x: heapX + zonePad, y: hy, w: heapInnerW, h: hs.h, headH: hs.headH };
+      heapById[hs.obj.id] = pos;
+      hy += hs.h + objGap;
+      return pos;
+    });
+    const heapZoneH = heap.length ? (hy - objGap + zonePad) : 0;
+    const totalZoneH = Math.max(stackZoneH, heapZoneH, 120);
+
+    let zonesSvg = '';
+    let nodesSvg = '';
+    let pointersSvg = '';
+
+    // Render Stack zone
+    if (stack.length) {
+      bounds.expand(stackX, 0, stackX + stackZoneW, totalZoneH);
+      zonesSvg += '<g class="dg-mem-zone">';
+      zonesSvg += '<rect x="' + stackX + '" y="0" width="' + stackZoneW + '" height="' + totalZoneH + '" rx="10" class="dg-group-box"/>';
+      zonesSvg += '<text x="' + (stackX + 16) + '" y="24" class="dg-mem-zone-title">STACK · Pile d\'appels</text>';
+      zonesSvg += '</g>';
+
+      stackFramesPos.forEach(function (fp) {
+        nodesSvg += '<g class="dg-node dg-tone-' + fp.f.tone + '">';
+        nodesSvg += '<rect x="' + fp.x + '" y="' + fp.y + '" width="' + fp.w + '" height="' + fp.h + '" rx="6" class="dg-box"/>';
+        nodesSvg += '<text x="' + (fp.x + 12) + '" y="' + (fp.y + 20) + '" class="dg-title">' + escapeXml(fp.f.frame) + '</text>';
+        nodesSvg += '<line x1="' + fp.x + '" y1="' + (fp.y + 28) + '" x2="' + (fp.x + fp.w) + '" y2="' + (fp.y + 28) + '" class="dg-divider"/>';
+        fp.f.vars.forEach(function (v, vi) {
+          const ry = fp.y + 28 + vi * rowH;
+          if (vi > 0) {
+            nodesSvg += '<line x1="' + (fp.x + 8) + '" y1="' + ry + '" x2="' + (fp.x + fp.w - 8) + '" y2="' + ry + '" class="dg-divider" opacity="0.5"/>';
+          }
+          const leftTxt = (v.type ? v.type + ' ' : '') + v.name;
+          nodesSvg += '<text x="' + (fp.x + 12) + '" y="' + (ry + 18) + '" class="dg-item">' + escapeXml(leftTxt) + '</text>';
+          if (v.ref && heapById[v.ref]) {
+            const dotX = fp.x + fp.w - 16;
+            const dotY = ry + 13;
+            nodesSvg += '<circle cx="' + dotX + '" cy="' + dotY + '" r="4" class="dg-mem-dot"/>';
+            stackAnchors.push({ x: dotX, y: dotY, ref: v.ref, fromHeap: false });
+          } else {
+            nodesSvg += '<text x="' + (fp.x + fp.w - 12) + '" y="' + (ry + 18) + '" text-anchor="end" class="dg-mem-val">' + escapeXml(v.value || 'null') + '</text>';
+          }
+        });
+        nodesSvg += '</g>';
+      });
+    }
+
+    // Render Heap zone
+    if (heap.length) {
+      bounds.expand(heapX, 0, heapX + heapZoneW, totalZoneH);
+      zonesSvg += '<g class="dg-mem-zone">';
+      zonesSvg += '<rect x="' + heapX + '" y="0" width="' + heapZoneW + '" height="' + totalZoneH + '" rx="10" class="dg-group-box"/>';
+      zonesSvg += '<text x="' + (heapX + 16) + '" y="24" class="dg-mem-zone-title">HEAP · Mémoire tas</text>';
+      zonesSvg += '</g>';
+
+      heapPos.forEach(function (hp) {
+        const o = hp.obj;
+        nodesSvg += '<g class="dg-node dg-tone-' + o.tone + '">';
+        nodesSvg += '<rect x="' + hp.x + '" y="' + hp.y + '" width="' + hp.w + '" height="' + hp.h + '" rx="6" class="dg-box"/>';
+        nodesSvg += '<text x="' + (hp.x + 12) + '" y="' + (hp.y + 20) + '" class="dg-title">' + escapeXml(o.type) + '</text>';
+        if (o.address) {
+          nodesSvg += '<text x="' + (hp.x + hp.w - 12) + '" y="' + (hp.y + 20) + '" text-anchor="end" class="dg-sub">' + escapeXml(o.address) + '</text>';
+        }
+        let curY = hp.y + hp.headH;
+        if (o.fields.length) {
+          nodesSvg += '<line x1="' + hp.x + '" y1="' + curY + '" x2="' + (hp.x + hp.w) + '" y2="' + curY + '" class="dg-divider"/>';
+          o.fields.forEach(function (fld, fi) {
+            const ry = curY + fi * rowH;
+            if (fi > 0) {
+              nodesSvg += '<line x1="' + (hp.x + 8) + '" y1="' + ry + '" x2="' + (hp.x + hp.w - 8) + '" y2="' + ry + '" class="dg-divider" opacity="0.5"/>';
+            }
+            nodesSvg += '<text x="' + (hp.x + 12) + '" y="' + (ry + 18) + '" class="dg-item">' + escapeXml(fld.name) + '</text>';
+            if (fld.ref && heapById[fld.ref]) {
+              const dotX = hp.x + hp.w - 16;
+              const dotY = ry + 13;
+              nodesSvg += '<circle cx="' + dotX + '" cy="' + dotY + '" r="4" class="dg-mem-dot"/>';
+              stackAnchors.push({ x: dotX, y: dotY, ref: fld.ref, fromHeap: true });
+            } else if (fld.value) {
+              nodesSvg += '<text x="' + (hp.x + hp.w - 12) + '" y="' + (ry + 18) + '" text-anchor="end" class="dg-mem-val">' + escapeXml(fld.value) + '</text>';
+            }
+          });
+          curY += o.fields.length * rowH + 8;
+        }
+        if (o.cells && o.cells.length) {
+          nodesSvg += '<line x1="' + hp.x + '" y1="' + curY + '" x2="' + (hp.x + hp.w) + '" y2="' + curY + '" class="dg-divider"/>';
+          const arrPad = 12;
+          const cellW = Math.floor((hp.w - arrPad * 2) / o.cells.length);
+          const cy = curY + 18;
+          o.cells.forEach(function (cell, ci) {
+            const cx = hp.x + arrPad + ci * cellW;
+            nodesSvg += '<text x="' + Math.round(cx + cellW / 2) + '" y="' + (cy - 4) + '" text-anchor="middle" class="dg-sub">[' + ci + ']</text>';
+            nodesSvg += '<rect x="' + cx + '" y="' + cy + '" width="' + cellW + '" height="24" class="dg-mem-cell"/>';
+            nodesSvg += '<text x="' + Math.round(cx + cellW / 2) + '" y="' + (cy + 16) + '" text-anchor="middle" class="dg-mem-val">' + escapeXml(cell.value) + '</text>';
+          });
+        }
+        nodesSvg += '</g>';
+      });
+    }
+
+    // Draw reference pointer curves
+    let heapArcIdx = 0;
+    stackAnchors.forEach(function (a) {
+      const target = heapById[a.ref];
+      if (!target) return;
+      if (!a.fromHeap) {
+        const tx = target.x - 3;
+        const ty = target.y + Math.round(target.headH / 2);
+        const midX = Math.round((a.x + tx) / 2);
+        const vSpan = Math.abs(ty - a.y);
+        const stagger = Math.min(26, Math.round(vSpan * 0.18)) * (ty >= a.y ? 1 : -1);
+        const cp1x = midX - stagger;
+        const cp2x = midX + stagger;
+        const d = 'M ' + (a.x + 4) + ' ' + a.y + ' C ' + cp1x + ' ' + a.y + ', ' + cp2x + ' ' + ty + ', ' + tx + ' ' + ty;
+        pointersSvg += '<path d="' + d + '" class="dg-edge dg-mem-ptr" marker-end="url(#' + uid + '-arrow-accent)"/>';
+      } else {
+        // Heap-to-heap pointer curving around the right side of the heap zone
+        heapArcIdx++;
+        const tx = target.x + target.w + 3;
+        const ty = target.y + Math.round(target.headH / 2);
+        const bowX = heapX + heapZoneW + 24 + heapArcIdx * 16;
+        const d = 'M ' + (a.x + 4) + ' ' + a.y + ' C ' + bowX + ' ' + a.y + ', ' + bowX + ' ' + ty + ', ' + tx + ' ' + ty;
+        pointersSvg += '<path d="' + d + '" class="dg-edge dg-mem-ptr" marker-end="url(#' + uid + '-arrow-accent)"/>';
+        bounds.expand(a.x, Math.min(a.y, ty), bowX + 8, Math.max(a.y, ty));
+      }
+    });
+
+    const inner =
+      makeDefs(uid) +
+      '<g class="groups dg-groups">' + zonesSvg + '</g>' +
+      '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
+      '<g class="edges dg-edges">' + pointersSvg + '</g>';
+    return wrapSvg(inner, bounds, 24, spec.title || 'Modèle mémoire Stack & Heap');
+  }
+
+  /* ------------------------------------------------------------------------
+     9. State Machine / Lifecycle Renderer (`type: state`)
+     ------------------------------------------------------------------------ */
+
+  function renderStateDiagram(spec, uid) {
+    const states = spec.states || [];
+    const trans = spec.transitions || [];
+    if (!states.length) return '';
+
+    const selfLoops = [];
+    const regularEdges = [];
+    trans.forEach(function (t) {
+      if (t.from === t.to) selfLoops.push(t);
+      else regularEdges.push({ from: t.from, to: t.to, label: t.label, reverseLabel: '', bidirectional: false, dashed: t.dashed, undirected: false });
+    });
+
+    const flowSpec = {
+      type: 'flow',
+      dir: spec.dir || 'LR',
+      title: spec.title,
+      nodes: states.map(function (s) {
+        return {
+          id: s.id,
+          label: s.label,
+          sub: s.sub ? [s.sub] : [],
+          items: [],
+          note: '',
+          tone: s.tone,
+          shape: 'pill',
+          pos: null,
+          _initial: s.initial,
+          _final: s.final
+        };
+      }),
+      edges: regularEdges
+    };
+
+    const layout = layoutFlow(flowSpec);
+    const bounds = createBounds();
+    const allNodes = flowSpec.nodes.map(function (n) { return layout.byId[n.id]; });
+
+    // Parallel edge offsets
+    const pairGroups = Object.create(null);
+    regularEdges.forEach(function (e, idx) {
+      const a = e.from < e.to ? e.from : e.to;
+      const b = e.from < e.to ? e.to : e.from;
+      const key = a + '|' + b;
+      if (!pairGroups[key]) pairGroups[key] = [];
+      pairGroups[key].push(idx);
+    });
+    const parallelOffsets = Object.create(null);
+    Object.keys(pairGroups).forEach(function (key) {
+      const list = pairGroups[key];
+      if (list.length <= 1) return;
+      list.forEach(function (edgeIdx, slot) {
+        parallelOffsets[edgeIdx] = Math.round((slot - (list.length - 1) / 2) * 38);
+      });
+    });
+
+    const edgePaths = [];
+    const labelPills = [];
+    regularEdges.forEach(function (e, idx) {
+      renderFlowEdge(e, idx, layout, uid, bounds, allNodes, parallelOffsets[idx] || 0, edgePaths, labelPills);
+    });
+
+    // Self-loops rendered cleanly above their state node
+    selfLoops.forEach(function (sl) {
+      const info = layout.byId[sl.from];
+      if (!info) return;
+      const cx = Math.round(info.x + info.w / 2);
+      const yTop = info.y;
+      const sx = cx - 18;
+      const ex = cx + 18;
+      const loopY = yTop - 44;
+      const d = 'M ' + sx + ' ' + yTop + ' C ' + (sx - 20) + ' ' + loopY + ', ' + (ex + 20) + ' ' + loopY + ', ' + ex + ' ' + (yTop - 3);
+      edgePaths.push('<path d="' + d + '" class="dg-edge"' + (sl.dashed ? ' stroke-dasharray="5 4"' : '') + ' marker-end="url(#' + uid + '-arrow)"/>');
+      bounds.expand(sx - 22, loopY - 12, ex + 22, yTop);
+      if (sl.label) {
+        labelPills.push(renderPill(cx, loopY - 4, sl.label, bounds));
+      }
+    });
+
+    // Render state pills + initial pseudo-state dot + final double-ring
+    let nodesSvg = '';
+    allNodes.forEach(function (info) {
+      nodesSvg += renderFlowNode(info, bounds);
+      if (info.node._final) {
+        const rx = Math.round((info.h - 8) / 2);
+        nodesSvg += '<rect x="' + (info.x + 4) + '" y="' + (info.y + 4) + '" width="' + (info.w - 8) + '" height="' + (info.h - 8) + '" rx="' + rx + '" class="dg-state-final-ring"/>';
+      }
+      if (info.node._initial) {
+        if (layout.isLR) {
+          const dotX = info.x - 42;
+          const dotY = Math.round(info.y + info.h / 2);
+          nodesSvg += '<circle cx="' + dotX + '" cy="' + dotY + '" r="6" class="dg-state-init"/>';
+          edgePaths.push('<line x1="' + (dotX + 6) + '" y1="' + dotY + '" x2="' + (info.x - 3) + '" y2="' + dotY + '" class="dg-edge" marker-end="url(#' + uid + '-arrow)"/>');
+          bounds.expand(dotX - 8, dotY - 8, info.x, dotY + 8);
+        } else {
+          const dotX = Math.round(info.x + info.w / 2);
+          const dotY = info.y - 36;
+          nodesSvg += '<circle cx="' + dotX + '" cy="' + dotY + '" r="6" class="dg-state-init"/>';
+          edgePaths.push('<line x1="' + dotX + '" y1="' + (dotY + 6) + '" x2="' + dotX + '" y2="' + (info.y - 3) + '" class="dg-edge" marker-end="url(#' + uid + '-arrow)"/>');
+          bounds.expand(dotX - 8, dotY - 8, dotX + 8, info.y);
+        }
+      }
+    });
+
+    const inner =
+      makeDefs(uid) +
+      '<g class="edges dg-edges">' + edgePaths.join('') + '</g>' +
+      '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
+      '<g class="labels dg-labels">' + labelPills.join('') + '</g>';
+    return wrapSvg(inner, bounds, 24, spec.title || 'Diagramme d\'états');
+  }
+
+  /* ------------------------------------------------------------------------
+     10. Public API
      ------------------------------------------------------------------------ */
 
   function render(source) {
@@ -1614,6 +2928,10 @@
     const uid = 'dg-' + (++instanceCounter);
     if (spec.type === 'nested') return renderNested(spec);
     if (spec.type === 'tree') return renderTree(spec);
+    if (spec.type === 'sequence') return renderSequence(spec, uid);
+    if (spec.type === 'class') return renderClassDiagram(spec, uid);
+    if (spec.type === 'memory') return renderMemory(spec, uid);
+    if (spec.type === 'state') return renderStateDiagram(spec, uid);
     return renderFlow(spec, uid);
   }
 

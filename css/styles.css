@@ -3654,6 +3654,132 @@ h3, h4 {
   fill: var(--text-muted);
 }
 
+.diagram-svg .dg-arrow-accent {
+  fill: var(--accent);
+}
+
+.diagram-svg .dg-arrow-open {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.diagram-svg .dg-marker-hollow {
+  fill: var(--bg);
+  stroke: var(--text-muted);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.diagram-svg .dg-db-cap {
+  fill: var(--surface);
+}
+
+/* Flow groups / swimlanes & memory zones */
+.diagram-svg .dg-group-box {
+  fill: var(--surface);
+  fill-opacity: 0.45;
+  stroke: var(--border-strong);
+  stroke-width: 1.3;
+  stroke-dasharray: 5 4;
+}
+
+/* Sequence diagrams */
+.diagram-svg .dg-seq-lifeline {
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+
+.diagram-svg .dg-seq-act {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.25;
+}
+
+.diagram-svg .dg-seq-foot {
+  opacity: 0.85;
+}
+
+.diagram-svg .dg-seq-msg-text {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.diagram-svg .dg-seq-note-box {
+  fill: var(--amber-soft);
+  stroke: var(--amber);
+  stroke-width: 1.15;
+}
+
+.diagram-svg .dg-seq-note-text {
+  fill: var(--text-prose);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* UML class diagrams */
+.diagram-svg .dg-uml-head {
+  fill: var(--surface);
+}
+
+.diagram-svg .dg-tone-accent > .dg-uml-head { fill: var(--accent-soft); }
+.diagram-svg .dg-tone-green > .dg-uml-head { fill: var(--green-soft); }
+.diagram-svg .dg-tone-amber > .dg-uml-head { fill: var(--amber-soft); }
+.diagram-svg .dg-tone-red > .dg-uml-head { fill: var(--red-soft); }
+
+.diagram-svg .dg-uml-stereo {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-style: italic;
+}
+
+/* Stack & Heap memory diagrams */
+.diagram-svg .dg-mem-zone-title {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.diagram-svg .dg-mem-dot {
+  fill: var(--accent);
+}
+
+.diagram-svg .dg-mem-val {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.diagram-svg .dg-mem-cell {
+  fill: var(--bg);
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+}
+
+.diagram-svg .dg-mem-ptr {
+  stroke: var(--accent);
+  stroke-width: 1.75;
+}
+
+/* State / lifecycle diagrams */
+.diagram-svg .dg-state-init {
+  fill: var(--accent);
+}
+
+.diagram-svg .dg-state-final-ring {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+}
+
 .diagram-svg .dg-pill-bg {
   fill: var(--bg);
   stroke: var(--border-strong);

@@ -458,6 +458,12 @@ const AI_REPAIR_TIMEOUT_MS = 10000;
  * Dynamically cycles between fast/lightweight models for simple explanations
  * and larger reasoning models for complex questions and diagrams.
  */
+const GROQ_TIER_MAX_TOKENS = {
+  simple: 900,
+  complex: 1100,
+  diagram: 1600
+};
+
 const GROQ_MODEL_ROUTING = {
   simple: [
     'openai/gpt-oss-20b',
@@ -524,17 +530,29 @@ function isFallbackableGroqStatus(status) {
 
 const AI_DIAGRAM_CONTRACT = [
   'SCHÉMAS INTERACTIFS :',
-  'Lorsque l’étudiant demande de visualiser, dessiner, montrer un schéma ou un diagramme, ou d’expliquer un flux multi-étapes ou une architecture (visualiser, dessiner, schéma, diagramme, architecture, flux, visualize, draw, diagram, workflow), inclus TOUJOURS un bloc clôturé ```diagram (jamais ```json) contenant UNIQUEMENT du JSON strictement valide.',
-  'Exemple exact attendu :',
-  '```diagram',
-  '{"direction":"TB","title":"Titre court","nodes":[{"id":"app","label":"Application Java","sublabel":"Main.java","items":["Connection"],"tone":"accent"},{"id":"db","label":"Base MySQL","sublabel":"port 3306","tone":"green"}],"edges":[{"from":"app","to":"db","label":"SQL"}]}',
-  '```',
+  'Lorsque l’étudiant demande de visualiser, dessiner, montrer un schéma ou un diagramme, ou d’expliquer un mécanisme, une architecture ou une structure (visualiser, dessiner, schéma, diagramme, architecture, flux, mémoire, cycle de vie, UML, classes, séquence, visualize, draw, diagram, workflow), inclus TOUJOURS un bloc clôturé ```diagram (jamais ```json) contenant UNIQUEMENT du JSON strictement valide.',
+  '',
+  'CHOISIS LE TYPE DE SCHÉMA LE PLUS PERTINENT ET EXPRESSIF POUR LE CONCEPT (ne te limite JAMAIS à de simples boîtes rectangulaires identiques quand une meilleure abstraction visuelle existe) :',
+  '- "sequence" (échanges chronologiques, requêtes/réponses, JDBC, HTTP, Sockets/RMI, MVC, appels de méthodes) :',
+  '  {"type":"sequence","title":"...","participants":[{"id":"a","label":"App Java","sublabel":"Main","tone":"accent"},{"id":"b","label":"MySQL","tone":"green"}],"messages":[{"from":"a","to":"b","label":"executeQuery()","kind":"sync"},{"from":"b","to":"a","label":"ResultSet","kind":"return"}]} (kind: sync|async|return)',
+  '- "class" (POO, héritage, interfaces, polymorphisme, collections, exceptions, design patterns) :',
+  '  {"type":"class","title":"...","classes":[{"id":"c1","name":"List<E>","stereotype":"interface","methods":["+ add(E)"],"tone":"accent"},{"id":"c2","name":"ArrayList<E>","fields":["- data: Object[]"],"methods":["+ get(int)"],"tone":"green"}],"relations":[{"from":"c2","to":"c1","kind":"implements"}]} (kind: extends|implements|composition|aggregation|association|uses)',
+  '- "memory" (Stack vs Heap, références vs primitifs, tableaux, String Pool, Garbage Collector, listes chaînées) :',
+  '  {"type":"memory","title":"...","stack":[{"frame":"main()","vars":[{"name":"x","type":"int","value":"42"},{"name":"u","type":"User","ref":"o1"}]}],"heap":[{"id":"o1","type":"User","address":"@4f8a","tone":"green","fields":[{"name":"nom","value":"\\"Sara\\""}]}]} (ou "cells":["A","B"] sur un objet heap pour un tableau indexé)',
+  '- "state" (cycle de vie, automate, états d’un Thread, Servlet, TCP, entité) :',
+  '  {"type":"state","direction":"LR","title":"...","states":[{"id":"n","label":"NEW","initial":true,"tone":"accent"},{"id":"r","label":"RUNNABLE","tone":"green"},{"id":"t","label":"TERMINATED","final":true,"tone":"red"}],"transitions":[{"from":"n","to":"r","label":"start()"},{"from":"r","to":"r","label":"yield()"},{"from":"r","to":"t","label":"fin"}]}',
+  '- "nested" (couches imbriquées/concentriques : JDK ⊃ JRE ⊃ JVM, couches réseau, conteneurs) :',
+  '  {"type":"nested","title":"...","boxes":[{"label":"JDK","sub":"javac, jar","tone":"accent","children":[{"label":"JRE","tone":"green","children":[{"label":"JVM","tone":"amber"}]}]}]}',
+  '- "tree" (arborescence de packages/fichiers, AST, scène JavaFX/Swing) :',
+  '  {"type":"tree","title":"...","items":[{"label":"src/","dir":true,"tone":"accent","children":[{"label":"Main.java","note":"point d’entrée"}]}]}',
+  '- "flow" (algorithme, organigramme décisionnel, pipeline ou architecture) : utilise "direction":"TB" (4+ étapes) ou "LR" (2–3 étapes), des formes sémantiques "shape" (rect|pill|diamond|database|circle|note) et des "groups" pour regrouper les couches :',
+  '  {"type":"flow","direction":"TB","title":"...","nodes":[{"id":"s","label":"Requête","shape":"pill","tone":"accent"},{"id":"ok","label":"Valide ?","shape":"diamond","tone":"amber"},{"id":"db","label":"MySQL","sublabel":"port 3306","shape":"database","tone":"green"}],"edges":[{"from":"s","to":"ok","label":"contrôle"},{"from":"ok","to":"db","label":"oui"}],"groups":[{"label":"Serveur","nodes":["ok","db"]}]}',
+  '',
   'Règles strictes :',
-  '1) Utilise "direction":"TB" pour 4 étapes ou plus et "LR" pour 2 à 3 étapes.',
-  '2) Champs autorisés : nodes=[{id, label, sublabel?, items?, tone?}] (tone: default|accent|green|amber|red|muted) et edges=[{from, to, label?, reverseLabel?, bidirectional?, dashed?}].',
-  '3) Concentre-toi uniquement sur la topologie et des libellés très courts (1 à 4 mots max par flèche, ids alphanumériques simples comme app, db, impl sans underscore échappé). N’écris JAMAIS de balises <svg>, de coordonnées pixels (x, y, width, height) ni de dessins ASCII (+---+, |, -->).',
-  '4) JSON strictement valide uniquement (guillemets doubles, pas de virgule finale, pas de commentaires, n’échappe jamais _ ou \').',
-  '5) Garde tes explications en dehors du bloc ```diagram et ne mentionne jamais les mots « JSON », « schéma JSON » ou « bloc diagram » dans ton texte : présente simplement le schéma naturellement.'
+  '1) Couleurs sémantiques (tone) : default | accent | green | amber | red | muted.',
+  '2) Libellés très courts (1 à 4 mots max par flèche, ids alphanumériques simples sans underscore échappé). N’écris JAMAIS de balises <svg>, de coordonnées pixels (x, y, width, height) ni de dessins ASCII (+---+, |, -->).',
+  '3) JSON strictement valide uniquement (guillemets doubles, pas de virgule finale, pas de commentaires, n’échappe jamais _ ou \').',
+  '4) Garde tes explications concises en dehors du bloc ```diagram (1 phrase d’introduction et 2 à 3 phrases clés maximum) et ne mentionne jamais les mots « JSON », « schéma JSON » ou « bloc diagram » dans ton texte : présente simplement le schéma naturellement.'
 ].join('\n');
 
 const AI_SYSTEM_PROMPT = [
@@ -548,7 +566,7 @@ const AI_SYSTEM_PROMPT = [
   AI_DIAGRAM_CONTRACT
 ].join('\n');
 
-const DIAGRAM_INTENT_RE = /\b(visuali[sz]\w*|sch[ée]ma\w*|diagram\w*|dessin\w*|draw\w*|architectur\w*|workflow|flux|flow\w*|graph\w*|organigramme|illustr\w*|hi[ée]rarch\w*|pipeline|cycle\s+de\s+vie|lifecycle)\b/i;
+const DIAGRAM_INTENT_RE = /\b(visuali[sz]\w*|sch[ée]ma\w*|diagram\w*|dessin\w*|draw\w*|architectur\w*|workflow|flux|flow\w*|graph\w*|organigramme|illustr\w*|hi[ée]rarch\w*|pipeline|cycle\s+de\s+vie|lifecycle|s[ée]quence|uml|stack\s*(?:et|vs|&)\s*heap|m[ée]moire\s+tas)\b/i;
 
 function stripThinkTags(text) {
   return String(text || '').replace(/<think>[\s\S]*?<\/think>\s*/gi, '').trim();
@@ -620,7 +638,7 @@ function compactDiagramHistory(text) {
     const tag = String(lang || '').toLowerCase();
     const trimmed = String(body || '').trim();
     const isDiagramTag = tag === 'diagram' || tag === 'diagram-json' || tag === 'schema';
-    const looksLikeDiagram = isDiagramTag || (/"nodes"\s*:/.test(trimmed) && trimmed.startsWith('{'));
+    const looksLikeDiagram = isDiagramTag || (/"(?:nodes|participants|classes|stack|heap|states|boxes)"\s*:/.test(trimmed) && trimmed.startsWith('{'));
     if (!looksLikeDiagram) return match;
     let title = '';
     try {
@@ -692,12 +710,21 @@ async function maybeRepairDiagramInAnswer(answer, apiKey, model, parentSignal) {
   if (!rawBody.startsWith('{')) return { repaired: false, answer: answer };
 
   let parseError = null;
+  function hasValidDiagramPayload(obj) {
+    return Boolean(
+      obj && typeof obj === 'object' && (
+        Array.isArray(obj.nodes) || Array.isArray(obj.boxes) || Array.isArray(obj.items) ||
+        Array.isArray(obj.participants) || Array.isArray(obj.classes) ||
+        Array.isArray(obj.stack) || Array.isArray(obj.heap) || Array.isArray(obj.states)
+      )
+    );
+  }
   try {
     const parsed = JSON.parse(rawBody);
-    if (parsed && typeof parsed === 'object' && (Array.isArray(parsed.nodes) || Array.isArray(parsed.boxes) || Array.isArray(parsed.items))) {
+    if (hasValidDiagramPayload(parsed)) {
       return { repaired: false, answer: answer };
     }
-    parseError = 'Missing required nodes/boxes/items array';
+    parseError = 'Missing required diagram structure array';
   } catch (err) {
     parseError = err && err.message ? err.message : 'Invalid JSON';
   }
@@ -724,7 +751,7 @@ async function maybeRepairDiagramInAnswer(answer, apiKey, model, parentSignal) {
         messages: [
           {
             role: 'system',
-            content: 'Return ONLY a strictly valid RFC 8259 JSON object matching {"direction":"LR"|"TB","title?":string,"nodes":[{"id":string,"label":string,"sublabel?":string,"items?":string[],"tone?":string}],"edges":[{"from":string,"to":string,"label?":string}]}. Fix all syntax/escape errors (never escape _ or \'). No markdown fences, no commentary.'
+            content: 'Return ONLY a strictly valid RFC 8259 JSON object for the diagram (preserving its type: flow|sequence|class|memory|state|nested|tree and its arrays nodes/participants/classes/stack/heap/states/boxes/items). Fix all syntax/escape errors (never escape _ or \'). No markdown fences, no commentary.'
           },
           {
             role: 'user',
@@ -739,7 +766,7 @@ async function maybeRepairDiagramInAnswer(answer, apiKey, model, parentSignal) {
     const rawFixed = stripThinkTags(data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '');
     const unwrapped = rawFixed.replace(/^```[\w-]*\s*\n?/i, '').replace(/\n?```\s*$/i, '').trim();
     const validated = JSON.parse(unwrapped);
-    if (!validated || typeof validated !== 'object' || !(Array.isArray(validated.nodes) || Array.isArray(validated.boxes) || Array.isArray(validated.items))) {
+    if (!hasValidDiagramPayload(validated)) {
       return { repaired: false, answer: answer };
     }
     const fixedBlock = '```diagram\n' + JSON.stringify(validated) + '\n```';
@@ -860,6 +887,7 @@ async function handleAskAI(req, res) {
   const isDiagramIntent = routingIntent === 'diagram';
   const candidates = resolveModelCandidates(modelMode, requestedModel, routingIntent, availableModels);
   const maxAttempts = modelMode === 'auto' ? Math.min(3, candidates.length) : 1;
+  const maxTokens = GROQ_TIER_MAX_TOKENS[routingIntent] || GROQ_TIER_MAX_TOKENS.simple;
 
   const wantStream = Boolean(body.stream);
   const systemPrompt = AI_SYSTEM_PROMPT;
@@ -869,7 +897,7 @@ async function handleAskAI(req, res) {
   if (selectedText) userParts.push('Passage ou sortie sélectionné :\n"""\n' + selectedText.slice(0, 2500) + '\n"""');
   userParts.push('Question : ' + (question || 'Explique ce passage clairement et brièvement.'));
   if (isDiagramIntent) {
-    userParts.push('(Inclus un bloc ```diagram strictement valide avec des flèches de 1 à 4 mots max, et explique le concept naturellement sans mentionner JSON ou la syntaxe du schéma.)');
+    userParts.push('(Inclus un bloc ```diagram strictement valide en choisissant le type de schéma le plus adapté au concept : sequence, class, memory, state, nested, tree, ou flow avec formes sémantiques/groupes. Flèches de 1 à 4 mots max, et explique naturellement sans mentionner JSON ou la syntaxe du schéma.)');
   }
 
   const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
@@ -916,7 +944,7 @@ async function handleAskAI(req, res) {
         body: JSON.stringify({
           model: activeModel,
           temperature: 0.25,
-          max_tokens: 1000,
+          max_tokens: maxTokens,
           stream: wantStream,
           messages: messages
         }),

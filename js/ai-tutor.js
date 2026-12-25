@@ -85,7 +85,7 @@
       const tag = String(lang || '').toLowerCase();
       const trimmed = String(body || '').trim();
       const isDiagramTag = tag === 'diagram' || tag === 'diagram-json' || tag === 'schema';
-      if (!isDiagramTag && !(/"nodes"\s*:/.test(trimmed) && trimmed.startsWith('{'))) return match;
+      if (!isDiagramTag && !(/"(?:nodes|participants|classes|stack|heap|states|boxes)"\s*:/.test(trimmed) && trimmed.startsWith('{'))) return match;
       let title = '';
       try {
         const parsed = JSON.parse(trimmed);

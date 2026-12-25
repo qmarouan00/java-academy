@@ -162,6 +162,11 @@
     const valid = Boolean(
       (Array.isArray(obj.nodes) && obj.nodes.length > 0) ||
       (Array.isArray(obj.boxes) && obj.boxes.length > 0) ||
+      (Array.isArray(obj.participants) && obj.participants.length > 0) ||
+      (Array.isArray(obj.classes) && obj.classes.length > 0) ||
+      (Array.isArray(obj.stack) && obj.stack.length > 0) ||
+      (Array.isArray(obj.heap) && obj.heap.length > 0) ||
+      (Array.isArray(obj.states) && obj.states.length > 0) ||
       (obj.root && typeof obj.root === 'object') ||
       (String(obj.type || '').toLowerCase() === 'tree' && Array.isArray(obj.items) && obj.items.length > 0)
     );
@@ -174,7 +179,7 @@
 
   function looksLikePartialDiagramJson(raw) {
     const t = String(raw || '').trim();
-    return t.indexOf('{') !== -1 && /"(?:nodes|boxes|direction|edges|links|root)"\s*:/.test(t);
+    return t.indexOf('{') !== -1 && /"(?:nodes|boxes|direction|edges|links|root|participants|messages|classes|relations|stack|heap|states|transitions)"\s*:/.test(t);
   }
 
   function renderParsedDiagram(spec) {
