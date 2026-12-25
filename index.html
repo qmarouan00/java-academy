@@ -101,6 +101,13 @@
               <div class="popover-divider"></div>
               <div id="theme-menu" class="theme-section" role="group" aria-label="Thèmes">
               <div class="popover-title">Apparence</div>
+              <details id="theme-dropdown" class="theme-dropdown">
+                <summary class="theme-dropdown-trigger" aria-label="Choisir un thème">
+                  <span id="theme-current-swatches" class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#181c26"></span><span style="background:#4f8ef7"></span></span>
+                  <span id="theme-current-name" class="theme-current-name">Obsidian</span>
+                  <svg class="icon theme-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <div class="theme-dropdown-body">
               <div class="theme-group-label">Sombre</div>
               <div class="theme-grid" role="group" aria-label="Thèmes sombre">
                 <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" data-palette-id="obsidian" title="Obsidian">
@@ -151,6 +158,26 @@
                 <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="ember" title="Ember">
                   <span class="theme-swatches" aria-hidden="true"><span style="background:#17100c"></span><span style="background:#2a1c15"></span><span style="background:#ff9d5c"></span></span>
                   <span class="theme-name">Ember</span>
+                  <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="synthwave" title="Synthwave">
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#0c0918"></span><span style="background:#1e1738"></span><span style="background:#ff4fd8"></span></span>
+                  <span class="theme-name">Synthwave</span>
+                  <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="matcha" title="Matcha">
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#0d130f"></span><span style="background:#1b281f"></span><span style="background:#8fe388"></span></span>
+                  <span class="theme-name">Matcha</span>
+                  <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="cyber" title="Cyber">
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#070a0d"></span><span style="background:#151c24"></span><span style="background:#b8ff2c"></span></span>
+                  <span class="theme-name">Cyber</span>
+                  <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="nordic" title="Nordic">
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#141921"></span><span style="background:#232c3a"></span><span style="background:#7cd4fd"></span></span>
+                  <span class="theme-name">Nordic</span>
                   <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                 </button>
               </div>
@@ -207,7 +234,29 @@
                   <span class="theme-name">Orchid</span>
                   <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                 </button>
+                <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="latte" title="Latte">
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#f7f0e4"></span><span style="background:#efe3cf"></span><span style="background:#c85a2b"></span></span>
+                  <span class="theme-name">Latte</span>
+                  <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="mint" title="Mint">
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#ecf9f4"></span><span style="background:#dcf2e9"></span><span style="background:#0d9468"></span></span>
+                  <span class="theme-name">Mint</span>
+                  <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="cyberlight" title="Cyber Light">
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#f3f7f4"></span><span style="background:#e4ede7"></span><span style="background:#4d9a00"></span></span>
+                  <span class="theme-name">Cyber Light</span>
+                  <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="sunset" title="Sunset">
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#fff4e8"></span><span style="background:#fae4cc"></span><span style="background:#e8590c"></span></span>
+                  <span class="theme-name">Sunset</span>
+                  <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
               </div>
+                </div>
+              </details>
             </div>
 
             <div class="popover-divider"></div>

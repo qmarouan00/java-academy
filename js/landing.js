@@ -4,7 +4,7 @@
   'use strict';
 
   var FALLBACK = [{ id: 'java-academy', title: 'Java Academy', subtitle: 'Cours interactif de Java', meta: '', entry: 'index.html', status: 'active' }];
-  var PALETTE_THEME = { daylight: 'light', cahier: 'light', sage: 'light', mist: 'light', blush: 'light', chalk: 'light', honey: 'light', lilac: 'light', coral: 'light', orchid: 'light' };
+  var PALETTE_THEME = { daylight: 'light', cahier: 'light', sage: 'light', mist: 'light', blush: 'light', chalk: 'light', honey: 'light', lilac: 'light', coral: 'light', orchid: 'light', latte: 'light', mint: 'light', cyberlight: 'light', sunset: 'light' };
 
   function setPalette(pal) {
     if (!/^[a-z]+$/.test(pal || '')) return;

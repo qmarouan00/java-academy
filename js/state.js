@@ -112,6 +112,10 @@
     wine: { theme: 'dark', label: 'Wine' },
     lagoon: { theme: 'dark', label: 'Lagoon' },
     ember: { theme: 'dark', label: 'Ember' },
+    synthwave: { theme: 'dark', label: 'Synthwave' },
+    matcha: { theme: 'dark', label: 'Matcha' },
+    cyber: { theme: 'dark', label: 'Cyber' },
+    nordic: { theme: 'dark', label: 'Nordic' },
     daylight: { theme: 'light', label: 'Daylight' },
     cahier: { theme: 'light', label: 'Cahier' },
     sage: { theme: 'light', label: 'Sage' },
@@ -121,7 +125,11 @@
     honey: { theme: 'light', label: 'Honey' },
     lilac: { theme: 'light', label: 'Lilac' },
     coral: { theme: 'light', label: 'Coral' },
-    orchid: { theme: 'light', label: 'Orchid' }
+    orchid: { theme: 'light', label: 'Orchid' },
+    latte: { theme: 'light', label: 'Latte' },
+    mint: { theme: 'light', label: 'Mint' },
+    cyberlight: { theme: 'light', label: 'Cyber Light' },
+    sunset: { theme: 'light', label: 'Sunset' }
   };
 
   /* --------------------------- Polices monospace --------------------------- */

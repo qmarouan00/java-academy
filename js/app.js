@@ -59,7 +59,16 @@
     }
 
     JA.$$('[data-palette-id]').forEach(function (opt) {
-      opt.setAttribute('aria-checked', String(opt.dataset.paletteId === JA.state.palette));
+      const active = opt.dataset.paletteId === JA.state.palette;
+      opt.setAttribute('aria-checked', String(active));
+      if (active) {
+        const curName = $('#theme-current-name');
+        const curSwatches = $('#theme-current-swatches');
+        const optName = opt.querySelector('.theme-name');
+        const optSwatches = opt.querySelector('.theme-swatches');
+        if (curName && optName) curName.textContent = optName.textContent;
+        if (curSwatches && optSwatches) curSwatches.innerHTML = optSwatches.innerHTML;
+      }
     });
 
     if (JA.runtime.editor && JA.runtime.editor.setTheme) {
