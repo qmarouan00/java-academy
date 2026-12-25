@@ -1,14 +1,9 @@
 /* ==========================================================================
    Page d'accueil optionnelle — un seul écran, aucun défilement.
    Réutilise les jetons de palette de styles.css (--bg, --text, --accent…).
-   Typographie : NewBlack Typeface Regular (voir emplacement de police ci-dessous).
+   Typographie : NewBlack Typeface Regular.
    ========================================================================== */
 
-/* EMPLACEMENT POLICE — NewBlack Typeface Regular.
-   La police est commerciale : le fichier n'est PAS fourni dans le dépôt.
-   1) Si elle est installée sur la machine, local() la trouve.
-   2) Sinon, déposer le fichier sous vendor/fonts/NewBlack-Regular.woff2 (même nom).
-   Tant qu'elle est absente, la pile de repli ci-dessous (Georgia → serif) s'applique. */
 @font-face {
   font-family: 'NewBlack';
   font-style: normal;
@@ -36,7 +31,7 @@ html.landing body {
   font-weight: 400;
 }
 
-/* Grille verrouillée sur le viewport : marge | colonne index | rail vertical */
+/* Grille verrouillée sur le viewport : index | pied | rail */
 .lp {
   position: fixed;
   inset: 0;
@@ -76,7 +71,6 @@ html.landing body {
   column-gap: clamp(10px, 2vw, 28px);
   color: inherit;
   text-decoration: none;
-  /* la taille suit la hauteur disponible par ligne : aucun débordement vertical */
   font-size: clamp(18px, min(calc(62cqh / var(--n, 1)), 5.4cqw), 112px);
   line-height: 1.25;
   overflow: hidden;
@@ -156,11 +150,10 @@ html.landing body {
   font-size: clamp(11px, 1.8vh, 14px);
   color: var(--text-muted);
   min-width: 0;
+  margin: 0;
 }
 
-.lp-foot span {
-  flex-shrink: 0;
-}
+.lp-foot span { flex-shrink: 0; }
 
 .lp-foot a {
   color: var(--text-secondary);
@@ -181,19 +174,20 @@ html.landing body {
   font-size: clamp(14px, 3vh, 22px);
 }
 
-/* Repli gracieux : si la hauteur est trop faible, on retire le détail secondaire
-   plutôt que de laisser quoi que ce soit dépasser. */
+/* Repli gracieux sur petits écrans ou faibles hauteurs : zéro débordement */
+@media (max-width: 560px) {
+  .lp-link { grid-template-columns: minmax(2ch, auto) minmax(0, 1fr); }
+  .lp-aside { display: none; }
+}
+
 @media (max-height: 420px) {
   .lp-aside,
   .lp-foot { display: none; }
   .lp { grid-template-rows: minmax(0, 1fr); }
 }
 
-@media (max-width: 560px) {
-  .lp-link { grid-template-columns: minmax(2ch, auto) minmax(0, 1fr); }
-  .lp-aside { display: none; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .lp-link { transition: none; }
+  .lp-link {
+    transition: none !important;
+  }
 }

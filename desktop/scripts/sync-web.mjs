@@ -7,7 +7,7 @@ const desktopDir = path.resolve(__dirname, '..');
 const repoRoot = path.resolve(desktopDir, '..');
 const distDir = path.join(desktopDir, 'dist');
 
-const ITEMS = ['index.html', 'css', 'js', 'data', 'vendor'];
+const ITEMS = ['index.html', 'landing.html', 'projects.json', 'css', 'js', 'data', 'vendor'];
 
 fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(distDir, { recursive: true });

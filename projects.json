@@ -10,6 +10,33 @@
       "entry": "index.html",
       "folder": ".",
       "status": "active"
+    },
+    {
+      "id": "recherche-operationnelle",
+      "title": "Recherche Opérationnelle (RO)",
+      "subtitle": "Optimisation linéaire, graphes et algorithmes",
+      "meta": "Bientôt disponible",
+      "entry": "#",
+      "folder": "",
+      "status": "soon"
+    },
+    {
+      "id": "bases-de-donnees",
+      "title": "Bases de Données",
+      "subtitle": "Modélisation relationnelle, SQL et transactions",
+      "meta": "Bientôt disponible",
+      "entry": "#",
+      "folder": "",
+      "status": "soon"
+    },
+    {
+      "id": "rust-academy",
+      "title": "Rust",
+      "subtitle": "Programmation système, ownership et concurrence",
+      "meta": "Bientôt disponible",
+      "entry": "#",
+      "folder": "",
+      "status": "soon"
     }
   ]
 }

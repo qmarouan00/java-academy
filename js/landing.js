@@ -1,4 +1,4 @@
-/* Page d'accueil optionnelle : lit projects.json et construit l'index.
+/* Page d'accueil optionnelle : lit projects.json.
    Aucune dépendance. Le thème stocké par l'application est réutilisé (palette). */
 (function () {
   'use strict';
@@ -6,18 +6,24 @@
   var FALLBACK = [{ id: 'java-academy', title: 'Java Academy', subtitle: 'Cours interactif de Java', meta: '', entry: 'index.html', status: 'active' }];
   var PALETTE_THEME = { daylight: 'light', cahier: 'light', sage: 'light', mist: 'light', blush: 'light', chalk: 'light', honey: 'light', lilac: 'light', coral: 'light', orchid: 'light' };
 
+  function setPalette(pal) {
+    if (!/^[a-z]+$/.test(pal || '')) return;
+    document.documentElement.dataset.palette = pal;
+    document.documentElement.dataset.theme = PALETTE_THEME[pal] ? 'light' : 'dark';
+  }
+
   function applySavedPalette() {
     try {
       var saved = JSON.parse(localStorage.getItem('java-academy:state:v1') || 'null');
       if (saved && /^[a-z]+$/.test(saved.palette || '')) {
-        document.documentElement.dataset.palette = saved.palette;
-        document.documentElement.dataset.theme = PALETTE_THEME[saved.palette] ? 'light' : 'dark';
+        setPalette(saved.palette);
+        return;
       }
     } catch (_e) { /* palette par défaut */ }
+    setPalette('obsidian');
   }
 
   function safeEntry(entry) {
-    // Autorise chemins relatifs et http(s) ; refuse javascript:, data:, etc.
     var e = String(entry || '');
     return /^(https?:\/\/|\.{0,2}\/|[\w-][\w./-]*$)/i.test(e) ? e : '#';
   }
@@ -61,5 +67,5 @@
   fetch('projects.json', { headers: { Accept: 'application/json' } })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function (data) { render(Array.isArray(data.projects) ? data.projects : FALLBACK); })
-    .catch(function () { render(FALLBACK); }); // état d'erreur : on garde au moins le projet courant
+    .catch(function () { render(FALLBACK); });
 })();
