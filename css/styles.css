@@ -5946,7 +5946,7 @@ html.from-landing .landing-splash {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 2.6vh, 26px);
+  gap: 20px;
 }
 
 .landing-splash-mark {
@@ -5961,16 +5961,20 @@ html.from-landing .landing-splash {
   display: block;
 }
 
+.splash-L-ghost {
+  opacity: 0.14;
+}
+
 html.from-landing .splash-L-circle {
   stroke-dasharray: 101;
   stroke-dashoffset: 101;
-  animation: splash-draw-stroke 480ms cubic-bezier(0.42, 0, 0.58, 1) 0ms forwards;
+  animation: splash-draw-stroke 500ms cubic-bezier(0.42, 0, 0.58, 1) 0ms forwards;
 }
 
 html.from-landing .splash-L-letter {
   stroke-dasharray: 101;
   stroke-dashoffset: 101;
-  animation: splash-draw-stroke 620ms cubic-bezier(0.42, 0, 0.58, 1) 260ms forwards;
+  animation: splash-draw-stroke 650ms cubic-bezier(0.42, 0, 0.58, 1) 250ms forwards;
 }
 
 @keyframes splash-draw-stroke {
@@ -5979,7 +5983,7 @@ html.from-landing .splash-L-letter {
 }
 
 .landing-splash-title {
-  font-family: var(--font-display);
+  font-family: 'NewBlack', var(--font-display), Georgia, serif;
   font-weight: 400;
   font-size: clamp(28px, 6vw, 72px);
   line-height: 1.25;

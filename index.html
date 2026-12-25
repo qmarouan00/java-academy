@@ -11,6 +11,29 @@
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg">
+  <style>
+    @view-transition { navigation: auto; }
+    .landing-splash { display: none; }
+    html.from-landing .landing-splash {
+      display: grid;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg, #f7f8fa);
+      color: var(--text, #0f172a);
+      place-items: center;
+      pointer-events: none;
+    }
+    html.from-landing[data-theme="dark"] .landing-splash {
+      background: var(--bg, #0b0d12);
+      color: var(--text, #e8ecf4);
+    }
+    .landing-splash-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+    .landing-splash-mark { width: clamp(56px, 8.5vw, 84px); height: clamp(56px, 8.5vw, 84px); }
+    .landing-splash-mark svg { width: 100%; height: 100%; display: block; }
+    .landing-splash-title { font-family: 'NewBlack', Georgia, serif; font-weight: 400; font-size: clamp(28px, 6vw, 72px); line-height: 1.25; letter-spacing: -0.02em; white-space: nowrap; text-align: center; }
+    .splash-L-ghost { opacity: 0.14; }
+  </style>
   <script>
     try {
       var saved = JSON.parse(localStorage.getItem('java-academy:state:v1') || 'null');
@@ -31,6 +54,8 @@
     <div class="landing-splash-hero">
       <div class="landing-splash-mark">
         <svg viewBox="0 0 480 480" fill="none" aria-hidden="true">
+          <path class="splash-L-ghost" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="14.67" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="splash-L-ghost" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="17.5" stroke-linecap="round" stroke-linejoin="round"/>
           <path class="splash-L-circle" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="14.67" stroke-linecap="round" stroke-linejoin="round"/>
           <path class="splash-L-letter" pathLength="100" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="17.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>

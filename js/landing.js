@@ -127,7 +127,8 @@
       stage.classList.add('is-expanded');
     });
 
-    setTimeout(go, 580);
+    /* Laisse le glissement (540ms) et le redessin du monogramme (900ms) se terminer proprement */
+    setTimeout(go, 920);
   }
 
   function wireTransition(anchor, getRow, getTitle) {
