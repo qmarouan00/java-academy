@@ -80,8 +80,11 @@
       pillarTotals[pid].done += JA.countChapterDone(ch, set);
     });
 
+    const openPillars = JA.runtime.openPillars || (JA.runtime.openPillars = {});
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
     let html = '';
     let lastPillar = null;
+    let pillarIdx = 0;
     let visibleCount = 0;
 
     JA.COURSE.forEach(function (ch, idx) {
@@ -96,16 +99,19 @@
       if (filter !== 'all' && matchingTopics.length === 0) return;
 
       const pillar = ch.pillarMeta;
+      const pillarOpen = filter !== 'all' || !!openPillars[pillar.id];
       if (pillar.id !== lastPillar) {
+        if (lastPillar !== null) html += '</div></div>';
         const pt = pillarTotals[pillar.id] || { done: 0, total: 1 };
-        const ratio = pt.total ? (pt.done / pt.total) : 0;
-        html += '<div class="pillar-group-head">';
-        html += '<div class="pillar-label-row">';
+        const roman = ROMAN[pillarIdx] || String(pillarIdx + 1);
+        pillarIdx++;
+        html += '<div class="pillar-group' + (pillarOpen ? ' is-open' : '') + '" data-pillar="' + esc(pillar.id) + '">';
+        html += '<button type="button" class="pillar-group-head" data-toggle-pillar="' + esc(pillar.id) + '" aria-expanded="' + String(pillarOpen) + '">';
+        html += '<span class="pillar-roman">' + roman + '</span>';
         html += '<span class="pillar-label">' + esc(pillar.label) + '</span>';
         html += '<span class="pillar-count' + (pt.done === pt.total && pt.total > 0 ? ' is-complete' : '') + '">' + pt.done + '/' + pt.total + '</span>';
-        html += '</div>';
-        html += '<div class="pillar-track" aria-hidden="true"><div class="pillar-fill" style="transform:scaleX(' + ratio.toFixed(4) + ')"></div></div>';
-        html += '</div>';
+        html += '</button>';
+        html += '<div class="pillar-modules">';
         lastPillar = pillar.id;
       }
 
@@ -141,6 +147,8 @@
       });
       html += '</div></div>';
     });
+
+    if (lastPillar !== null) html += '</div></div>';
 
     if (filter !== 'all' && visibleCount === 0) {
       html = '<div class="sidebar-empty">' +
@@ -822,6 +830,14 @@
     const sidebarList = JA.$('#sidebar-list');
     if (sidebarList) {
       sidebarList.addEventListener('click', function (event) {
+        const pillarBtn = event.target.closest('[data-toggle-pillar]');
+        if (pillarBtn) {
+          const pid = pillarBtn.dataset.togglePillar;
+          JA.runtime.openPillars = JA.runtime.openPillars || {};
+          JA.runtime.openPillars[pid] = !JA.runtime.openPillars[pid];
+          JA.renderSidebar();
+          return;
+        }
         const moduleBtn = event.target.closest('[data-open-chapter]');
         if (moduleBtn) {
           JA.openChapterFromSidebar(moduleBtn.dataset.openChapter);

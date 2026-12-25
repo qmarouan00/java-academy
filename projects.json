@@ -1,0 +1,15 @@
+{
+  "$comment": "Registre minimal de projets frères. Ajouter une entrée par projet (dossier séparé). Utilisé uniquement par landing.html (optionnel) ; l'application (index.html) n'en dépend pas.",
+  "version": 1,
+  "projects": [
+    {
+      "id": "java-academy",
+      "title": "Java Academy",
+      "subtitle": "Cours interactif de Java et studio d'exécution",
+      "meta": "10 modules · 73 sujets · JDK local",
+      "entry": "index.html",
+      "folder": ".",
+      "status": "active"
+    }
+  ]
+}

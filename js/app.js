@@ -498,13 +498,45 @@
   /* --------------------------- Événements globaux -------------------------- */
   function bindGlobalUI() {
     const btnTheme = $('#btn-theme');
+    const btnSettings = $('#btn-settings');
     const btnPalette = $('#btn-palette');
     const palettePopover = $('#palette-popover');
+    const searchWrap = $('#search-wrap');
+    const btnSearchToggle = $('#btn-search-toggle');
+    const searchInput = $('#search-input');
 
     function setPalettePopoverOpen(open) {
       if (!palettePopover || !btnPalette) return;
       palettePopover.hidden = !open;
       btnPalette.setAttribute('aria-expanded', String(open));
+    }
+
+    function setSearchOpen(open) {
+      if (!searchWrap || !btnSearchToggle) return;
+      searchWrap.classList.toggle('is-open', open);
+      btnSearchToggle.setAttribute('aria-expanded', String(open));
+      if (open && searchInput) {
+        setPalettePopoverOpen(false);
+        setTimeout(function () { searchInput.focus(); searchInput.select(); }, 20);
+      }
+    }
+
+    if (btnSearchToggle && searchWrap) {
+      btnSearchToggle.addEventListener('click', function (event) {
+        event.stopPropagation();
+        setSearchOpen(!searchWrap.classList.contains('is-open'));
+      });
+      document.addEventListener('click', function (event) {
+        if (searchWrap.classList.contains('is-open') && !searchWrap.contains(event.target)) {
+          setSearchOpen(false);
+        }
+      });
+    }
+
+    if (btnSettings) {
+      btnSettings.addEventListener('click', function () {
+        setPalettePopoverOpen(false);
+      });
     }
 
     if (btnTheme) {
@@ -636,11 +668,16 @@
       if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
         if (JA.isSettingsOpen && JA.isSettingsOpen()) return;
         event.preventDefault();
+        setSearchOpen(true);
         if (JA.focusSearch) JA.focusSearch();
         return;
       }
 
       if (event.key === 'Escape') {
+        if (searchWrap && searchWrap.classList.contains('is-open')) {
+          setSearchOpen(false);
+          return;
+        }
         if (palettePopover && !palettePopover.hidden) {
           setPalettePopoverOpen(false);
           return;

@@ -136,6 +136,7 @@
 
   function renderHistory() {
     if (!els || !els.messages) return;
+    if (els.panel) els.panel.classList.toggle('has-messages', chatHistory.length > 0);
     if (!chatHistory.length) {
       els.messages.innerHTML = renderEmptyState();
       return;
@@ -474,6 +475,8 @@
       panel: panel,
       topicMeta: $('#ai-topic-meta'),
       keyDot: $('#ai-key-dot'),
+      btnMenu: $('#ai-btn-menu'),
+      menuPopover: $('#ai-menu-popover'),
       btnClear: $('#ai-btn-clear'),
       btnKey: $('#ai-btn-key'),
       btnDock: $('#ai-btn-dock'),
@@ -505,6 +508,24 @@
     const savedModel = getSavedModel();
     if (els.keyInput) els.keyInput.value = savedKey;
     if (els.modelSelect) els.modelSelect.value = savedModel;
+    if (els.btnMenu && els.menuPopover) {
+      const setMenuOpen = function (open) {
+        els.menuPopover.hidden = !open;
+        els.btnMenu.setAttribute('aria-expanded', String(open));
+      };
+      els.btnMenu.addEventListener('click', function (event) {
+        event.stopPropagation();
+        setMenuOpen(els.menuPopover.hidden);
+      });
+      els.menuPopover.addEventListener('click', function () {
+        setMenuOpen(false);
+      });
+      document.addEventListener('click', function (event) {
+        if (!els.menuPopover.hidden && !els.menuPopover.contains(event.target) && event.target !== els.btnMenu) {
+          setMenuOpen(false);
+        }
+      });
+    }
     updateKeyStatus();
     updateTopicMeta();
     renderHistory();

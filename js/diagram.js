@@ -23,6 +23,8 @@
   'use strict';
 
   let instanceCounter = 0;
+  // Échelle minimale : en dessous, le texte devient illisible -> le canevas défile horizontalement.
+  const MIN_SCALE = 0.82;
 
   const TONES = {
     default: true,
@@ -545,7 +547,7 @@
 
     return (
       '<g class="dg-pill">' +
-        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" class="dg-pill-bg"/>' +
+        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" class="dg-pill-bg"/>' +
         '<text x="' + Math.round(cx) + '" y="' + Math.round(cy + 3.5) + '" text-anchor="middle" class="dg-pill-text">' +
           escapeXml(label) +
         '</text>' +
@@ -582,7 +584,7 @@
       '<svg class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img"' + labelAttr +
       ' viewBox="' + vx + ' ' + vy + ' ' + vw + ' ' + vh + '"' +
       ' width="' + vw + '" height="' + vh + '"' +
-      ' style="max-width: 100%; height: auto;">' +
+      ' style="max-width: 100%; height: auto; min-width: ' + Math.round(vw * MIN_SCALE) + 'px;">' +
         innerHtml +
       '</svg>'
     );
@@ -843,7 +845,7 @@
     bounds.expand(x, y, x + w, y + h);
 
     let svg = '<g class="dg-node dg-tone-' + n.tone + '">';
-    svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" class="dg-box"/>';
+    svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" class="dg-box"/>';
 
     const cx = Math.round(x + w / 2);
     let ty = y + 25;
@@ -1118,11 +1120,11 @@
     bounds.expand(x, y, x + w, y + h);
 
     let svg = '<g class="dg-nested dg-tone-' + tone + '">';
-    svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" class="dg-box dg-nested-box"/>';
+    svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" class="dg-box dg-nested-box"/>';
 
     // Header badge + label
     const badgeW = Math.max(44, measureText(box.label, 12.5, true, true) + 18);
-    svg += '<rect x="' + (x + 14) + '" y="' + (y + 10) + '" width="' + badgeW + '" height="22" rx="5" class="dg-badge-bg"/>';
+    svg += '<rect x="' + (x + 14) + '" y="' + (y + 10) + '" width="' + badgeW + '" height="22" rx="3" class="dg-badge-bg"/>';
     svg += '<text x="' + Math.round(x + 14 + badgeW / 2) + '" y="' + (y + 25) + '" text-anchor="middle" class="dg-badge-text">' + escapeXml(box.label) + '</text>';
 
     let cy = y + 32;
@@ -1240,7 +1242,7 @@
       const toneClass = r.tone !== 'default' ? ' dg-tone-' + r.tone : (r.isDir ? ' dg-tone-accent' : '');
 
       nodes += '<g class="dg-tree-node' + toneClass + '">';
-      nodes += '<rect x="' + x + '" y="' + (y + 1) + '" width="' + pillW + '" height="' + pillH + '" rx="6" class="dg-tree-pill"/>';
+      nodes += '<rect x="' + x + '" y="' + (y + 1) + '" width="' + pillW + '" height="' + pillH + '" rx="3" class="dg-tree-pill"/>';
       nodes += '<text x="' + (x + pillPadX) + '" y="' + (y + 17) + '" class="dg-tree-label' + (r.isDir ? ' is-dir' : '') + '">' + escapeXml(r.label) + '</text>';
       bounds.expand(x, y + 1, x + pillW, y + 1 + pillH);
 

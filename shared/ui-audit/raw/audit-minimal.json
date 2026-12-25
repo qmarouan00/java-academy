@@ -1,0 +1,900 @@
+{
+  "generatedAt": "2026-12-24T23:57:26.083Z",
+  "chrome": "HeadlessChrome/160.0.8195.19",
+  "base": "http://127.0.0.1:3411/",
+  "matrix": [
+    {
+      "viewport": "mobile-375",
+      "route": "ch1-histoire",
+      "mode": "course",
+      "cls": 0,
+      "clsAfterModeSwitch": 0,
+      "clsSources": [],
+      "hScroll": 0,
+      "bodyScroll": 0,
+      "offscreen": [],
+      "clipped": [],
+      "small": [],
+      "noName": [],
+      "noLabel": [],
+      "noAlt": [],
+      "svgs": [
+        {
+          "w": 661,
+          "parentW": 303,
+          "overflow": true,
+          "scale": 0.82,
+          "minFontPx": 9
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        }
+      ],
+      "radii": {
+        "6px": 19,
+        "4px": 27,
+        "1px": 3,
+        "10px": 7,
+        "50%": 2
+      },
+      "zIndex": {
+        "12": 1,
+        "20": 1,
+        "30": 1,
+        "40": 1,
+        "90": 1
+      },
+      "controlHeights": {
+        "24": 3,
+        "28": 4,
+        "30": 3,
+        "32": 7,
+        "34": 3,
+        "36": 1,
+        "48": 2,
+        "53": 1
+      },
+      "title": "Java Academy · Cours & Studio Java",
+      "lang": "fr",
+      "h1": 1,
+      "landmarks": {
+        "main": 1,
+        "nav": 12
+      }
+    },
+    {
+      "viewport": "mobile-375",
+      "route": "ch1-histoire",
+      "mode": "split",
+      "cls": 0,
+      "clsAfterModeSwitch": 0,
+      "clsSources": [],
+      "hScroll": 0,
+      "bodyScroll": 0,
+      "offscreen": [],
+      "clipped": [],
+      "small": [],
+      "noName": [],
+      "noLabel": [],
+      "noAlt": [],
+      "svgs": [
+        {
+          "w": 661,
+          "parentW": 303,
+          "overflow": true,
+          "scale": 0.82,
+          "minFontPx": 9
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        }
+      ],
+      "radii": {
+        "6px": 19,
+        "4px": 27,
+        "1px": 3,
+        "10px": 7,
+        "50%": 2
+      },
+      "zIndex": {
+        "12": 1,
+        "20": 1,
+        "30": 1,
+        "40": 1,
+        "90": 1
+      },
+      "controlHeights": {
+        "24": 3,
+        "28": 4,
+        "30": 3,
+        "32": 7,
+        "34": 3,
+        "36": 1,
+        "48": 2,
+        "53": 1
+      },
+      "title": "Java Academy · Cours & Studio Java",
+      "lang": "fr",
+      "h1": 1,
+      "landmarks": {
+        "main": 1,
+        "nav": 12
+      }
+    },
+    {
+      "viewport": "mobile-375",
+      "route": "ch1-histoire",
+      "mode": "studio",
+      "cls": 0,
+      "clsAfterModeSwitch": 0,
+      "clsSources": [],
+      "hScroll": 0,
+      "bodyScroll": 0,
+      "offscreen": [],
+      "clipped": [],
+      "small": [],
+      "noName": [],
+      "noLabel": [],
+      "noAlt": [],
+      "svgs": [
+        {
+          "w": 661,
+          "parentW": 303,
+          "overflow": true,
+          "scale": 0.82,
+          "minFontPx": 9
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        }
+      ],
+      "radii": {
+        "6px": 19,
+        "4px": 27,
+        "1px": 3,
+        "10px": 7,
+        "50%": 2
+      },
+      "zIndex": {
+        "12": 1,
+        "20": 1,
+        "30": 1,
+        "40": 1,
+        "90": 1
+      },
+      "controlHeights": {
+        "24": 3,
+        "28": 4,
+        "30": 3,
+        "32": 7,
+        "34": 3,
+        "36": 1,
+        "48": 2,
+        "53": 1
+      },
+      "title": "Java Academy · Cours & Studio Java",
+      "lang": "fr",
+      "h1": 1,
+      "landmarks": {
+        "main": 1,
+        "nav": 12
+      }
+    },
+    {
+      "viewport": "mobile-375",
+      "route": "ch1-maven (arbre SVG)",
+      "mode": "split",
+      "cls": 0,
+      "clsAfterModeSwitch": 0,
+      "clsSources": [],
+      "hScroll": 0,
+      "bodyScroll": 0,
+      "offscreen": [],
+      "clipped": [],
+      "small": [],
+      "noName": [],
+      "noLabel": [],
+      "noAlt": [],
+      "svgs": [
+        {
+          "w": 661,
+          "parentW": 303,
+          "overflow": true,
+          "scale": 0.82,
+          "minFontPx": 9
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        }
+      ],
+      "radii": {
+        "6px": 19,
+        "4px": 27,
+        "1px": 3,
+        "10px": 7,
+        "50%": 2
+      },
+      "zIndex": {
+        "12": 1,
+        "20": 1,
+        "30": 1,
+        "40": 1,
+        "90": 1
+      },
+      "controlHeights": {
+        "24": 3,
+        "28": 4,
+        "30": 3,
+        "32": 7,
+        "34": 3,
+        "36": 1,
+        "48": 2,
+        "53": 1
+      },
+      "title": "Java Academy · Cours & Studio Java",
+      "lang": "fr",
+      "h1": 1,
+      "landmarks": {
+        "main": 1,
+        "nav": 12
+      }
+    },
+    {
+      "viewport": "desktop-1280",
+      "route": "ch1-histoire",
+      "mode": "course",
+      "cls": 0.0781,
+      "clsAfterModeSwitch": 0.3977,
+      "clsSources": [
+        {
+          "v": 0.078,
+          "el": "#pg-body",
+          "t": 139
+        },
+        {
+          "v": 0.078,
+          "el": "#console-view",
+          "t": 139
+        },
+        {
+          "v": 0.078,
+          "el": ".pg-status-right",
+          "t": 139
+        },
+        {
+          "v": 0,
+          "el": ".pg-status-right",
+          "t": 160
+        }
+      ],
+      "hScroll": 0,
+      "bodyScroll": 0,
+      "offscreen": [],
+      "clipped": [],
+      "small": [],
+      "noName": [],
+      "noLabel": [],
+      "noAlt": [],
+      "svgs": [
+        {
+          "w": 666,
+          "parentW": 666,
+          "overflow": false,
+          "scale": 0.83,
+          "minFontPx": 9.1
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        }
+      ],
+      "radii": {
+        "6px": 19,
+        "4px": 28,
+        "1px": 3,
+        "10px": 7,
+        "50%": 2
+      },
+      "zIndex": {
+        "12": 1,
+        "20": 1,
+        "30": 1,
+        "40": 1,
+        "90": 1
+      },
+      "controlHeights": {
+        "24": 3,
+        "26": 3,
+        "28": 4,
+        "30": 3,
+        "32": 7,
+        "34": 3,
+        "36": 1,
+        "53": 1
+      },
+      "title": "Java Academy · Cours & Studio Java",
+      "lang": "fr",
+      "h1": 1,
+      "landmarks": {
+        "main": 1,
+        "nav": 12
+      }
+    },
+    {
+      "viewport": "desktop-1280",
+      "route": "ch1-histoire",
+      "mode": "split",
+      "cls": 0,
+      "clsAfterModeSwitch": 0.2302,
+      "clsSources": [],
+      "hScroll": 0,
+      "bodyScroll": 0,
+      "offscreen": [],
+      "clipped": [],
+      "small": [
+        {
+          "el": "span.tab-close",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "el": "span.tab-close",
+          "w": 16,
+          "h": 16
+        }
+      ],
+      "noName": [],
+      "noLabel": [],
+      "noAlt": [],
+      "svgs": [
+        {
+          "w": 661,
+          "parentW": 493,
+          "overflow": true,
+          "scale": 0.82,
+          "minFontPx": 9
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        }
+      ],
+      "radii": {
+        "6px": 24,
+        "4px": 36,
+        "1px": 3,
+        "10px": 7,
+        "50%": 5
+      },
+      "zIndex": {
+        "12": 1,
+        "15": 1,
+        "20": 1,
+        "30": 1,
+        "40": 1,
+        "90": 1
+      },
+      "controlHeights": {
+        "24": 9,
+        "26": 3,
+        "28": 8,
+        "30": 3,
+        "32": 7,
+        "34": 3,
+        "36": 1,
+        "39": 2,
+        "53": 1
+      },
+      "title": "Java Academy · Cours & Studio Java",
+      "lang": "fr",
+      "h1": 1,
+      "landmarks": {
+        "main": 1,
+        "nav": 12
+      }
+    },
+    {
+      "viewport": "desktop-1280",
+      "route": "ch1-histoire",
+      "mode": "studio",
+      "cls": 0.0781,
+      "clsAfterModeSwitch": 0.4331,
+      "clsSources": [
+        {
+          "v": 0.078,
+          "el": "#pg-body",
+          "t": 368
+        },
+        {
+          "v": 0.078,
+          "el": "#console-view",
+          "t": 368
+        },
+        {
+          "v": 0.078,
+          "el": ".pg-status-right",
+          "t": 368
+        },
+        {
+          "v": 0,
+          "el": ".pg-status-right",
+          "t": 392
+        }
+      ],
+      "hScroll": 0,
+      "bodyScroll": 0,
+      "offscreen": [],
+      "clipped": [],
+      "small": [
+        {
+          "el": "span.tab-close",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "el": "span.tab-close",
+          "w": 16,
+          "h": 16
+        }
+      ],
+      "noName": [],
+      "noLabel": [],
+      "noAlt": [],
+      "svgs": [
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        }
+      ],
+      "radii": {
+        "6px": 12,
+        "4px": 12,
+        "1px": 3,
+        "50%": 3
+      },
+      "zIndex": {
+        "30": 1,
+        "40": 1,
+        "90": 1
+      },
+      "controlHeights": {
+        "24": 8,
+        "26": 3,
+        "28": 4,
+        "30": 3,
+        "32": 4,
+        "34": 3,
+        "39": 2
+      },
+      "title": "Java Academy · Cours & Studio Java",
+      "lang": "fr",
+      "h1": 1,
+      "landmarks": {
+        "main": 1,
+        "nav": 12
+      }
+    },
+    {
+      "viewport": "desktop-1280",
+      "route": "ch1-maven (arbre SVG)",
+      "mode": "split",
+      "cls": 0.5478,
+      "clsAfterModeSwitch": 0.4331,
+      "clsSources": [
+        {
+          "v": 0.548,
+          "el": "#playground-pane",
+          "t": 241
+        },
+        {
+          "v": 0.548,
+          "el": "#pg-body",
+          "t": 241
+        },
+        {
+          "v": 0.548,
+          "el": "#console-view",
+          "t": 241
+        },
+        {
+          "v": 0,
+          "el": ".pg-status-right",
+          "t": 252
+        }
+      ],
+      "hScroll": 0,
+      "bodyScroll": 0,
+      "offscreen": [],
+      "clipped": [],
+      "small": [
+        {
+          "el": "span.tab-close",
+          "w": 16,
+          "h": 16
+        },
+        {
+          "el": "span.tab-close",
+          "w": 16,
+          "h": 16
+        }
+      ],
+      "noName": [],
+      "noLabel": [],
+      "noAlt": [],
+      "svgs": [
+        {
+          "w": 661,
+          "parentW": 493,
+          "overflow": true,
+          "scale": 0.82,
+          "minFontPx": 9
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        },
+        {
+          "w": 0,
+          "parentW": 0,
+          "overflow": false,
+          "scale": 0,
+          "minFontPx": 0
+        }
+      ],
+      "radii": {
+        "6px": 24,
+        "4px": 36,
+        "1px": 3,
+        "10px": 7,
+        "50%": 5
+      },
+      "zIndex": {
+        "12": 1,
+        "15": 1,
+        "20": 1,
+        "30": 1,
+        "40": 1,
+        "90": 1
+      },
+      "controlHeights": {
+        "24": 9,
+        "26": 3,
+        "28": 8,
+        "30": 3,
+        "32": 7,
+        "34": 3,
+        "36": 1,
+        "39": 2,
+        "53": 1
+      },
+      "title": "Java Academy · Cours & Studio Java",
+      "lang": "fr",
+      "h1": 1,
+      "landmarks": {
+        "main": 1,
+        "nav": 12
+      }
+    }
+  ],
+  "contrast": [
+    {
+      "palette": "obsidian",
+      "failures": []
+    },
+    {
+      "palette": "midnight",
+      "failures": []
+    },
+    {
+      "palette": "carbon",
+      "failures": []
+    },
+    {
+      "palette": "daylight",
+      "failures": []
+    },
+    {
+      "palette": "cahier",
+      "failures": []
+    },
+    {
+      "palette": "chalk",
+      "failures": []
+    }
+  ],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "url": "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"
+    },
+    {
+      "type": "error",
+      "text": "WebSocket connection to 'ws://127.0.0.1:3411/lsp/java' failed: Close received after close",
+      "url": "http://127.0.0.1:3411/js/lsp-client.js"
+    }
+  ],
+  "network": [
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    },
+    {
+      "reason": "net::ERR_INTERNET_DISCONNECTED",
+      "type": "Script"
+    }
+  ],
+  "dead": [
+    {
+      "id": "btn-sidebar",
+      "label": "Afficher le programme",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "workspace-tab",
+      "label": "Cours",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "workspace-tab is-active",
+      "label": "Scindé",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "workspace-tab",
+      "label": "Studio",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "btn-search-toggle",
+      "label": "Rechercher (/)",
+      "disabled": false,
+      "aria": {
+        "expanded": "false",
+        "controls": null
+      }
+    },
+    {
+      "id": "btn-ai",
+      "label": "Tuteur IA (Ctrl+J)",
+      "disabled": false,
+      "aria": {
+        "expanded": "false",
+        "controls": "ai-panel"
+      }
+    },
+    {
+      "id": "btn-palette",
+      "label": "Menu : apparence, progression ",
+      "disabled": false,
+      "aria": {
+        "expanded": "false",
+        "controls": null
+      }
+    },
+    {
+      "id": "btn-reset-progress",
+      "label": "Réinitialiser",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "btn-sidebar-close",
+      "label": "Fermer le programme",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "sidebar-filter is-active",
+      "label": "Tous",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "sidebar-filter",
+      "label": "À faire",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "sidebar-filter",
+      "label": "TD & Exam",
+      "disabled": false,
+      "aria": {
+        "expanded": null,
+        "controls": null
+      }
+    },
+    {
+      "id": "pillar-group-head",
+      "label": "Pilier 1 · Core Java et POO0/2",
+      "disabled": false,
+      "aria": {
+        "expanded": "false",
+        "controls": null
+      }
+    },
+    {
+      "id": "pillar-group-head",
+      "label": "Pilier 2 · Java avancé et donn",
+      "disabled": false,
+      "aria": {
+        "expanded": "false",
+        "controls": null
+      }
+    },
+    {
+      "id": "pillar-group-head",
+      "label": "Pilier 3 · Java entreprise et ",
+      "disabled": false,
+      "aria": {
+        "expanded": "false",
+        "controls": null
+      }
+    }
+  ]
+}
