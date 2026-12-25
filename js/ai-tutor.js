@@ -9,7 +9,22 @@
 
   const STORAGE_KEY = 'java-academy:groq-key:v1';
   const STORAGE_MODEL = 'java-academy:groq-model:v1';
-  const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+  const STORAGE_MODEL_MODE = 'java-academy:groq-model-mode:v1';
+  const DEFAULT_MODEL = 'openai/gpt-oss-120b';
+  const PREFERRED_MANUAL_MODELS = [
+    'openai/gpt-oss-120b',
+    'qwen/qwen3.8-27b',
+    'openai/gpt-oss-20b',
+    'llama-3.3-70b-versatile',
+    'qwen/qwen3-32b'
+  ];
+  const SLASH_COMMANDS = [
+    { command: '/visualize', hint: 'Générer un schéma interactif' }
+  ];
+  const CLIENT_ASK_TIMEOUT_MS = 35000;
+
+  const SEND_ICON_SVG = '<svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>';
+  const STOP_ICON_SVG = '<svg class="icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 
   const $ = JA.$;
   const esc = JA.escapeHtml;
@@ -19,10 +34,57 @@
   let quickSelection = '';
   let quickHasAnswered = false;
   let chatHistory = [];
+  let availableModels = [];
+  let lastRoutedModel = DEFAULT_MODEL;
+  let lastRoutedIntent = '';
+  let slashMatches = [];
+  let slashSelected = 0;
   let isOpen = false;
   let isFloating = false;
   let isZoomed = false;
   let isBusy = false;
+  let activeRequest = null;
+  let diagramModalEl = null;
+
+  function compactDiagramHistory(text) {
+    return String(text || '').replace(/```(diagram(?:-json)?|schema|json)?[ \t]*\n([\s\S]*?)```/gi, function (match, lang, body) {
+      const tag = String(lang || '').toLowerCase();
+      const trimmed = String(body || '').trim();
+      const isDiagramTag = tag === 'diagram' || tag === 'diagram-json' || tag === 'schema';
+      if (!isDiagramTag && !(/"nodes"\s*:/.test(trimmed) && trimmed.startsWith('{'))) return match;
+      let title = '';
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed && typeof parsed.title === 'string' && parsed.title.trim()) title = parsed.title.trim();
+      } catch (_e) { /* ignore */ }
+      return title ? ('[Schéma affiché : ' + title + ']') : '[Schéma affiché]';
+    }).trim();
+  }
+
+  function setBusyState(busy) {
+    isBusy = Boolean(busy);
+    if (!els || !els.sendBtn) return;
+    els.sendBtn.disabled = false;
+    els.sendBtn.classList.toggle('is-stop', isBusy);
+    els.sendBtn.type = isBusy ? 'button' : 'submit';
+    els.sendBtn.innerHTML = isBusy ? STOP_ICON_SVG : SEND_ICON_SVG;
+    els.sendBtn.title = isBusy ? 'Arrêter la génération' : 'Envoyer';
+    els.sendBtn.setAttribute('aria-label', isBusy ? 'Arrêter la génération' : 'Envoyer la question');
+  }
+
+  function abortActiveRequest(reason) {
+    if (!activeRequest) {
+      if (isBusy) setBusyState(false);
+      return false;
+    }
+    const req = activeRequest;
+    req.abortReason = reason || 'user';
+    clearTimeout(req.timer);
+    activeRequest = null;
+    try { req.controller.abort(); } catch (_e) { /* ignored */ }
+    setBusyState(false);
+    return true;
+  }
 
   function isMobile() {
     return window.matchMedia('(max-width: 1024px)').matches;
@@ -49,6 +111,125 @@
 
   function saveModel(model) {
     try { localStorage.setItem(STORAGE_MODEL, model || DEFAULT_MODEL); } catch (_e) { /* ignoré */ }
+  }
+
+  function getSavedModelMode() {
+    try {
+      return localStorage.getItem(STORAGE_MODEL_MODE) === 'manual' ? 'manual' : 'auto';
+    } catch (_e) {
+      return 'auto';
+    }
+  }
+
+  function saveModelMode(mode) {
+    try {
+      localStorage.setItem(STORAGE_MODEL_MODE, mode === 'manual' ? 'manual' : 'auto');
+    } catch (_e) { /* ignoré */ }
+  }
+
+  function syncModelModeUI() {
+    if (!els) return;
+    const isAuto = getSavedModelMode() !== 'manual';
+    if (els.modelModeToggle) els.modelModeToggle.checked = isAuto;
+    if (els.modelModeText) els.modelModeText.textContent = isAuto ? 'Auto' : 'Manuel';
+    if (els.manualModelField) els.manualModelField.hidden = isAuto;
+    if (els.modelSelect) els.modelSelect.disabled = isAuto;
+    if (els.autoModelBadge) {
+      els.autoModelBadge.hidden = !isAuto;
+      const tierLabel = lastRoutedIntent ? (' (' + lastRoutedIntent + ')') : '';
+      els.autoModelBadge.textContent = 'Auto' + tierLabel + ' · ' + (lastRoutedModel || DEFAULT_MODEL);
+    }
+  }
+
+  function pickStrongDefaultModel(models) {
+    for (let i = 0; i < PREFERRED_MANUAL_MODELS.length; i++) {
+      if (models.indexOf(PREFERRED_MANUAL_MODELS[i]) !== -1) return PREFERRED_MANUAL_MODELS[i];
+    }
+    const nonSmall = models.find(function (m) { return !/(?:^|[-/])(?:7b|8b)\b/i.test(m); });
+    return nonSmall || models[0] || DEFAULT_MODEL;
+  }
+
+  /* ----------------------- Slash command autocomplete ---------------------- */
+  function hideSlashMenu() {
+    slashMatches = [];
+    slashSelected = 0;
+    if (els && els.slashMenu) {
+      els.slashMenu.hidden = true;
+      els.slashMenu.innerHTML = '';
+    }
+  }
+
+  function renderSlashMenu() {
+    if (!els || !els.slashMenu) return;
+    if (!slashMatches.length) {
+      hideSlashMenu();
+      return;
+    }
+    els.slashMenu.innerHTML = slashMatches.map(function (item, idx) {
+      const active = idx === slashSelected;
+      return (
+        '<button type="button" class="ai-slash-item' + (active ? ' is-active' : '') + '"' +
+          ' role="option" aria-selected="' + String(active) + '" data-slash-idx="' + idx + '">' +
+          '<span class="ai-slash-cmd">' + esc(item.command) + '</span>' +
+          '<span class="ai-slash-hint">' + esc(item.hint) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+    els.slashMenu.hidden = false;
+  }
+
+  function updateSlashAutocomplete() {
+    if (!els || !els.input || !els.slashMenu) return;
+    const val = String(els.input.value || '');
+    if (val.charAt(0) !== '/' || /\s/.test(val)) {
+      hideSlashMenu();
+      return;
+    }
+    const query = val.toLowerCase();
+    slashMatches = SLASH_COMMANDS.filter(function (c) {
+      return c.command.toLowerCase().startsWith(query);
+    });
+    if (!slashMatches.length) {
+      hideSlashMenu();
+      return;
+    }
+    if (slashSelected >= slashMatches.length) slashSelected = 0;
+    renderSlashMenu();
+  }
+
+  function acceptSlashCommand(idx) {
+    const item = slashMatches[idx != null ? idx : slashSelected];
+    if (!item || !els || !els.input) return false;
+    els.input.value = item.command + ' ';
+    hideSlashMenu();
+    els.input.focus();
+    try {
+      const len = els.input.value.length;
+      els.input.setSelectionRange(len, len);
+    } catch (_e) { /* ignored */ }
+    return true;
+  }
+
+  function dismissPopovers() {
+    let closedAny = false;
+    if (els && els.slashMenu && !els.slashMenu.hidden) {
+      hideSlashMenu();
+      closedAny = true;
+    }
+    if (els && els.menuPopover && !els.menuPopover.hidden) {
+      els.menuPopover.hidden = true;
+      if (els.btnMenu) els.btnMenu.setAttribute('aria-expanded', 'false');
+      closedAny = true;
+    }
+    if (els && els.keyDrawer && !els.keyDrawer.hidden) {
+      els.keyDrawer.hidden = true;
+      closedAny = true;
+    }
+    if (diagramModalEl && !diagramModalEl.hidden) {
+      closeDiagramZoom();
+      closedAny = true;
+    }
+    return closedAny;
   }
 
   function currentLessonLabel() {
@@ -106,9 +287,9 @@
     }
   }
 
-  function renderMarkdown(md) {
+  function renderMarkdown(md, opts) {
     if (JA.md && typeof JA.md.render === 'function') {
-      return JA.md.render(String(md || ''));
+      return JA.md.render(String(md || ''), opts || {});
     }
     return '<p>' + esc(String(md || '')) + '</p>';
   }
@@ -152,7 +333,7 @@
       if (msg.error) {
         return '<div class="ai-msg is-assistant is-error"><p>' + esc(msg.text) + '</p></div>';
       }
-      return '<div class="ai-msg is-assistant ai-prose">' + renderMarkdown(msg.text) + '</div>';
+      return '<div class="ai-msg is-assistant ai-prose">' + renderMarkdown(msg.text, { streaming: Boolean(msg.streaming) }) + '</div>';
     }).join('');
 
     els.messages.scrollTop = els.messages.scrollHeight;
@@ -222,6 +403,8 @@
   }
 
   function closePanel() {
+    abortActiveRequest('close');
+    closeDiagramZoom();
     if (!els || !els.panel) return;
     isOpen = false;
     isZoomed = false;
@@ -310,6 +493,7 @@
         return;
       }
 
+      availableModels = data.models.slice();
       const preferred = getSavedModel();
       els.modelSelect.innerHTML = '';
       data.models.forEach(function (id) {
@@ -322,9 +506,12 @@
       if (data.models.indexOf(preferred) !== -1) {
         els.modelSelect.value = preferred;
       } else {
-        els.modelSelect.value = data.models[0];
-        saveModel(data.models[0]);
+        const strongDefault = pickStrongDefaultModel(data.models);
+        els.modelSelect.value = strongDefault;
+        saveModel(strongDefault);
       }
+      lastRoutedModel = pickStrongDefaultModel(data.models);
+      syncModelModeUI();
       updateKeyStatus(data.models.length + ' modèles disponibles.');
     } catch (err) {
       updateKeyStatus('Erreur réseau : ' + (err && err.message ? err.message : String(err)), true);
@@ -332,25 +519,119 @@
   }
 
   async function requestAsk(payload) {
-    const res = await fetch('/api/ask', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        selectedText: payload.selectedText || '',
-        question: payload.question || '',
-        lessonTitle: currentLessonLabel(),
-        history: payload.history || [],
-        apiKey: els && els.keyInput ? els.keyInput.value.trim() : getSavedKey(),
-        model: els && els.modelSelect ? els.modelSelect.value : getSavedModel()
-      })
-    });
-    const data = await res.json().catch(function () { return {}; });
-    if (!res.ok) {
-      const err = new Error(data.error || ('Erreur (' + res.status + ')'));
-      err.status = res.status;
+    const controller = new AbortController();
+    const reqState = {
+      controller: controller,
+      abortReason: null,
+      timer: setTimeout(function () {
+        reqState.abortReason = 'timeout';
+        try { controller.abort(); } catch (_e) { /* ignored */ }
+      }, payload.timeoutMs || CLIENT_ASK_TIMEOUT_MS)
+    };
+    if (payload.trackActive) activeRequest = reqState;
+
+    try {
+      const modelMode = getSavedModelMode();
+      const res = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          selectedText: payload.selectedText || '',
+          question: payload.question || '',
+          lessonTitle: currentLessonLabel(),
+          history: payload.history || [],
+          stream: Boolean(payload.onDelta),
+          apiKey: els && els.keyInput ? els.keyInput.value.trim() : getSavedKey(),
+          modelMode: modelMode,
+          model: els && els.modelSelect ? els.modelSelect.value : getSavedModel(),
+          availableModels: availableModels
+        })
+      });
+
+      const contentType = String(res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok) {
+        const errData = await res.json().catch(function () { return {}; });
+        const err = new Error(errData.error || ('Erreur (' + res.status + ')'));
+        err.status = res.status;
+        throw err;
+      }
+
+      if (payload.onDelta && contentType.indexOf('text/event-stream') !== -1 && res.body && typeof res.body.getReader === 'function') {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        let fullText = '';
+
+        try {
+          while (true) {
+            const step = await reader.read();
+            if (step.done) break;
+            buf += decoder.decode(step.value, { stream: true });
+            const lines = buf.split('\n');
+            buf = lines.pop() || '';
+            for (let i = 0; i < lines.length; i++) {
+              const ln = lines[i].trim();
+              if (!ln.startsWith('data:')) continue;
+              const raw = ln.slice(5).trim();
+              if (!raw) continue;
+              let evt;
+              try {
+                evt = JSON.parse(raw);
+              } catch (_e) {
+                continue;
+              }
+              if (evt && evt.meta && typeof evt.meta.model === 'string') {
+                lastRoutedModel = evt.meta.model;
+                lastRoutedIntent = typeof evt.meta.intent === 'string' ? evt.meta.intent : '';
+                syncModelModeUI();
+              }
+              if (evt && evt.done && typeof evt.model === 'string') {
+                lastRoutedModel = evt.model;
+                if (typeof evt.intent === 'string') lastRoutedIntent = evt.intent;
+                syncModelModeUI();
+              }
+              if (evt && evt.error) {
+                throw new Error(String(evt.error));
+              }
+              if (evt && typeof evt.replace === 'string') {
+                fullText = evt.replace;
+                payload.onDelta(fullText);
+              } else if (evt && typeof evt.delta === 'string' && evt.delta) {
+                fullText += evt.delta;
+                payload.onDelta(fullText);
+              }
+            }
+          }
+        } finally {
+          try { reader.cancel().catch(function () {}); } catch (_e) { /* ignored */ }
+        }
+        return fullText.trim() || 'Aucune réponse retournée.';
+      }
+
+      const data = await res.json().catch(function () { return {}; });
+      if (data && typeof data.model === 'string' && data.model) {
+        lastRoutedModel = data.model;
+        if (typeof data.intent === 'string') lastRoutedIntent = data.intent;
+        syncModelModeUI();
+      }
+      return data.answer || 'Aucune réponse retournée.';
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        const abortErr = new Error(
+          reqState.abortReason === 'timeout'
+            ? 'Délai d’attente dépassé. Réessayez.'
+            : 'Réponse interrompue.'
+        );
+        abortErr.aborted = true;
+        abortErr.abortReason = reqState.abortReason || 'user';
+        throw abortErr;
+      }
       throw err;
+    } finally {
+      clearTimeout(reqState.timer);
+      if (activeRequest === reqState) activeRequest = null;
     }
-    return data.answer || 'Aucune réponse retournée.';
   }
 
   async function askFromQuick(questionText) {
@@ -374,7 +655,7 @@
         question: q,
         history: []
       });
-      els.quickAnswer.innerHTML = renderMarkdown(answer);
+      els.quickAnswer.innerHTML = renderMarkdown(answer, { streaming: false });
       clampQuickPopup();
 
       chatHistory.push({ role: 'user', text: q, quote: selectionSnapshot });
@@ -404,37 +685,71 @@
       return;
     }
 
-    const historyForApi = chatHistory.filter(function (m) { return !m.error; }).slice(-6);
+    const historyForApi = chatHistory
+      .filter(function (m) { return !m.error; })
+      .slice(-6)
+      .map(function (m) {
+        return {
+          role: m.role,
+          text: m.role === 'assistant' ? compactDiagramHistory(m.text) : m.text
+        };
+      });
     chatHistory.push({ role: 'user', text: q, quote: ctx });
     renderHistory();
 
-    const loadingEl = document.createElement('div');
-    loadingEl.className = 'ai-msg is-assistant';
-    loadingEl.innerHTML = '<p class="ai-thinking">Réflexion en cours…</p>';
-    els.messages.appendChild(loadingEl);
+    const streamingEl = document.createElement('div');
+    streamingEl.className = 'ai-msg is-assistant ai-prose';
+    streamingEl.innerHTML = '<p class="ai-thinking">Réflexion en cours…</p>';
+    els.messages.appendChild(streamingEl);
     els.messages.scrollTop = els.messages.scrollHeight;
 
-    isBusy = true;
-    els.sendBtn.disabled = true;
+    setBusyState(true);
+
+    let rafPending = false;
+    let latestPartial = '';
+    function flushStreamPreview() {
+      rafPending = false;
+      if (!latestPartial) return;
+      streamingEl.innerHTML = renderMarkdown(latestPartial, { streaming: true });
+      els.messages.scrollTop = els.messages.scrollHeight;
+    }
 
     try {
       const answer = await requestAsk({
         selectedText: ctx,
         question: q,
-        history: historyForApi
+        history: historyForApi,
+        trackActive: true,
+        onDelta: function (partial) {
+          latestPartial = partial;
+          if (!rafPending) {
+            rafPending = true;
+            if (typeof requestAnimationFrame === 'function') {
+              requestAnimationFrame(flushStreamPreview);
+            } else {
+              flushStreamPreview();
+            }
+          }
+        }
       });
-      chatHistory.push({ role: 'assistant', text: answer });
+      chatHistory.push({ role: 'assistant', text: answer, streaming: false });
       renderHistory();
     } catch (err) {
-      const msg = err && err.message ? err.message : String(err);
-      chatHistory.push({ role: 'assistant', text: msg, error: true });
-      renderHistory();
-      if (err && err.status === 401 && els.keyDrawer) {
-        els.keyDrawer.hidden = false;
+      if (err && err.aborted && err.abortReason !== 'timeout') {
+        if (err.abortReason === 'user' && latestPartial.trim()) {
+          chatHistory.push({ role: 'assistant', text: latestPartial.trim(), streaming: false });
+        }
+        renderHistory();
+      } else {
+        const msg = err && err.message ? err.message : String(err);
+        chatHistory.push({ role: 'assistant', text: msg, error: true });
+        renderHistory();
+        if (err && err.status === 401 && els.keyDrawer) {
+          els.keyDrawer.hidden = false;
+        }
       }
     } finally {
-      isBusy = false;
-      els.sendBtn.disabled = false;
+      setBusyState(false);
     }
   }
 
@@ -449,8 +764,62 @@
     askFromPanel('Explique cette sortie ou erreur Java et indique comment la corriger.', outputText.slice(0, 2000));
   }
 
-  /* ------------------------- Copie de code Markdown ------------------------ */
+  /* ------------------------- Zoom modal de schéma -------------------------- */
+  function closeDiagramZoom() {
+    if (!diagramModalEl) return;
+    diagramModalEl.hidden = true;
+    const body = diagramModalEl.querySelector('.diagram-modal-canvas');
+    if (body) body.innerHTML = '';
+  }
+
+  function openDiagramZoom(svgHtml, titleText) {
+    if (!svgHtml) return;
+    if (!diagramModalEl) {
+      diagramModalEl = document.createElement('div');
+      diagramModalEl.className = 'diagram-modal';
+      diagramModalEl.setAttribute('role', 'dialog');
+      diagramModalEl.setAttribute('aria-modal', 'true');
+      diagramModalEl.setAttribute('aria-label', 'Aperçu du schéma');
+      diagramModalEl.innerHTML =
+        '<div class="diagram-modal-card">' +
+          '<div class="diagram-modal-head">' +
+            '<span class="diagram-modal-title"></span>' +
+            '<button class="icon-btn xs" type="button" data-diagram-modal-close aria-label="Fermer" title="Fermer (Échap)">' +
+              '<svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
+            '</button>' +
+          '</div>' +
+          '<div class="diagram-modal-canvas"></div>' +
+        '</div>';
+      diagramModalEl.addEventListener('click', function (ev) {
+        if (ev.target === diagramModalEl || ev.target.closest('[data-diagram-modal-close]')) {
+          closeDiagramZoom();
+        }
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && diagramModalEl && !diagramModalEl.hidden) {
+          closeDiagramZoom();
+        }
+      });
+      document.body.appendChild(diagramModalEl);
+    }
+    const titleEl = diagramModalEl.querySelector('.diagram-modal-title');
+    const canvasEl = diagramModalEl.querySelector('.diagram-modal-canvas');
+    if (titleEl) titleEl.textContent = titleText || 'Schéma';
+    if (canvasEl) canvasEl.innerHTML = svgHtml;
+    diagramModalEl.hidden = false;
+  }
+
+  /* ------------------------- Copie de code & Zoom -------------------------- */
   function handleCopyClick(event) {
+    const zoomBtn = event.target.closest('[data-diagram-zoom]');
+    if (zoomBtn) {
+      const dBlock = zoomBtn.closest('.diagram-block');
+      const svg = dBlock ? dBlock.querySelector('svg.diagram-svg') : null;
+      const titleEl = dBlock ? dBlock.querySelector('.diagram-title') : null;
+      if (svg) openDiagramZoom(svg.outerHTML, titleEl ? titleEl.textContent : 'Schéma');
+      return;
+    }
+
     const btn = event.target.closest('[data-copy-code]');
     if (!btn) return;
     const block = btn.closest('.code-block');
@@ -484,6 +853,10 @@
       btnClose: $('#ai-btn-close'),
       keyDrawer: $('#ai-key-drawer'),
       keyInput: $('#ai-key-input'),
+      modelModeToggle: $('#ai-model-mode-toggle'),
+      modelModeText: $('#ai-model-mode-text'),
+      autoModelBadge: $('#ai-auto-model-badge'),
+      manualModelField: $('#ai-manual-model-field'),
       modelSelect: $('#ai-model-select'),
       keySave: $('#ai-key-save'),
       keyStatus: $('#ai-key-status'),
@@ -491,6 +864,7 @@
       contextText: $('#ai-context-text'),
       contextClear: $('#ai-context-clear'),
       messages: $('#ai-messages'),
+      slashMenu: $('#ai-slash-menu'),
       form: $('#ai-form'),
       input: $('#ai-input'),
       sendBtn: $('#ai-send'),
@@ -508,6 +882,7 @@
     const savedModel = getSavedModel();
     if (els.keyInput) els.keyInput.value = savedKey;
     if (els.modelSelect) els.modelSelect.value = savedModel;
+    syncModelModeUI();
     if (els.btnMenu && els.menuPopover) {
       const setMenuOpen = function (open) {
         els.menuPopover.hidden = !open;
@@ -520,12 +895,22 @@
       els.menuPopover.addEventListener('click', function () {
         setMenuOpen(false);
       });
-      document.addEventListener('click', function (event) {
-        if (!els.menuPopover.hidden && !els.menuPopover.contains(event.target) && event.target !== els.btnMenu) {
-          setMenuOpen(false);
-        }
-      });
     }
+
+    // Unified click-outside (pointerdown) dismissal for AI popovers, key drawer, and slash menu
+    document.addEventListener('pointerdown', function (event) {
+      const target = event.target;
+      if (els.menuPopover && !els.menuPopover.hidden && !els.menuPopover.contains(target) && !(els.btnMenu && els.btnMenu.contains(target))) {
+        els.menuPopover.hidden = true;
+        if (els.btnMenu) els.btnMenu.setAttribute('aria-expanded', 'false');
+      }
+      if (els.keyDrawer && !els.keyDrawer.hidden && !els.keyDrawer.contains(target) && !(els.btnKey && els.btnKey.contains(target)) && !(els.btnMenu && els.btnMenu.contains(target))) {
+        els.keyDrawer.hidden = true;
+      }
+      if (els.slashMenu && !els.slashMenu.hidden && !els.slashMenu.contains(target) && target !== els.input) {
+        hideSlashMenu();
+      }
+    });
     updateKeyStatus();
     updateTopicMeta();
     renderHistory();
@@ -555,8 +940,18 @@
 
     if (els.btnClear) {
       els.btnClear.addEventListener('click', function () {
+        abortActiveRequest('clear');
         chatHistory = [];
         renderHistory();
+      });
+    }
+
+    if (els.sendBtn) {
+      els.sendBtn.addEventListener('click', function (event) {
+        if (isBusy) {
+          event.preventDefault();
+          abortActiveRequest('user');
+        }
       });
     }
 
@@ -569,16 +964,30 @@
       });
     }
 
+    if (els.modelModeToggle) {
+      els.modelModeToggle.addEventListener('change', function () {
+        saveModelMode(els.modelModeToggle.checked ? 'auto' : 'manual');
+        syncModelModeUI();
+      });
+    }
+
     if (els.keySave) {
       els.keySave.addEventListener('click', async function () {
-        const val = els.keyInput.value.trim();
+        const val = els.keyInput ? els.keyInput.value.trim() : '';
         saveKey(val);
-        saveModel(els.modelSelect.value);
+        if (els.modelModeToggle) {
+          saveModelMode(els.modelModeToggle.checked ? 'auto' : 'manual');
+        }
+        if (els.modelSelect) saveModel(els.modelSelect.value);
+        syncModelModeUI();
         updateKeyStatus();
+        // Immediately collapse the key drawer and confirm visually
+        if (els.keyDrawer) els.keyDrawer.hidden = true;
         if (hasKey()) {
+          if (JA.toast) JA.toast('Paramètres IA enregistrés.');
           await loadModels();
         } else {
-          JA.toast('Clé Groq supprimée.');
+          if (JA.toast) JA.toast('Clé Groq supprimée.');
         }
       });
     }
@@ -610,9 +1019,42 @@
       });
     });
 
+    if (els.slashMenu) {
+      els.slashMenu.addEventListener('pointerdown', function (event) {
+        const item = event.target.closest('[data-slash-idx]');
+        if (!item) return;
+        event.preventDefault();
+        acceptSlashCommand(Number(item.getAttribute('data-slash-idx')));
+      });
+    }
+
+    if (els.input) {
+      els.input.addEventListener('input', updateSlashAutocomplete);
+      els.input.addEventListener('keydown', function (event) {
+        if (!els.slashMenu || els.slashMenu.hidden || !slashMatches.length) return;
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          slashSelected = (slashSelected + 1) % slashMatches.length;
+          renderSlashMenu();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          slashSelected = (slashSelected - 1 + slashMatches.length) % slashMatches.length;
+          renderSlashMenu();
+        } else if (event.key === 'Tab' || event.key === 'Enter') {
+          event.preventDefault();
+          acceptSlashCommand(slashSelected);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          hideSlashMenu();
+        }
+      });
+    }
+
     if (els.form) {
       els.form.addEventListener('submit', function (event) {
         event.preventDefault();
+        hideSlashMenu();
         const q = els.input.value.trim();
         if (!q && !activeContext) return;
         els.input.value = '';
@@ -691,11 +1133,17 @@
     close: closePanel,
     toggle: togglePanel,
     isOpen: function () { return isOpen; },
+    isBusy: function () { return isBusy; },
+    abortActive: abortActiveRequest,
+    compactHistory: compactDiagramHistory,
+    dismissPopovers: dismissPopovers,
+    getModelMode: getSavedModelMode,
     hasQuickPopupOpen: function () { return !!(els && els.quickPopup && !els.quickPopup.hidden); },
     hideQuickPopup: hideQuickPopup,
     updateKeyStatus: updateKeyStatus,
     updateTopicMeta: updateTopicMeta,
     syncPlacement: syncPlacement,
-    explainConsole: explainConsoleOutput
+    explainConsole: explainConsoleOutput,
+    renderMessage: renderMarkdown
   };
 })(window.JA = window.JA || {});

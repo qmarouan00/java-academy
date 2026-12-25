@@ -79,17 +79,184 @@
   function renderStructuredDiagram(raw) {
     const renderer = global.JavaAcademyDiagram;
     if (!renderer || !renderer.isStructuredSpec(raw)) return '';
-    return renderer.render(raw);
+    try {
+      return renderer.render(raw);
+    } catch (_e) {
+      return '';
+    }
   }
 
-  function codeBlockHtml(code, lang) {
-    const language = String(lang || 'text').toLowerCase().trim() || 'text';
-    if (language === 'diagram') {
-      const svg = renderStructuredDiagram(code);
-      if (svg) {
-        return '<div class="diagram-block"><div class="diagram-canvas">' + svg + '</div></div>';
+  function renderDiagramPending() {
+    return (
+      '<div class="diagram-block diagram-pending" role="status" aria-live="polite">' +
+        '<span class="diagram-pending-dot" aria-hidden="true"></span>' +
+        '<span class="diagram-pending-text">Génération du schéma…</span>' +
+      '</div>'
+    );
+  }
+
+  function renderDiagramFallback(code, reason) {
+    return (
+      '<div class="diagram-fallback">' +
+        '<div class="diagram-fallback-note">' + escapeHtml(reason || 'Impossible d’afficher ce schéma (JSON invalide).') + '</div>' +
+        '<div class="code-block diagram">' +
+          '<div class="code-head"><span class="code-lang">diagram</span>' +
+          '<button class="code-copy" type="button" data-copy-code>Copier</button></div>' +
+          '<pre><code>' + escapeHtml(code) + '</code></pre>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function extractOuterJsonObject(text) {
+    const start = text.indexOf('{');
+    if (start === -1) return '';
+    let depth = 0;
+    let inStr = false;
+    let escaped = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text.charAt(i);
+      if (inStr) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') {
+        inStr = true;
+      } else if (ch === '{') {
+        depth++;
+      } else if (ch === '}') {
+        depth--;
+        if (depth === 0) return text.slice(start, i + 1);
       }
     }
+    return text.slice(start);
+  }
+
+  /**
+   * Strict JSON parsing boundary (no regex JSON string mutation hacks).
+   * Extracts the outer balanced JSON object from a fenced/bare block and parses
+   * strictly with JSON.parse().
+   */
+  function parseDiagramJson(raw) {
+    const text = String(raw || '').replace(/^\uFEFF/, '').trim();
+    const candidate = extractOuterJsonObject(text);
+    if (!candidate) return { ok: false, error: 'no-json-object' };
+
+    try {
+      return { ok: true, spec: JSON.parse(candidate) };
+    } catch (err) {
+      return { ok: false, error: err && err.message ? err.message : 'invalid-json' };
+    }
+  }
+
+  function validateDiagramSpec(obj) {
+    const renderer = global.JavaAcademyDiagram;
+    if (renderer && typeof renderer.validateSpec === 'function') {
+      return renderer.validateSpec(obj);
+    }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      return { valid: false, reason: 'Objet JSON attendu.' };
+    }
+    const valid = Boolean(
+      (Array.isArray(obj.nodes) && obj.nodes.length > 0) ||
+      (Array.isArray(obj.boxes) && obj.boxes.length > 0) ||
+      (obj.root && typeof obj.root === 'object') ||
+      (String(obj.type || '').toLowerCase() === 'tree' && Array.isArray(obj.items) && obj.items.length > 0)
+    );
+    return valid ? { valid: true } : { valid: false, reason: 'Structure de schéma incomplète.' };
+  }
+
+  function looksLikeDiagramSpec(obj) {
+    return validateDiagramSpec(obj).valid;
+  }
+
+  function looksLikePartialDiagramJson(raw) {
+    const t = String(raw || '').trim();
+    return t.indexOf('{') !== -1 && /"(?:nodes|boxes|direction|edges|links|root)"\s*:/.test(t);
+  }
+
+  function renderParsedDiagram(spec) {
+    const renderer = global.JavaAcademyDiagram;
+    if (!renderer || typeof renderer.render !== 'function') return '';
+    try {
+      const svg = renderer.render(spec);
+      if (!svg) return '';
+      const titleText = spec.title ? String(spec.title).trim() : '';
+      const headHtml =
+        '<div class="diagram-head">' +
+          '<span class="diagram-title">' + escapeHtml(titleText || 'Schéma') + '</span>' +
+          '<button class="diagram-zoom-btn" type="button" data-diagram-zoom title="Agrandir le schéma" aria-label="Agrandir le schéma">Agrandir</button>' +
+        '</div>';
+      return '<div class="diagram-block">' + headHtml + '<div class="diagram-canvas">' + svg + '</div></div>';
+    } catch (_err) {
+      return '';
+    }
+  }
+
+  function renderDiagramFence(code, blockOpts) {
+    const opts = blockOpts || {};
+    if (opts.closed === false) {
+      if (opts.streaming === false) {
+        const salvaged = parseDiagramJson(code);
+        if (salvaged.ok && looksLikeDiagramSpec(salvaged.spec)) {
+          const svgBlock = renderParsedDiagram(salvaged.spec);
+          if (svgBlock) return svgBlock;
+        }
+        return renderDiagramFallback(code, 'Schéma incomplet (bloc non fermé).');
+      }
+      return renderDiagramPending();
+    }
+
+    const trimmed = String(code || '').trim();
+    if (!trimmed) {
+      return renderDiagramFallback(code, 'Schéma vide.');
+    }
+
+    // Structured JSON contract (strict JSON.parse + explicit schema validation)
+    if (trimmed.indexOf('{') !== -1) {
+      const parsed = parseDiagramJson(trimmed);
+      if (!parsed.ok) {
+        return renderDiagramFallback(code, 'Impossible d’afficher ce schéma (JSON invalide).');
+      }
+      const validation = validateDiagramSpec(parsed.spec);
+      if (!validation.valid) {
+        return renderDiagramFallback(code, 'Impossible d’afficher ce schéma (' + validation.reason + ').');
+      }
+      const rendered = renderParsedDiagram(parsed.spec);
+      if (rendered) return rendered;
+      return renderDiagramFallback(code, 'Erreur lors du rendu du schéma.');
+    }
+
+    // Structured DSL fallback (used in course chapters)
+    const svg = renderStructuredDiagram(trimmed);
+    if (svg) {
+      return '<div class="diagram-block"><div class="diagram-canvas">' + svg + '</div></div>';
+    }
+
+    return '';
+  }
+
+  function codeBlockHtml(code, lang, blockOpts) {
+    const language = String(lang || 'text').toLowerCase().trim() || 'text';
+    if (language === 'diagram' || language === 'diagram-json' || language === 'schema') {
+      const rendered = renderDiagramFence(code, blockOpts);
+      if (rendered) return rendered;
+    }
+
+    // Also intercept ```json or untagged fences when the model outputs our diagram JSON schema
+    if (language === 'json' || language === 'text') {
+      if (blockOpts && blockOpts.closed === false && blockOpts.streaming !== false && looksLikePartialDiagramJson(code)) {
+        return renderDiagramPending();
+      }
+      const parsed = parseDiagramJson(code);
+      if (parsed.ok && looksLikeDiagramSpec(parsed.spec)) {
+        const rendered = renderParsedDiagram(parsed.spec);
+        if (rendered) return rendered;
+      }
+    }
+
     const isJava = language === 'java' || language === 'jav';
     const isDiagram = language === 'diagram' || language === 'text' || language === 'txt' || language === 'ascii';
     const highlighted = isJava ? highlightJava(code) : escapeHtml(code);
@@ -182,7 +349,7 @@
   }
 
   /** Transforme un tableau de lignes Markdown en HTML. */
-  function parseBlocks(lines) {
+  function parseBlocks(lines, opts) {
     const out = [];
     let i = 0;
 
@@ -197,18 +364,97 @@
 
       // --- Bloc de code clôturé ---
       if (isFence(line)) {
-        const fenceMatch = line.match(/^\s*(```|~~~)\s*([\w+-]*)/);
+        const fenceMatch = line.match(/^\s*(```|~~~)\s*([\w+-]*)(.*)$/);
         const fence = fenceMatch[1];
         const lang = fenceMatch[2] || 'text';
+        const trailing = (fenceMatch[3] || '').trim();
         const buf = [];
+        let closed = false;
+        const closeLineRe = new RegExp('^\\s*' + fence);
+        const closeTailRe = new RegExp(fence + '\\s*$');
+
+        if (trailing) {
+          if (closeTailRe.test(trailing)) {
+            const inner = trailing.replace(closeTailRe, '').trim();
+            if (inner) buf.push(inner);
+            closed = true;
+          } else if (trailing.charAt(0) === '{') {
+            buf.push(trailing);
+          }
+        }
+
         i++;
-        while (i < lines.length && !new RegExp('^\\s*' + fence).test(lines[i])) {
+        while (!closed && i < lines.length) {
+          if (closeLineRe.test(lines[i])) {
+            closed = true;
+            i++; // fermeture
+            break;
+          }
+          if (closeTailRe.test(lines[i])) {
+            const beforeFence = lines[i].replace(closeTailRe, '');
+            if (beforeFence.trim()) buf.push(beforeFence);
+            closed = true;
+            i++;
+            break;
+          }
           buf.push(lines[i]);
           i++;
         }
-        i++; // fermeture
-        out.push(codeBlockHtml(buf.join('\n'), lang));
+        out.push(codeBlockHtml(buf.join('\n'), lang, {
+          closed: closed,
+          streaming: opts && typeof opts.streaming === 'boolean' ? opts.streaming : undefined
+        }));
         continue;
+      }
+
+      // --- Bloc JSON de schéma nu (si le modèle oublie les backticks ```diagram) ---
+      if (trimmed.charAt(0) === '{') {
+        let depth = 0;
+        let inStr = false;
+        let escaped = false;
+        let endIdx = -1;
+        for (let j = i; j < lines.length; j++) {
+          const ln = lines[j];
+          for (let c = 0; c < ln.length; c++) {
+            const ch = ln.charAt(c);
+            if (inStr) {
+              if (escaped) escaped = false;
+              else if (ch === '\\') escaped = true;
+              else if (ch === '"') inStr = false;
+              continue;
+            }
+            if (ch === '"') inStr = true;
+            else if (ch === '{') depth++;
+            else if (ch === '}') {
+              depth--;
+              if (depth === 0) {
+                endIdx = j;
+                break;
+              }
+            }
+          }
+          if (endIdx !== -1) break;
+        }
+
+        if (endIdx !== -1) {
+          const rawJsonBlock = lines.slice(i, endIdx + 1).join('\n');
+          const parsedBare = parseDiagramJson(rawJsonBlock);
+          if (parsedBare.ok && looksLikeDiagramSpec(parsedBare.spec)) {
+            const renderedBare = renderParsedDiagram(parsedBare.spec);
+            if (renderedBare) {
+              out.push(renderedBare);
+              i = endIdx + 1;
+              continue;
+            }
+          }
+        } else if (opts && opts.streaming === true) {
+          const partialBare = lines.slice(i).join('\n');
+          if (looksLikePartialDiagramJson(partialBare)) {
+            out.push(renderDiagramPending());
+            i = lines.length;
+            continue;
+          }
+        }
       }
 
       // --- Callout :::type Titre ... ::: ---
@@ -407,9 +653,9 @@
     return out.join('\n');
   }
 
-  function render(markdown) {
+  function render(markdown, options) {
     const lines = String(markdown == null ? '' : markdown).replace(/\r\n?/g, '\n').split('\n');
-    return parseBlocks(lines);
+    return parseBlocks(lines, options || {});
   }
 
   /** Version texte brut (pour la recherche, les extraits, etc.). */

@@ -570,9 +570,20 @@
     }
 
     if (palettePopover) {
-      document.addEventListener('click', function (event) {
+      document.addEventListener('pointerdown', function (event) {
         if (!palettePopover.hidden && !palettePopover.contains(event.target) && !(btnPalette && btnPalette.contains(event.target))) {
           setPalettePopoverOpen(false);
+        }
+      });
+    }
+
+    const projectPopover = $('#project-popover');
+    const btnProjectMenu = $('#btn-project-menu');
+    if (projectPopover) {
+      document.addEventListener('pointerdown', function (event) {
+        if (!projectPopover.hidden && !projectPopover.contains(event.target) && !(btnProjectMenu && btnProjectMenu.contains(event.target))) {
+          projectPopover.hidden = true;
+          if (btnProjectMenu) btnProjectMenu.setAttribute('aria-expanded', 'false');
         }
       });
     }
@@ -680,6 +691,14 @@
         }
         if (palettePopover && !palettePopover.hidden) {
           setPalettePopoverOpen(false);
+          return;
+        }
+        if (projectPopover && !projectPopover.hidden) {
+          projectPopover.hidden = true;
+          if (btnProjectMenu) btnProjectMenu.setAttribute('aria-expanded', 'false');
+          return;
+        }
+        if (JA.AI && JA.AI.dismissPopovers && JA.AI.dismissPopovers()) {
           return;
         }
         if (JA.AI && JA.AI.hasQuickPopupOpen()) {

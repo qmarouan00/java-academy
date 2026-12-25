@@ -463,51 +463,169 @@
     return parseFlowDsl(lines, meta);
   }
 
+  function normalizeSubList(value) {
+    if (Array.isArray(value)) {
+      return value.filter(function (v) { return v != null && String(v).trim() !== ''; }).map(String);
+    }
+    if (value != null && String(value).trim() !== '') {
+      return [String(value)];
+    }
+    return [];
+  }
+
+  function normalizeNestedBoxObj(box, idx) {
+    if (!box || typeof box !== 'object') return null;
+    const rawSub = box.sub != null ? box.sub : (box.sublabel != null ? box.sublabel : box.subtitle);
+    return {
+      id: String(box.id || ('b' + idx)),
+      label: String(box.label || box.id || ('Box ' + (idx + 1))),
+      sub: normalizeSubList(rawSub),
+      items: Array.isArray(box.items) ? box.items.filter(function (v) { return v != null; }).map(String) : [],
+      tone: normalizeTone(box.tone),
+      children: Array.isArray(box.children)
+        ? box.children.map(normalizeNestedBoxObj).filter(Boolean)
+        : []
+    };
+  }
+
+  function normalizeTreeItemObj(item, idx) {
+    if (typeof item === 'string') {
+      return { label: item, note: '', tone: 'default', children: [] };
+    }
+    if (!item || typeof item !== 'object') return null;
+    const label = item.label != null ? item.label : (item.name != null ? item.name : (item.title != null ? item.title : ('item-' + idx)));
+    return {
+      label: String(label),
+      note: item.note != null ? String(item.note) : (item.description != null ? String(item.description) : ''),
+      tone: normalizeTone(item.tone),
+      children: Array.isArray(item.children)
+        ? item.children.map(normalizeTreeItemObj).filter(Boolean)
+        : []
+    };
+  }
+
+  function normalizeGridPos(pos) {
+    if (!pos || typeof pos !== 'object' || Array.isArray(pos)) return null;
+    if (pos.col == null || pos.row == null) return null;
+    const col = Number(pos.col);
+    const row = Number(pos.row);
+    if (!isFinite(col) || !isFinite(row)) return null;
+    return { col: Math.max(0, Math.floor(col)), row: Math.max(0, Math.floor(row)) };
+  }
+
+  function normalizeDirection(raw) {
+    const d = String(raw || 'LR').toUpperCase().trim();
+    if (d === 'TB' || d === 'TD' || d === 'VERTICAL' || d === 'TOP-TO-BOTTOM' || d === 'TOP_TO_BOTTOM') {
+      return 'TB';
+    }
+    return 'LR';
+  }
+
   function normalizeObjectSpec(obj) {
+    if (!obj || typeof obj !== 'object') return null;
     const type = String(obj.type || 'flow').toLowerCase();
     if (type === 'nested') {
+      const rawBoxes = Array.isArray(obj.boxes) ? obj.boxes : (obj.root ? [obj.root] : []);
       return {
         type: 'nested',
-        title: obj.title || '',
-        caption: obj.caption || '',
-        boxes: Array.isArray(obj.boxes) ? obj.boxes : (obj.root ? [obj.root] : [])
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        boxes: rawBoxes.map(normalizeNestedBoxObj).filter(Boolean)
       };
     }
     if (type === 'tree') {
+      const rawItems = Array.isArray(obj.items) ? obj.items : (obj.root ? [obj.root] : []);
       return {
         type: 'tree',
-        title: obj.title || '',
-        caption: obj.caption || '',
-        items: Array.isArray(obj.items) ? obj.items : (obj.root ? [obj.root] : [])
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        items: rawItems.map(normalizeTreeItemObj).filter(Boolean)
       };
     }
-    const nodes = (obj.nodes || []).map(function (n) {
-      return {
-        id: String(n.id),
-        label: String(n.label || n.id),
-        sub: Array.isArray(n.sub) ? n.sub : (n.sub ? [String(n.sub)] : []),
-        items: Array.isArray(n.items) ? n.items.map(String) : [],
+    const nodes = [];
+    const nodeById = Object.create(null);
+    const nodeIdByLabel = Object.create(null);
+
+    function registerNode(n, idx) {
+      if (typeof n === 'string' && n.trim()) {
+        n = { id: n.trim(), label: n.trim() };
+      }
+      if (!n || typeof n !== 'object') return;
+      const rawId = n.id != null ? n.id : (n.key != null ? n.key : ('n' + idx));
+      const id = String(rawId).trim() || ('n' + idx);
+      const rawLabel = n.label != null ? n.label : (n.title != null ? n.title : (n.name != null ? n.name : (n.text != null ? n.text : id)));
+      const label = String(rawLabel).trim() || id;
+      const rawSub = n.sub != null ? n.sub : (n.sublabel != null ? n.sublabel : (n.subtitle != null ? n.subtitle : (n.description != null ? n.description : n.desc)));
+      const rawItems = Array.isArray(n.items)
+        ? n.items.filter(function (v) { return v != null && String(v).trim() !== ''; }).map(String)
+        : (typeof n.items === 'string' && n.items.trim() ? [n.items.trim()] : []);
+      const normalized = {
+        id: id,
+        label: label,
+        sub: normalizeSubList(rawSub),
+        items: rawItems,
         note: n.note ? String(n.note) : '',
         tone: normalizeTone(n.tone),
-        pos: n.pos || null
+        pos: normalizeGridPos(n.pos)
       };
-    });
-    const edges = (obj.edges || []).map(function (e) {
-      return {
-        from: String(e.from),
-        to: String(e.to),
-        label: e.label ? String(e.label) : '',
-        reverseLabel: e.reverseLabel ? String(e.reverseLabel) : '',
+      if (!nodeById[id]) {
+        nodeById[id] = normalized;
+        nodeIdByLabel[label.toLowerCase()] = id;
+        nodes.push(normalized);
+      }
+    }
+
+    if (Array.isArray(obj.nodes)) {
+      obj.nodes.forEach(registerNode);
+    } else if (obj.nodes && typeof obj.nodes === 'object') {
+      Object.keys(obj.nodes).forEach(function (k, idx) {
+        const val = obj.nodes[k];
+        if (val && typeof val === 'object') {
+          registerNode(Object.assign({ id: k }, val), idx);
+        } else {
+          registerNode({ id: k, label: String(val || k) }, idx);
+        }
+      });
+    }
+
+    function resolveEndpoint(raw) {
+      const key = raw != null ? String(raw).trim() : '';
+      if (!key) return '';
+      if (nodeById[key]) return key;
+      const byLabel = nodeIdByLabel[key.toLowerCase()];
+      if (byLabel) return byLabel;
+      registerNode({ id: key, label: key }, nodes.length);
+      return key;
+    }
+
+    const rawEdges = Array.isArray(obj.edges) ? obj.edges
+      : (Array.isArray(obj.links) ? obj.links
+        : (Array.isArray(obj.connections) ? obj.connections : []));
+
+    const edges = [];
+    rawEdges.forEach(function (e) {
+      if (!e || typeof e !== 'object') return;
+      const rawFrom = e.from != null ? e.from : (e.source != null ? e.source : (e.src != null ? e.src : e.start));
+      const rawTo = e.to != null ? e.to : (e.target != null ? e.target : (e.dst != null ? e.dst : e.end));
+      const from = resolveEndpoint(rawFrom);
+      const to = resolveEndpoint(rawTo);
+      if (!from || !to || from === to) return;
+      edges.push({
+        from: from,
+        to: to,
+        label: e.label != null ? String(e.label) : (e.text != null ? String(e.text) : ''),
+        reverseLabel: e.reverseLabel != null ? String(e.reverseLabel) : '',
         bidirectional: Boolean(e.bidirectional),
         dashed: Boolean(e.dashed),
         undirected: Boolean(e.undirected)
-      };
+      });
     });
+
     return {
       type: 'flow',
-      dir: String(obj.dir || obj.direction || 'LR').toUpperCase() === 'TB' ? 'TB' : 'LR',
-      title: obj.title || '',
-      caption: obj.caption || '',
+      dir: normalizeDirection(obj.dir || obj.direction || obj.orientation || obj.rankdir || 'LR'),
+      title: obj.title ? String(obj.title) : '',
+      caption: obj.caption ? String(obj.caption) : '',
       nodes: nodes,
       edges: edges
     };
@@ -516,6 +634,37 @@
   /* ------------------------------------------------------------------------
      2. Shared SVG Helpers
      ------------------------------------------------------------------------ */
+
+  function validateSpec(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      return { valid: false, reason: 'Objet JSON attendu.' };
+    }
+    const type = String(obj.type || 'flow').toLowerCase().trim();
+    if (type === 'nested') {
+      const boxes = Array.isArray(obj.boxes) ? obj.boxes : (obj.root ? [obj.root] : null);
+      if (!boxes || !boxes.length) return { valid: false, reason: 'Champ "boxes" manquant ou vide.' };
+      return { valid: true };
+    }
+    if (type === 'tree') {
+      const items = Array.isArray(obj.items) ? obj.items : (obj.root ? [obj.root] : null);
+      if (!items || !items.length) return { valid: false, reason: 'Champ "items" manquant ou vide.' };
+      return { valid: true };
+    }
+    const rawDir = obj.direction != null ? obj.direction : (obj.dir != null ? obj.dir : (obj.orientation != null ? obj.orientation : obj.rankdir));
+    if (rawDir != null && typeof rawDir !== 'string') {
+      return { valid: false, reason: 'Champ "direction" invalide.' };
+    }
+    const hasNodesArray = Array.isArray(obj.nodes) && obj.nodes.length > 0;
+    const hasNodesMap = Boolean(obj.nodes && typeof obj.nodes === 'object' && !Array.isArray(obj.nodes) && Object.keys(obj.nodes).length > 0);
+    if (!hasNodesArray && !hasNodesMap) {
+      return { valid: false, reason: 'Champ "nodes" manquant ou vide.' };
+    }
+    const rawEdges = obj.edges != null ? obj.edges : (obj.links != null ? obj.links : obj.connections);
+    if (rawEdges != null && !Array.isArray(rawEdges)) {
+      return { valid: false, reason: 'Champ "edges" doit être un tableau.' };
+    }
+    return { valid: true };
+  }
 
   function makeDefs(uid) {
     return (
@@ -530,14 +679,82 @@
     );
   }
 
-  function renderPill(cx, cy, text, bounds) {
-    const label = String(text || '').trim();
-    if (!label) return '';
+  const PILL_MAX_CHARS_PER_LINE = 24;
+  const PILL_MAX_LINES = 2;
+
+  function wrapPillLines(text) {
+    const label = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!label) return { lines: [], truncated: false, full: '' };
+    if (label.length <= PILL_MAX_CHARS_PER_LINE) {
+      return { lines: [label], truncated: false, full: label };
+    }
+    const words = label.split(' ');
+    const lines = [];
+    let current = '';
+    let truncated = false;
+
+    for (let i = 0; i < words.length; i++) {
+      let word = words[i];
+      if (word.length > PILL_MAX_CHARS_PER_LINE) {
+        if (current) {
+          lines.push(current);
+          current = '';
+          if (lines.length >= PILL_MAX_LINES) {
+            truncated = true;
+            break;
+          }
+        }
+        word = word.slice(0, PILL_MAX_CHARS_PER_LINE - 1) + '…';
+        truncated = true;
+      }
+      const candidate = current ? (current + ' ' + word) : word;
+      if (candidate.length <= PILL_MAX_CHARS_PER_LINE) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        if (lines.length >= PILL_MAX_LINES) {
+          truncated = true;
+          current = '';
+          break;
+        }
+        current = word;
+      }
+    }
+    if (current && lines.length < PILL_MAX_LINES) {
+      lines.push(current);
+    } else if (current) {
+      truncated = true;
+    }
+    if (truncated && lines.length) {
+      const last = lines[lines.length - 1];
+      if (!last.endsWith('…')) {
+        lines[lines.length - 1] = last.slice(0, Math.max(1, PILL_MAX_CHARS_PER_LINE - 1)).replace(/\s+$/, '') + '…';
+      }
+    }
+    return { lines: lines, truncated: truncated, full: label };
+  }
+
+  function measurePill(text) {
+    const wrapped = wrapPillLines(text);
+    if (!wrapped.lines.length) return { w: 0, h: 0, lines: [], truncated: false, full: '' };
     const fontSize = 11;
-    const textW = measureText(label, fontSize, true, false);
+    let maxTextW = 0;
+    for (let i = 0; i < wrapped.lines.length; i++) {
+      const lw = measureText(wrapped.lines[i], fontSize, true, false);
+      if (lw > maxTextW) maxTextW = lw;
+    }
     const padX = 8;
-    const w = Math.max(24, textW + padX * 2);
-    const h = 20;
+    const lineH = 13.5;
+    const w = Math.max(24, maxTextW + padX * 2);
+    const h = wrapped.lines.length === 1 ? 20 : Math.ceil(wrapped.lines.length * lineH + 8);
+    return { w: w, h: h, lines: wrapped.lines, truncated: wrapped.truncated, full: wrapped.full };
+  }
+
+  function renderPill(cx, cy, text, bounds) {
+    const m = measurePill(text);
+    if (!m.lines.length) return '';
+    const w = m.w;
+    const h = m.h;
     const x = Math.round(cx - w / 2);
     const y = Math.round(cy - h / 2);
 
@@ -545,12 +762,27 @@
       bounds.expand(x, y, x + w, y + h);
     }
 
+    const titleTag = '<title>' + escapeXml(m.full) + '</title>';
+    let textHtml = '';
+    if (m.lines.length === 1) {
+      textHtml = '<text x="' + Math.round(cx) + '" y="' + Math.round(cy + 3.5) + '" text-anchor="middle" class="dg-pill-text">' +
+        escapeXml(m.lines[0]) +
+      '</text>';
+    } else {
+      const lineH = 13.5;
+      const firstY = cy - ((m.lines.length - 1) * lineH) / 2 + 3.5;
+      for (let i = 0; i < m.lines.length; i++) {
+        textHtml += '<text x="' + Math.round(cx) + '" y="' + Math.round(firstY + i * lineH) + '" text-anchor="middle" class="dg-pill-text">' +
+          escapeXml(m.lines[i]) +
+        '</text>';
+      }
+    }
+
     return (
       '<g class="dg-pill">' +
+        titleTag +
         '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" class="dg-pill-bg"/>' +
-        '<text x="' + Math.round(cx) + '" y="' + Math.round(cy + 3.5) + '" text-anchor="middle" class="dg-pill-text">' +
-          escapeXml(label) +
-        '</text>' +
+        textHtml +
       '</g>'
     );
   }
@@ -571,20 +803,24 @@
   }
 
   function wrapSvg(innerHtml, bounds, pad, ariaLabel) {
-    if (!isFinite(bounds.minX)) {
+    if (!isFinite(bounds.minX) || !isFinite(bounds.maxX) || !isFinite(bounds.minY) || !isFinite(bounds.maxY)) {
       return '';
     }
     const vx = Math.floor(bounds.minX - pad);
     const vy = Math.floor(bounds.minY - pad);
     const vw = Math.ceil((bounds.maxX - bounds.minX) + pad * 2);
     const vh = Math.ceil((bounds.maxY - bounds.minY) + pad * 2);
+    if (!isFinite(vw) || !isFinite(vh) || vw <= 0 || vh <= 0) {
+      return '';
+    }
+    const minW = Math.round(vw * MIN_SCALE);
     const labelAttr = ariaLabel ? ' aria-label="' + escapeXml(ariaLabel) + '"' : '';
 
     return (
       '<svg class="diagram-svg" xmlns="http://www.w3.org/2000/svg" role="img"' + labelAttr +
       ' viewBox="' + vx + ' ' + vy + ' ' + vw + ' ' + vh + '"' +
       ' width="' + vw + '" height="' + vh + '"' +
-      ' style="max-width: 100%; height: auto; min-width: ' + Math.round(vw * MIN_SCALE) + 'px;">' +
+      ' style="--dg-w:' + vw + 'px;--dg-min-w:' + minW + 'px;aspect-ratio:' + vw + '/' + vh + ';">' +
         innerHtml +
       '</svg>'
     );
@@ -594,34 +830,93 @@
      3. Flow / Graph Renderer (LR & TB)
      ------------------------------------------------------------------------ */
 
+  function wrapNodeLines(text, maxChars, maxLines) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    if (clean.length <= maxChars) return [clean];
+    const words = clean.split(' ');
+    const lines = [];
+    let current = '';
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      const candidate = current ? (current + ' ' + word) : word;
+      if (candidate.length <= maxChars) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        if (maxLines && lines.length >= maxLines) {
+          const last = lines[lines.length - 1];
+          if (!last.endsWith('…')) {
+            lines[lines.length - 1] = last.slice(0, Math.max(1, maxChars - 1)).replace(/\s+$/, '') + '…';
+          }
+          return lines;
+        }
+        current = word;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
   function sizeFlowNode(node) {
-    const padX = 16; // 32px total horizontal padding
-    const padY = 12;
+    const padX = 24; // 48px total horizontal padding
+    const padY = 16; // 32px total vertical padding
     const titleSize = 13.5;
     const subSize = 11.5;
     const itemSize = 12;
+    const titleLineH = 19;
+    const subLineH = 17;
+    const itemLineH = 21;
 
-    let maxW = measureText(node.label, titleSize, false, true);
+    const titleLines = wrapNodeLines(node.label, 28, 3);
+    const subLines = [];
     for (let i = 0; i < node.sub.length; i++) {
-      const w = measureText(node.sub[i], subSize, true, false);
-      if (w > maxW) maxW = w;
+      wrapNodeLines(node.sub[i], 34, 2).forEach(function (ln) { subLines.push(ln); });
     }
+    const itemLines = [];
     for (let i = 0; i < node.items.length; i++) {
-      const w = measureText(node.items[i], itemSize, true, false) + 16; // bullet + gap
+      const wrapped = wrapNodeLines(node.items[i], 32, 2);
+      wrapped.forEach(function (ln, li) {
+        itemLines.push({ text: ln, isBullet: li === 0 });
+      });
+    }
+
+    let maxW = 0;
+    titleLines.forEach(function (ln) {
+      const w = measureText(ln, titleSize, false, true);
       if (w > maxW) maxW = w;
+    });
+    subLines.forEach(function (ln) {
+      const w = measureText(ln, subSize, true, false);
+      if (w > maxW) maxW = w;
+    });
+    itemLines.forEach(function (it) {
+      const w = measureText(it.text, itemSize, true, false) + 18;
+      if (w > maxW) maxW = w;
+    });
+
+    const width = Math.max(140, Math.ceil(maxW + padX * 2));
+
+    let height = padY * 2 + Math.max(1, titleLines.length) * titleLineH;
+    if (subLines.length) {
+      height += 6 + subLines.length * subLineH;
+    }
+    if (itemLines.length) {
+      height += 14 + itemLines.length * itemLineH; // divider + bullets
     }
 
-    const width = Math.max(120, Math.ceil(maxW + padX * 2));
-
-    let height = padY * 2 + 18; // title
-    if (node.sub.length) {
-      height += 4 + node.sub.length * 16;
-    }
-    if (node.items.length) {
-      height += 12 + node.items.length * 20; // divider + bullets
-    }
-
-    return { w: width, h: Math.ceil(height) };
+    return {
+      w: width,
+      h: Math.ceil(height),
+      padX: padX,
+      padY: padY,
+      titleLineH: titleLineH,
+      subLineH: subLineH,
+      itemLineH: itemLineH,
+      titleLines: titleLines.length ? titleLines : [String(node.label || node.id)],
+      subLines: subLines,
+      itemLines: itemLines
+    };
   }
 
   function layoutFlow(spec) {
@@ -637,6 +932,7 @@
         index: idx,
         w: dim.w,
         h: dim.h,
+        dim: dim,
         layer: 0,
         order: 0,
         x: 0,
@@ -731,6 +1027,7 @@
     const layerGaps = [];
     for (let l = 0; l < layers.length - 1; l++) {
       let maxLabelW = 0;
+      let maxLabelH = 0;
       let hasAnyLabel = false;
       edges.forEach(function (e, idx) {
         if (backEdges[idx]) return;
@@ -739,23 +1036,27 @@
         if (u.layer === l && v.layer === l + 1) {
           if (e.label) {
             hasAnyLabel = true;
-            maxLabelW = Math.max(maxLabelW, measureText(e.label, 11, true, false) + 20);
+            const pm = measurePill(e.label);
+            maxLabelW = Math.max(maxLabelW, pm.w + 4);
+            maxLabelH = Math.max(maxLabelH, pm.h);
           }
           if (e.reverseLabel) {
             hasAnyLabel = true;
-            maxLabelW = Math.max(maxLabelW, measureText(e.reverseLabel, 11, true, false) + 20);
+            const pm = measurePill(e.reverseLabel);
+            maxLabelW = Math.max(maxLabelW, pm.w + 4);
+            maxLabelH = Math.max(maxLabelH, pm.h);
           }
         }
       });
       if (isLR) {
-        layerGaps.push(Math.max(56, hasAnyLabel ? maxLabelW + 40 : 56));
+        layerGaps.push(Math.max(96, hasAnyLabel ? maxLabelW + 56 : 96));
       } else {
-        layerGaps.push(hasAnyLabel ? 58 : 44);
+        layerGaps.push(Math.max(96, hasAnyLabel ? maxLabelH + 56 : 96));
       }
     }
 
-    // Sibling spacing inside a layer
-    const siblingGap = isLR ? 24 : 28;
+    // Guaranteed sibling spacing inside a layer (>= 36px)
+    const siblingGap = isLR ? 36 : 40;
 
     // Measure each layer's primary size (width for LR, height for TB) and cross size
     const layerMainSizes = layers.map(function (group) {
@@ -837,6 +1138,7 @@
 
   function renderFlowNode(info, bounds) {
     const n = info.node;
+    const dim = info.dim;
     const x = info.x;
     const y = info.y;
     const w = info.w;
@@ -845,38 +1147,44 @@
     bounds.expand(x, y, x + w, y + h);
 
     let svg = '<g class="dg-node dg-tone-' + n.tone + '">';
-    svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" class="dg-box"/>';
+    svg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" class="dg-box"/>';
 
     const cx = Math.round(x + w / 2);
-    let ty = y + 25;
+    let ty = y + dim.padY + 13;
 
-    // Title
-    svg += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" class="dg-title">' + escapeXml(n.label) + '</text>';
+    // Wrapped title lines
+    for (let i = 0; i < dim.titleLines.length; i++) {
+      if (i > 0) ty += dim.titleLineH;
+      svg += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" class="dg-title">' + escapeXml(dim.titleLines[i]) + '</text>';
+    }
 
-    // Subtitles
-    if (n.sub.length) {
-      ty += 4;
-      for (let i = 0; i < n.sub.length; i++) {
-        ty += 16;
-        svg += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" class="dg-sub">' + escapeXml(n.sub[i]) + '</text>';
+    // Wrapped subtitle lines
+    if (dim.subLines.length) {
+      ty += 6;
+      for (let i = 0; i < dim.subLines.length; i++) {
+        ty += dim.subLineH;
+        svg += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" class="dg-sub">' + escapeXml(dim.subLines[i]) + '</text>';
       }
     }
 
-    // Bullet items inside node
-    if (n.items.length) {
-      const sepY = ty + 9;
-      svg += '<line x1="' + (x + 12) + '" y1="' + sepY + '" x2="' + (x + w - 12) + '" y2="' + sepY + '" class="dg-divider"/>';
-      let iy = sepY + 17;
-      for (let i = 0; i < n.items.length; i++) {
-        svg += '<circle cx="' + (x + 18) + '" cy="' + (iy - 4) + '" r="2.2" class="dg-bullet-dot"/>';
-        svg += '<text x="' + (x + 26) + '" y="' + iy + '" text-anchor="start" class="dg-item">' + escapeXml(n.items[i]) + '</text>';
-        iy += 20;
+    // Wrapped bullet items inside node
+    if (dim.itemLines.length) {
+      const sepY = ty + 10;
+      svg += '<line x1="' + (x + 14) + '" y1="' + sepY + '" x2="' + (x + w - 14) + '" y2="' + sepY + '" class="dg-divider"/>';
+      let iy = sepY + 18;
+      for (let i = 0; i < dim.itemLines.length; i++) {
+        const it = dim.itemLines[i];
+        if (it.isBullet) {
+          svg += '<circle cx="' + (x + dim.padX) + '" cy="' + (iy - 4) + '" r="2.2" class="dg-bullet-dot"/>';
+        }
+        svg += '<text x="' + (x + dim.padX + 10) + '" y="' + iy + '" text-anchor="start" class="dg-item">' + escapeXml(it.text) + '</text>';
+        iy += dim.itemLineH;
       }
     }
 
     // Optional external side note (placed cleanly to the right of the node)
     if (n.note) {
-      const nx = x + w + 14;
+      const nx = x + w + 16;
       const ny = Math.round(y + h / 2 + 4);
       svg += '<text x="' + nx + '" y="' + ny + '" text-anchor="start" class="dg-note">' + escapeXml(n.note) + '</text>';
       bounds.expand(nx, ny - 12, nx + info.noteW + 4, ny + 4);
@@ -890,17 +1198,18 @@
     return Math.max(min, Math.min(max, val));
   }
 
-  function renderFlowEdge(e, idx, layout, uid, bounds, allNodes) {
+  function renderFlowEdge(e, idx, layout, uid, bounds, allNodes, parallelOffset, edgePaths, labelPills) {
     const u = layout.byId[e.from];
     const v = layout.byId[e.to];
     const isLR = layout.isLR;
     const isBack = Boolean(layout.backEdges[idx]);
+    const pOff = parallelOffset || 0;
 
     const dashAttr = e.dashed ? ' stroke-dasharray="5 4"' : '';
     const arrowUrl = 'url(#' + uid + '-arrow)';
 
-    // Helper to draw one cubic curve + optional pill
-    function drawSegment(x1, y1, cx1, cy1, cx2, cy2, x2, y2, startArrow, endArrow, labelText) {
+    // Helper to draw one cubic curve into bottom edge layer + optional pill into top label layer
+    function drawSegment(x1, y1, cx1, cy1, cx2, cy2, x2, y2, startArrow, endArrow, labelText, pillDx, pillDy) {
       const mStart = startArrow ? ' marker-start="' + arrowUrl + '"' : '';
       const mEnd = endArrow ? ' marker-end="' + arrowUrl + '"' : '';
       const d = 'M ' + Math.round(x1) + ' ' + Math.round(y1) +
@@ -911,95 +1220,97 @@
       bounds.expand(Math.min(x1, x2, cx1, cx2), Math.min(y1, y2, cy1, cy2),
                     Math.max(x1, x2, cx1, cx2), Math.max(y1, y2, cy1, cy2));
 
-      let out = '<path d="' + d + '" class="dg-edge"' + dashAttr + mStart + mEnd + '/>';
+      edgePaths.push('<path d="' + d + '" class="dg-edge"' + dashAttr + mStart + mEnd + '/>');
       if (labelText) {
-        // Point at t = 0.5 on cubic Bézier
-        const mx = 0.125 * x1 + 0.375 * cx1 + 0.375 * cx2 + 0.125 * x2;
-        const my = 0.125 * y1 + 0.375 * cy1 + 0.375 * cy2 + 0.125 * y2;
-        out += renderPill(mx, my, labelText, bounds);
+        const mx = 0.125 * x1 + 0.375 * cx1 + 0.375 * cx2 + 0.125 * x2 + (pillDx || 0);
+        const my = 0.125 * y1 + 0.375 * cy1 + 0.375 * cy2 + 0.125 * y2 + (pillDy || 0);
+        const pill = renderPill(mx, my, labelText, bounds);
+        if (pill) labelPills.push(pill);
       }
-      return out;
     }
 
     // Same-layer edge (vertical in LR, horizontal in TB)
     if (u.layer === v.layer) {
       if (isLR) {
         const down = v.y > u.y;
-        const x = Math.round(u.x + u.w / 2);
+        const x = clamp(Math.round(u.x + u.w / 2 + pOff), u.x + 16, u.x + u.w - 16);
         const y1 = down ? u.y + u.h : u.y;
         const y2 = down ? v.y : v.y + v.h;
         const midY = (y1 + y2) / 2;
-        return drawSegment(x, y1, x, midY, x, midY, x, y2, e.bidirectional, !e.undirected, e.label);
+        drawSegment(x, y1, x + pOff * 0.5, midY, x + pOff * 0.5, midY, x, y2, e.bidirectional, !e.undirected, e.label);
+        return;
       } else {
         const right = v.x > u.x;
-        const y = Math.round(u.y + u.h / 2);
+        const y = clamp(Math.round(u.y + u.h / 2 + pOff), u.y + 16, u.y + u.h - 16);
         const x1 = right ? u.x + u.w : u.x;
         const x2 = right ? v.x : v.x + v.w;
         const midX = (x1 + x2) / 2;
-        return drawSegment(x1, y, midX, y, midX, y, x2, y, e.bidirectional, !e.undirected, e.label);
+        drawSegment(x1, y, midX, y + pOff * 0.5, midX, y + pOff * 0.5, x2, y, e.bidirectional, !e.undirected, e.label);
+        return;
       }
     }
 
     // Back-edge (cycle or right-to-left / bottom-to-top edge)
     if (isBack || v.layer < u.layer) {
       if (isLR) {
-        // Adjacent right-to-left on the same horizontal band -> direct clean arrow
         const sameBand = Math.abs((u.y + u.h / 2) - (v.y + v.h / 2)) < Math.max(u.h, v.h) * 0.75;
         if (sameBand && u.layer === v.layer + 1 && u.x > v.x + v.w) {
           const x1 = u.x;
           const x2 = v.x + v.w;
-          const y1 = u.y + u.h / 2;
-          const y2 = v.y + v.h / 2;
-          const dx = Math.max(18, (x1 - x2) * 0.45);
-          return drawSegment(x1, y1, x1 - dx, y1, x2 + dx, y2, x2, y2, e.bidirectional, !e.undirected, e.label);
+          const y1 = clamp(u.y + u.h / 2 + pOff, u.y + 14, u.y + u.h - 14);
+          const y2 = clamp(v.y + v.h / 2 + pOff, v.y + 14, v.y + v.h - 14);
+          const dx = Math.max(24, (x1 - x2) * 0.45);
+          drawSegment(x1, y1, x1 - dx, y1, x2 + dx, y2, x2, y2, e.bidirectional, !e.undirected, e.label);
+          return;
         }
-        // Otherwise route cleanly below all nodes
         let maxBottom = 0;
         allNodes.forEach(function (n) {
           if (n.y + n.h > maxBottom) maxBottom = n.y + n.h;
         });
-        const arcY = maxBottom + 36;
+        const arcY = maxBottom + 44 + Math.abs(pOff);
         const x1 = u.x + u.w / 2;
         const y1 = u.y + u.h;
         const x2 = v.x + v.w / 2;
         const y2 = v.y + v.h;
-        return drawSegment(x1, y1, x1, arcY, x2, arcY, x2, y2, e.bidirectional, !e.undirected, e.label);
+        drawSegment(x1, y1, x1, arcY, x2, arcY, x2, y2, e.bidirectional, !e.undirected, e.label);
+        return;
       } else {
-        // Adjacent bottom-to-top in different columns (e.g., MVC diamond cycle) -> smooth L-curve
         if (u.layer === v.layer + 1 && Math.abs((u.x + u.w / 2) - (v.x + v.w / 2)) > 40) {
           const goingRight = (v.x + v.w / 2) > (u.x + u.w / 2);
           const x1 = goingRight ? u.x + u.w : u.x;
           const y1 = u.y + u.h / 2;
           const x2 = v.x + v.w / 2;
           const y2 = v.y + v.h;
-          return drawSegment(x1, y1, x2, y1, x2, y1, x2, y2, e.bidirectional, !e.undirected, e.label);
+          drawSegment(x1, y1, x2, y1, x2, y1, x2, y2, e.bidirectional, !e.undirected, e.label);
+          return;
         }
-        // Adjacent bottom-to-top going upward from side node into top node
         if (u.layer === v.layer + 1 && u.y > v.y + v.h) {
-          const x1 = u.x + u.w / 2;
+          const x1 = clamp(u.x + u.w / 2 + pOff, u.x + 18, u.x + u.w - 18);
           const y1 = u.y;
-          const x2 = v.x + v.w / 2;
+          const x2 = clamp(v.x + v.w / 2 + pOff, v.x + 18, v.x + v.w - 18);
           const y2 = v.y + v.h;
-          const dy = Math.max(18, (y1 - y2) * 0.48);
-          return drawSegment(x1, y1, x1, y1 - dy, x2, y2 + dy, x2, y2, e.bidirectional, !e.undirected, e.label);
+          const dy = Math.max(24, (y1 - y2) * 0.48);
+          const pillDx = pOff ? (pOff > 0 ? 18 : -18) : 0;
+          drawSegment(x1, y1, x1, y1 - dy, x2, y2 + dy, x2, y2, e.bidirectional, !e.undirected, e.label, pillDx, 0);
+          return;
         }
-        // General vertical back-edge: route along the outer margin
         const goRight = (u.x + u.w / 2) >= (v.x + v.w / 2);
         if (goRight) {
           const x1 = u.x + u.w;
           const y1 = u.y + u.h / 2;
           const x2 = v.x + v.w;
           const y2 = v.y + v.h / 2;
-          const bulge = Math.max(x1, x2) + 46;
-          return drawSegment(x1, y1, bulge, y1, bulge, y2, x2, y2, e.bidirectional, !e.undirected, e.label);
+          const bulge = Math.max(x1, x2) + 54 + Math.abs(pOff);
+          drawSegment(x1, y1, bulge, y1, bulge, y2, x2, y2, e.bidirectional, !e.undirected, e.label);
         } else {
           const x1 = u.x;
           const y1 = u.y + u.h / 2;
           const x2 = v.x;
           const y2 = v.y + v.h / 2;
-          const bulge = Math.min(x1, x2) - 46;
-          return drawSegment(x1, y1, bulge, y1, bulge, y2, x2, y2, e.bidirectional, !e.undirected, e.label);
+          const bulge = Math.min(x1, x2) - 54 - Math.abs(pOff);
+          drawSegment(x1, y1, bulge, y1, bulge, y2, x2, y2, e.bidirectional, !e.undirected, e.label);
         }
+        return;
       }
     }
 
@@ -1008,34 +1319,35 @@
       const x1 = u.x + u.w;
       const x2 = v.x;
       const uMidY = u.y + u.h / 2;
-      // Align entry y on target box to source's vertical center (clamped inside target)
       const targetY = clamp(uMidY, v.y + 22, v.y + v.h - 22);
-      const dx = Math.max(24, (x2 - x1) * 0.45);
+      const dx = Math.max(28, (x2 - x1) * 0.45);
 
       if (e.bidirectional && e.reverseLabel) {
-        const offset = 14;
+        const offset = 20;
         const topY1 = clamp(uMidY - offset, u.y + 12, u.y + u.h - 12);
         const topY2 = clamp(targetY - offset, v.y + 12, v.y + v.h - 12);
         const botY1 = clamp(uMidY + offset, u.y + 12, u.y + u.h - 12);
         const botY2 = clamp(targetY + offset, v.y + 12, v.y + v.h - 12);
-        return (
-          drawSegment(x1, topY1, x1 + dx, topY1, x2 - dx, topY2, x2, topY2, false, true, e.label) +
-          drawSegment(x2, botY2, x2 - dx, botY2, x1 + dx, botY1, x1, botY1, false, true, e.reverseLabel)
-        );
+        drawSegment(x1, topY1, x1 + dx, topY1, x2 - dx, topY2, x2, topY2, false, true, e.label, 0, -4);
+        drawSegment(x2, botY2, x2 - dx, botY2, x1 + dx, botY1, x1, botY1, false, true, e.reverseLabel, 0, 4);
+        return;
       }
-      return drawSegment(x1, uMidY, x1 + dx, uMidY, x2 - dx, targetY, x2, targetY, e.bidirectional, !e.undirected, e.label);
+      const sy1 = clamp(uMidY + pOff, u.y + 14, u.y + u.h - 14);
+      const sy2 = clamp(targetY + pOff, v.y + 14, v.y + v.h - 14);
+      drawSegment(x1, sy1, x1 + dx, sy1, x2 - dx, sy2, x2, sy2, e.bidirectional, !e.undirected, e.label);
+      return;
     } else {
       const y1 = u.y + u.h;
       const y2 = v.y;
       const uMidX = u.x + u.w / 2;
       const targetX = clamp(uMidX, v.x + 24, v.x + v.w - 24);
-      const dy = Math.max(20, (y2 - y1) * 0.48);
+      const dy = Math.max(24, (y2 - y1) * 0.48);
 
       if (e.bidirectional && e.reverseLabel) {
-        const w1 = measureText(e.label, 11, true, false) + 20;
-        const w2 = measureText(e.reverseLabel, 11, true, false) + 20;
+        const pm1 = measurePill(e.label);
+        const pm2 = measurePill(e.reverseLabel);
         const halfSpread = Math.min(
-          Math.max(28, Math.ceil((w1 + w2) / 4) + 12),
+          Math.max(28, Math.ceil((pm1.w + pm2.w) / 4) + 14),
           Math.floor(Math.min(u.w, v.w) / 2) - 16
         );
         const lx1 = uMidX - halfSpread;
@@ -1044,21 +1356,24 @@
         const rx2 = targetX + halfSpread;
         const midY = (y1 + y2) / 2;
 
-        // Draw curves, and place pills outside left/right of their respective lines so they never collide
         const mEnd = ' marker-end="' + arrowUrl + '"';
         const d1 = 'M ' + Math.round(lx1) + ' ' + Math.round(y1) + ' C ' + Math.round(lx1) + ' ' + Math.round(y1 + dy) + ', ' + Math.round(lx2) + ' ' + Math.round(y2 - dy) + ', ' + Math.round(lx2) + ' ' + Math.round(y2);
         const d2 = 'M ' + Math.round(rx2) + ' ' + Math.round(y2) + ' C ' + Math.round(rx2) + ' ' + Math.round(y2 - dy) + ', ' + Math.round(rx1) + ' ' + Math.round(y1 + dy) + ', ' + Math.round(rx1) + ' ' + Math.round(y1);
-        const leftPillCx = Math.min(lx1, lx2) - w1 / 2 - 10;
-        const rightPillCx = Math.max(rx1, rx2) + w2 / 2 + 10;
+        const leftPillCx = Math.min(lx1, lx2) - pm1.w / 2 - 12;
+        const rightPillCx = Math.max(rx1, rx2) + pm2.w / 2 + 12;
         bounds.expand(Math.min(lx1, lx2), y1, Math.max(rx1, rx2), y2);
-        return (
-          '<path d="' + d1 + '" class="dg-edge"' + dashAttr + mEnd + '/>' +
-          '<path d="' + d2 + '" class="dg-edge"' + dashAttr + mEnd + '/>' +
-          renderPill(leftPillCx, midY, e.label, bounds) +
-          renderPill(rightPillCx, midY, e.reverseLabel, bounds)
-        );
+        edgePaths.push('<path d="' + d1 + '" class="dg-edge"' + dashAttr + mEnd + '/>');
+        edgePaths.push('<path d="' + d2 + '" class="dg-edge"' + dashAttr + mEnd + '/>');
+        const lp = renderPill(leftPillCx, midY, e.label, bounds);
+        const rp = renderPill(rightPillCx, midY, e.reverseLabel, bounds);
+        if (lp) labelPills.push(lp);
+        if (rp) labelPills.push(rp);
+        return;
       }
-      return drawSegment(uMidX, y1, uMidX, y1 + dy, targetX, y2 - dy, targetX, y2, e.bidirectional, !e.undirected, e.label);
+      const sx1 = clamp(uMidX + pOff, u.x + 18, u.x + u.w - 18);
+      const sx2 = clamp(targetX + pOff, v.x + 18, v.x + v.w - 18);
+      const pillDx = pOff ? (pOff > 0 ? 18 : -18) : 0;
+      drawSegment(sx1, y1, sx1, y1 + dy, sx2, y2 - dy, sx2, y2, e.bidirectional, !e.undirected, e.label, pillDx, 0);
     }
   }
 
@@ -1068,9 +1383,29 @@
     const bounds = createBounds();
     const allNodes = spec.nodes.map(function (n) { return layout.byId[n.id]; });
 
-    let edgesSvg = '';
+    // Group parallel edges sharing the same unordered endpoint pair so paths & labels never overlap
+    const pairGroups = Object.create(null);
     spec.edges.forEach(function (e, idx) {
-      edgesSvg += renderFlowEdge(e, idx, layout, uid, bounds, allNodes);
+      const a = e.from < e.to ? e.from : e.to;
+      const b = e.from < e.to ? e.to : e.from;
+      const key = a + '|' + b;
+      if (!pairGroups[key]) pairGroups[key] = [];
+      pairGroups[key].push(idx);
+    });
+    const parallelOffsets = Object.create(null);
+    Object.keys(pairGroups).forEach(function (key) {
+      const list = pairGroups[key];
+      if (list.length <= 1) return;
+      const step = 36;
+      list.forEach(function (edgeIdx, slot) {
+        parallelOffsets[edgeIdx] = Math.round((slot - (list.length - 1) / 2) * step);
+      });
+    });
+
+    const edgePaths = [];
+    const labelPills = [];
+    spec.edges.forEach(function (e, idx) {
+      renderFlowEdge(e, idx, layout, uid, bounds, allNodes, parallelOffsets[idx] || 0, edgePaths, labelPills);
     });
 
     let nodesSvg = '';
@@ -1078,8 +1413,13 @@
       nodesSvg += renderFlowNode(info, bounds);
     });
 
-    const inner = makeDefs(uid) + '<g class="dg-edges">' + edgesSvg + '</g><g class="dg-nodes">' + nodesSvg + '</g>';
-    return wrapSvg(inner, bounds, 18, spec.title || 'Schéma');
+    // Strict 3-layer z-order: edges (bottom) -> nodes (middle) -> edge label pills (top)
+    const inner =
+      makeDefs(uid) +
+      '<g class="edges dg-edges">' + edgePaths.join('') + '</g>' +
+      '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
+      '<g class="labels dg-labels">' + labelPills.join('') + '</g>';
+    return wrapSvg(inner, bounds, 24, spec.title || 'Schéma');
   }
 
   /* ------------------------------------------------------------------------
@@ -1279,6 +1619,7 @@
 
   const api = {
     isStructuredSpec: isStructuredSpec,
+    validateSpec: validateSpec,
     parse: parseSpec,
     render: render
   };

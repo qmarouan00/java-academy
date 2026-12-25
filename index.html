@@ -462,11 +462,23 @@
                 <span>Clé API Groq</span>
                 <input id="ai-key-input" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false">
               </label>
-              <label class="ai-field">
-                <span>Modèle</span>
-                <select id="ai-model-select">
-                  <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
-                  <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+              <div class="ai-mode-row">
+                <div class="ai-mode-meta">
+                  <span class="ai-mode-label">Routage modèle</span>
+                  <span id="ai-auto-model-badge" class="ai-auto-badge">Auto · openai/gpt-oss-120b</span>
+                </div>
+                <label class="ai-switch" title="Basculer entre sélection automatique et manuelle du modèle">
+                  <input id="ai-model-mode-toggle" type="checkbox" checked aria-label="Sélection automatique du modèle">
+                  <span class="ai-switch-track" aria-hidden="true"><span class="ai-switch-thumb"></span></span>
+                  <span id="ai-model-mode-text" class="ai-switch-text">Auto</span>
+                </label>
+              </div>
+              <label id="ai-manual-model-field" class="ai-field" hidden>
+                <span>Modèle (Manuel)</span>
+                <select id="ai-model-select" disabled>
+                  <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
+                  <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b</option>
+                  <option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option>
                 </select>
               </label>
               <div class="ai-key-row">
@@ -487,13 +499,16 @@
             <div class="ai-composer-wrap">
               <div class="ai-chips" aria-label="Suggestions rapides">
                 <button type="button" class="ai-chip" data-ai-prompt="Explique ce concept simplement avec un exemple court.">Expliquer</button>
+                <button type="button" class="ai-chip" data-ai-prompt="Visualise ce concept sous forme de schéma clair.">Schéma</button>
                 <button type="button" class="ai-chip" data-ai-prompt="Donne un petit exemple Java commenté sur ce sujet.">Exemple</button>
                 <button type="button" class="ai-chip" data-ai-prompt="Quels sont les pièges d'examen à éviter ici ?">Pièges</button>
                 <button type="button" class="ai-chip" data-ai-action="console">Console</button>
               </div>
 
+              <div id="ai-slash-menu" class="ai-slash-menu" role="listbox" aria-label="Commandes du tuteur" hidden></div>
+
               <form id="ai-form" class="ai-form">
-                <input id="ai-input" class="ai-input" type="text" autocomplete="off" placeholder="Poser une question…" aria-label="Question au tuteur IA">
+                <input id="ai-input" class="ai-input" type="text" autocomplete="off" placeholder="Poser une question ou /visualize…" aria-label="Question au tuteur IA">
                 <button id="ai-send" class="ai-send-btn" type="submit" title="Envoyer" aria-label="Envoyer la question">
                   <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
                 </button>

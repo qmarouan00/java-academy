@@ -8,6 +8,7 @@
     "check": "node scripts/validate.js",
     "qa": "node scripts/qa.js",
     "test:api": "node scripts/api-test.js",
+    "test:diagram": "node scripts/chat-diagram-test.js",
     "test:ui": "node scripts/uitest.js"
   },
   "engines": {
