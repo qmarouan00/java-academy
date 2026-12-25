@@ -5931,9 +5931,10 @@ h3, h4 {
   color: var(--text);
   place-items: center;
   pointer-events: none;
+  contain: strict;
   opacity: 1;
-  will-change: opacity, transform;
-  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.from-landing .landing-splash {
@@ -5960,6 +5961,23 @@ html.from-landing .landing-splash {
   display: block;
 }
 
+html.from-landing .splash-L-circle {
+  stroke-dasharray: 101;
+  stroke-dashoffset: 101;
+  animation: splash-draw-stroke 480ms cubic-bezier(0.42, 0, 0.58, 1) 0ms forwards;
+}
+
+html.from-landing .splash-L-letter {
+  stroke-dasharray: 101;
+  stroke-dashoffset: 101;
+  animation: splash-draw-stroke 620ms cubic-bezier(0.42, 0, 0.58, 1) 260ms forwards;
+}
+
+@keyframes splash-draw-stroke {
+  from { stroke-dashoffset: 101; }
+  to   { stroke-dashoffset: 0; }
+}
+
 .landing-splash-title {
   font-family: var(--font-display);
   font-weight: 400;
@@ -5973,7 +5991,14 @@ html.from-landing .landing-splash {
 
 html.from-landing.from-landing-done .landing-splash {
   opacity: 0;
-  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.from-landing .splash-L-circle,
+  html.from-landing .splash-L-letter {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }
 
 [data-code-color="off"] {

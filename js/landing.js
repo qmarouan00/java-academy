@@ -35,21 +35,28 @@
     return n;
   }
 
+  var isTransitioning = false;
+
   function resetTransition() {
+    isTransitioning = false;
     var lp = document.getElementById('lp');
     if (lp) lp.classList.remove('is-leaving');
     var srcMark = document.getElementById('lp-mark');
-    if (srcMark) srcMark.style.visibility = '';
+    if (srcMark) {
+      srcMark.style.visibility = '';
+      srcMark.classList.remove('is-accent');
+    }
     document.querySelectorAll('.lp-row.is-selected').forEach(function (n) { n.classList.remove('is-selected'); });
     document.querySelectorAll('.lp-portal, .lp-portal-stage').forEach(function (n) { n.remove(); });
   }
 
   function transitionTo(href, rowEl, titleText) {
-    if (!href || href === '#') return;
+    if (!href || href === '#' || isTransitioning) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       window.location.href = href;
       return;
     }
+    isTransitioning = true;
     var lp = document.getElementById('lp');
     var vw = window.innerWidth;
     var vh = window.innerHeight;
@@ -59,14 +66,7 @@
     var srcMark = document.getElementById('lp-mark');
     var srcMarkRect = srcMark ? srcMark.getBoundingClientRect() : null;
 
-    var top = Math.max(0, Math.round(rect.top));
-    var right = Math.max(0, Math.round(vw - rect.right));
-    var bottom = Math.max(0, Math.round(vh - rect.bottom));
-    var left = Math.max(0, Math.round(rect.left));
-
     var portal = el('div', 'lp-portal');
-    portal.style.clipPath = 'inset(' + top + 'px ' + right + 'px ' + bottom + 'px ' + left + 'px)';
-
     var stage = el('div', 'lp-portal-stage');
     var hero = el('div', 'lp-portal-hero');
 
@@ -84,22 +84,30 @@
     document.body.appendChild(portal);
     document.body.appendChild(stage);
 
-    /* Mesure FLIP exacte : position finale centrée -> position d'origine (coin haut-droit + ligne cliquée) */
+    /* Mesure FLIP exacte avant activation des transitions */
     var dstMarkRect = portalMark.getBoundingClientRect();
     var dstTitleRect = title.getBoundingClientRect();
     var srcTitleRect = nameEl ? nameEl.getBoundingClientRect() : rect;
 
+    portalMark.style.transition = 'none';
+    title.style.transition = 'none';
+
     if (srcMarkRect && dstMarkRect.width > 0) {
-      var mdx = Math.round((srcMarkRect.left + srcMarkRect.width / 2) - (dstMarkRect.left + dstMarkRect.width / 2));
-      var mdy = Math.round((srcMarkRect.top + srcMarkRect.height / 2) - (dstMarkRect.top + dstMarkRect.height / 2));
+      var mdx = (srcMarkRect.left + srcMarkRect.width / 2) - (dstMarkRect.left + dstMarkRect.width / 2);
+      var mdy = (srcMarkRect.top + srcMarkRect.height / 2) - (dstMarkRect.top + dstMarkRect.height / 2);
       var mScale = srcMarkRect.width / dstMarkRect.width;
-      portalMark.style.transform = 'translate3d(' + mdx + 'px, ' + mdy + 'px, 0) scale(' + mScale.toFixed(3) + ')';
+      portalMark.style.transform = 'translate3d(' + mdx.toFixed(1) + 'px, ' + mdy.toFixed(1) + 'px, 0) scale(' + mScale.toFixed(3) + ')';
       srcMark.style.visibility = 'hidden';
     }
 
-    var tdx = Math.round((srcTitleRect.left + srcTitleRect.width / 2) - (dstTitleRect.left + dstTitleRect.width / 2));
-    var tdy = Math.round((srcTitleRect.top + srcTitleRect.height / 2) - (dstTitleRect.top + dstTitleRect.height / 2));
-    title.style.transform = 'translate3d(' + tdx + 'px, ' + tdy + 'px, 0)';
+    var tdx = (srcTitleRect.left + srcTitleRect.width / 2) - (dstTitleRect.left + dstTitleRect.width / 2);
+    var tdy = (srcTitleRect.top + srcTitleRect.height / 2) - (dstTitleRect.top + dstTitleRect.height / 2);
+    title.style.transform = 'translate3d(' + tdx.toFixed(1) + 'px, ' + tdy.toFixed(1) + 'px, 0)';
+
+    /* Force un seul layout synchrone avant de lancer la transition GPU */
+    void stage.offsetWidth;
+    portalMark.style.transition = '';
+    title.style.transition = '';
 
     try {
       sessionStorage.setItem('ja:from-landing', '1');
@@ -113,21 +121,13 @@
       window.location.href = href;
     }
 
-    portal.addEventListener('transitionend', function (ev) {
-      if (ev.target === portal && ev.propertyName === 'clip-path') {
-        setTimeout(go, 120);
-      }
-    });
-
     requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        if (lp) lp.classList.add('is-leaving');
-        portal.classList.add('is-expanded');
-        stage.classList.add('is-expanded');
-      });
+      if (lp) lp.classList.add('is-leaving');
+      portal.classList.add('is-expanded');
+      stage.classList.add('is-expanded');
     });
 
-    setTimeout(go, 700);
+    setTimeout(go, 580);
   }
 
   function wireTransition(anchor, getRow, getTitle) {
@@ -161,12 +161,14 @@
       if (li.dataset.status === 'active') {
         wireTransition(a, function () { return li; }, function () { return p.title || p.id; });
         a.addEventListener('mouseenter', function () {
+          if (isTransitioning) return;
           var mark = document.getElementById('lp-mark');
           if (!mark) return;
           mark.classList.add('is-accent');
           replayMark(mark);
         });
         a.addEventListener('mouseleave', function () {
+          if (isTransitioning) return;
           var mark = document.getElementById('lp-mark');
           if (mark) mark.classList.remove('is-accent');
         });

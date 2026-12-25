@@ -19,6 +19,7 @@
         sessionStorage.removeItem('ja:from-landing-title');
         document.documentElement.classList.add('from-landing');
         const fadeOut = function () {
+          /* Laisse le dessin du monogramme (880ms) se terminer et le thread principal se stabiliser avant le fondu */
           setTimeout(function () {
             requestAnimationFrame(function () {
               requestAnimationFrame(function () {
@@ -26,10 +27,10 @@
                 setTimeout(function () {
                   document.documentElement.classList.remove('from-landing', 'from-landing-done');
                   delete document.documentElement.dataset.landingTitle;
-                }, 520);
+                }, 460);
               });
             });
-          }, 180);
+          }, 920);
         };
         if (document.fonts && document.fonts.ready) {
           Promise.race([
