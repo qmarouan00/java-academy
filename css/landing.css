@@ -8,7 +8,7 @@
   font-family: 'NewBlack';
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: block;
   src: local('NewBlack Regular'), local('NewBlack-Regular'), local('NewBlack'),
        url('../vendor/fonts/NewBlack-Regular.woff2') format('woff2');
 }
@@ -172,6 +172,47 @@ html.landing body {
   margin: auto;
   color: var(--text-muted);
   font-size: clamp(14px, 3vh, 22px);
+}
+
+/* Transition d'ouverture GPU (clip-path + transform, zéro reflow) */
+.lp.is-leaving {
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+  pointer-events: none;
+}
+
+.lp-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: clip-path;
+  transition: clip-path 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-portal-title {
+  font-family: var(--font-landing);
+  font-weight: 400;
+  font-size: clamp(28px, 6vw, 72px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  text-align: center;
+  will-change: transform;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-portal.is-expanded {
+  clip-path: inset(0px 0px 0px 0px) !important;
+}
+
+.lp-portal.is-expanded .lp-portal-title {
+  transform: translate3d(0, 0, 0) !important;
 }
 
 /* Repli gracieux sur petits écrans ou faibles hauteurs : zéro débordement */

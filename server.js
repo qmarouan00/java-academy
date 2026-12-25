@@ -1083,10 +1083,11 @@ async function handleStatic(req, res) {
     }
     const ext = path.extname(target).toLowerCase();
     const type = MIME[ext] || 'application/octet-stream';
+    const isFont = ext === '.woff2' || ext === '.woff';
     res.writeHead(200, {
       'Content-Type': type,
       'Content-Length': stat.size,
-      'Cache-Control': 'no-cache',
+      'Cache-Control': isFont ? 'public, max-age=31536000, immutable' : 'no-cache',
       'X-Content-Type-Options': 'nosniff'
     });
     if (req.method === 'HEAD') {

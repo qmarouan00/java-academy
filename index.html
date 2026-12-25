@@ -5,11 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Java Academy — cours interactif de Java et studio projet multi-fichiers pour la préparation aux examens universitaires.">
   <title>Java Academy · Cours &amp; Studio Java</title>
+  <link rel="preload" href="vendor/fonts/NewBlack-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='43' font-size='28' font-family='monospace' font-weight='600' text-anchor='middle' fill='%23ffffff'%3E%7B%7D%3C/text%3E%3C/svg%3E">
+  <script>
+    try {
+      var saved = JSON.parse(localStorage.getItem('java-academy:state:v1') || 'null');
+      if (saved && saved.palette) {
+        document.documentElement.dataset.palette = saved.palette;
+        if (saved.theme) document.documentElement.dataset.theme = saved.theme;
+      }
+      if (sessionStorage.getItem('ja:from-landing') === '1') {
+        document.documentElement.classList.add('from-landing');
+        var t = sessionStorage.getItem('ja:from-landing-title') || 'Java Academy';
+        document.documentElement.dataset.landingTitle = t;
+      }
+    } catch (_e) {}
+  </script>
 </head>
 <body>
   <div id="app" class="app sidebar-collapsed">
@@ -221,6 +236,14 @@
                 <button type="button" class="size-pill is-active" data-code-size="13">13</button>
                 <button type="button" class="size-pill" data-code-size="14">14</button>
                 <button type="button" class="size-pill" data-code-size="15">15</button>
+              </div>
+            </div>
+
+            <div class="font-size-row" role="group" aria-label="Coloration du code">
+              <span class="font-size-label">Couleurs du code</span>
+              <div class="font-size-pills">
+                <button type="button" class="size-pill is-active" data-code-color="on">Thème</button>
+                <button type="button" class="size-pill" data-code-color="off">Neutre</button>
               </div>
             </div>
           </div>

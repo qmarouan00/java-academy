@@ -39,20 +39,21 @@
     const secondary = hex('--text-secondary', '9ea8b8');
     const muted = hex('--text-muted', '7d8799');
     const accent = hex('--accent', '4f8ef7');
-    const kw = hex('--tok-kw', accent);
-    const type = hex('--tok-type', secondary);
-    const str = hex('--tok-str', text);
-    const num = hex('--tok-num', text);
+    const colorEnabled = document.documentElement.dataset.codeColor !== 'off';
+    const kw = colorEnabled ? hex('--tok-kw', accent) : text;
+    const type = colorEnabled ? hex('--tok-type', secondary) : text;
+    const str = colorEnabled ? hex('--tok-str', text) : text;
+    const num = colorEnabled ? hex('--tok-num', text) : text;
     const comment = hex('--tok-comment', muted);
-    const anno = hex('--tok-anno', text);
+    const anno = colorEnabled ? hex('--tok-anno', text) : text;
 
     monaco.editor.defineTheme('java-academy-site', {
       base: isLightHex(surface) ? 'vs' : 'vs-dark',
       inherit: true,
       rules: [
         { token: '', foreground: text, background: surface },
-        { token: 'comment', foreground: comment },
-        { token: 'keyword', foreground: kw },
+        { token: 'comment', foreground: comment, fontStyle: 'italic' },
+        { token: 'keyword', foreground: kw, fontStyle: colorEnabled ? 'bold' : '' },
         { token: 'type', foreground: type },
         { token: 'type.identifier', foreground: type },
         { token: 'string', foreground: str },
@@ -60,7 +61,8 @@
         { token: 'number', foreground: num },
         { token: 'number.float', foreground: num },
         { token: 'annotation', foreground: anno },
-        { token: 'operator', foreground: secondary },
+        { token: 'metatag', foreground: anno },
+        { token: 'operator', foreground: colorEnabled ? kw : secondary },
         { token: 'delimiter', foreground: muted },
         { token: 'identifier', foreground: text }
       ],

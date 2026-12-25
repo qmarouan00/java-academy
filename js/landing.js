@@ -35,6 +35,78 @@
     return n;
   }
 
+  function resetTransition() {
+    var lp = document.getElementById('lp');
+    if (lp) lp.classList.remove('is-leaving');
+    document.querySelectorAll('.lp-row.is-selected').forEach(function (n) { n.classList.remove('is-selected'); });
+    document.querySelectorAll('.lp-portal').forEach(function (n) { n.remove(); });
+  }
+
+  function transitionTo(href, rowEl, titleText) {
+    if (!href || href === '#') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.location.href = href;
+      return;
+    }
+    var lp = document.getElementById('lp');
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var rect = rowEl ? rowEl.getBoundingClientRect() : { top: vh * 0.2, left: 0, right: vw, bottom: vh * 0.4, width: vw, height: vh * 0.2 };
+    var nameEl = rowEl ? rowEl.querySelector('.lp-name') : null;
+    var name = titleText || (nameEl ? nameEl.textContent : 'Java Academy');
+
+    var top = Math.max(0, Math.round(rect.top));
+    var right = Math.max(0, Math.round(vw - rect.right));
+    var bottom = Math.max(0, Math.round(vh - rect.bottom));
+    var left = Math.max(0, Math.round(rect.left));
+
+    var portal = el('div', 'lp-portal');
+    portal.style.clipPath = 'inset(' + top + 'px ' + right + 'px ' + bottom + 'px ' + left + 'px)';
+
+    var title = el('span', 'lp-portal-title', name);
+    var srcRect = nameEl ? nameEl.getBoundingClientRect() : rect;
+    var dx = Math.round((srcRect.left + srcRect.width / 2) - (vw / 2));
+    var dy = Math.round((srcRect.top + srcRect.height / 2) - (vh / 2));
+    title.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0)';
+    portal.appendChild(title);
+    document.body.appendChild(portal);
+
+    try {
+      sessionStorage.setItem('ja:from-landing', '1');
+      sessionStorage.setItem('ja:from-landing-title', name);
+    } catch (_e) { /* ignore */ }
+
+    var navigated = false;
+    function go() {
+      if (navigated) return;
+      navigated = true;
+      window.location.href = href;
+    }
+
+    portal.addEventListener('transitionend', function (ev) {
+      if (ev.target === portal && ev.propertyName === 'clip-path') go();
+    });
+
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (lp) lp.classList.add('is-leaving');
+        portal.classList.add('is-expanded');
+      });
+    });
+
+    setTimeout(go, 480);
+  }
+
+  function wireTransition(anchor, getRow, getTitle) {
+    anchor.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var href = anchor.getAttribute('href');
+      if (!href || href === '#') return;
+      e.preventDefault();
+      transitionTo(href, getRow(), getTitle ? getTitle() : '');
+    });
+  }
+
   function render(projects) {
     var list = document.getElementById('lp-index');
     list.style.setProperty('--n', String(Math.max(projects.length, 1)));
@@ -53,14 +125,26 @@
       var aside = el('span', 'lp-aside', p.subtitle || '');
       if (p.meta) aside.appendChild(el('b', null, p.meta));
       a.appendChild(aside);
+      if (li.dataset.status === 'active') {
+        wireTransition(a, function () { return li; }, function () { return p.title || p.id; });
+      }
       li.appendChild(a);
       list.appendChild(li);
     });
     document.getElementById('lp-count').textContent = projects.length + (projects.length > 1 ? ' projets' : ' projet');
-    var first = list.querySelector('a');
-    if (first) document.getElementById('lp-continue').href = first.getAttribute('href');
+    var firstRow = list.querySelector('.lp-row[data-status="active"]');
+    var first = firstRow && firstRow.querySelector('a');
+    var cont = document.getElementById('lp-continue');
+    if (first && cont) {
+      cont.href = first.getAttribute('href');
+      wireTransition(cont, function () { return firstRow; }, function () {
+        var name = firstRow.querySelector('.lp-name');
+        return name ? name.textContent : '';
+      });
+    }
   }
 
+  window.addEventListener('pageshow', resetTransition);
   applySavedPalette();
   document.getElementById('lp-year').textContent = String(new Date().getFullYear());
 

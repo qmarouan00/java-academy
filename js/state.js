@@ -432,6 +432,7 @@ Programmation Orientee Objet
     palette: 'obsidian',
     monoFont: 'ibm-plex',
     editorFontSize: 13,
+    codeColor: true,
     settings: Object.assign({}, JA.DEFAULT_SETTINGS),
     sidebarCollapsed: true,
     sidebarFilter: 'all',
@@ -514,6 +515,7 @@ Programmation Orientee Objet
     st.workspaceMode = ['course', 'split', 'studio'].indexOf(s.workspaceMode) !== -1 ? s.workspaceMode : 'split';
     st.monoFont = (s.monoFont && JA.MONO_FONTS[s.monoFont]) ? s.monoFont : 'ibm-plex';
     st.editorFontSize = (typeof s.editorFontSize === 'number' && s.editorFontSize >= 12 && s.editorFontSize <= 16) ? Math.round(s.editorFontSize) : 13;
+    st.codeColor = typeof s.codeColor === 'boolean' ? s.codeColor : true;
     st.explorerOpen = typeof s.explorerOpen === 'boolean' ? s.explorerOpen : false;
     st.explorerWidth = (typeof s.explorerWidth === 'number' && s.explorerWidth >= 176 && s.explorerWidth <= 340) ? Math.round(s.explorerWidth) : null;
     st.consoleHeight = (typeof s.consoleHeight === 'number' && s.consoleHeight >= 110 && s.consoleHeight <= 520) ? s.consoleHeight : 200;

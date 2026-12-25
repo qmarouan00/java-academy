@@ -13,12 +13,43 @@
 
   /* --------------------------- Thème, Palettes & Police -------------------- */
   function applyTheme() {
+    try {
+      if (sessionStorage.getItem('ja:from-landing') === '1') {
+        sessionStorage.removeItem('ja:from-landing');
+        sessionStorage.removeItem('ja:from-landing-title');
+        document.documentElement.classList.add('from-landing');
+        const fadeOut = function () {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              document.documentElement.classList.add('from-landing-done');
+              setTimeout(function () {
+                document.documentElement.classList.remove('from-landing', 'from-landing-done');
+                delete document.documentElement.dataset.landingTitle;
+              }, 500);
+            });
+          });
+        };
+        if (document.fonts && document.fonts.ready) {
+          Promise.race([
+            document.fonts.ready,
+            new Promise(function (r) { setTimeout(r, 150); })
+          ]).then(fadeOut);
+        } else {
+          setTimeout(fadeOut, 80);
+        }
+      }
+    } catch (_e) { /* ignore */ }
     const paletteId = JA.PALETTES[JA.state.palette] ? JA.state.palette : (JA.state.theme === 'light' ? 'daylight' : 'obsidian');
     JA.state.palette = paletteId;
     JA.state.theme = JA.PALETTES[paletteId].theme;
 
     document.documentElement.dataset.theme = JA.state.theme;
     document.documentElement.dataset.palette = JA.state.palette;
+    document.documentElement.dataset.codeColor = JA.state.codeColor === false ? 'off' : 'on';
+
+    JA.$$('[data-code-color]').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.codeColor === document.documentElement.dataset.codeColor);
+    });
 
     const btn = $('#btn-theme');
     if (btn) {
@@ -90,6 +121,14 @@
     JA.saveState();
   }
   JA.setCodeSize = setCodeSize;
+
+  function setCodeColor(enabled) {
+    JA.state.codeColor = Boolean(enabled);
+    applyTheme();
+    JA.saveState();
+    JA.toast(JA.state.codeColor ? 'Coloration du code : thème actif' : 'Coloration du code : neutre', 1800);
+  }
+  JA.setCodeColor = setCodeColor;
 
   function toggleTheme() {
     const nextPalette = JA.state.theme === 'dark' ? 'daylight' : 'obsidian';
@@ -565,6 +604,11 @@
         const sizeBtn = event.target.closest('[data-code-size]');
         if (sizeBtn) {
           setCodeSize(sizeBtn.dataset.codeSize);
+          return;
+        }
+        const colorBtn = event.target.closest('[data-code-color]');
+        if (colorBtn) {
+          setCodeColor(colorBtn.dataset.codeColor !== 'off');
         }
       });
     }
