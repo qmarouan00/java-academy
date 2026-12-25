@@ -19,15 +19,17 @@
         sessionStorage.removeItem('ja:from-landing-title');
         document.documentElement.classList.add('from-landing');
         const fadeOut = function () {
-          requestAnimationFrame(function () {
+          setTimeout(function () {
             requestAnimationFrame(function () {
-              document.documentElement.classList.add('from-landing-done');
-              setTimeout(function () {
-                document.documentElement.classList.remove('from-landing', 'from-landing-done');
-                delete document.documentElement.dataset.landingTitle;
-              }, 500);
+              requestAnimationFrame(function () {
+                document.documentElement.classList.add('from-landing-done');
+                setTimeout(function () {
+                  document.documentElement.classList.remove('from-landing', 'from-landing-done');
+                  delete document.documentElement.dataset.landingTitle;
+                }, 520);
+              });
             });
-          });
+          }, 180);
         };
         if (document.fonts && document.fonts.ready) {
           Promise.race([

@@ -20,7 +20,7 @@
         return;
       }
     } catch (_e) { /* palette par défaut */ }
-    setPalette('obsidian');
+    setPalette('daylight');
   }
 
   function safeEntry(entry) {
@@ -38,8 +38,10 @@
   function resetTransition() {
     var lp = document.getElementById('lp');
     if (lp) lp.classList.remove('is-leaving');
+    var srcMark = document.getElementById('lp-mark');
+    if (srcMark) srcMark.style.visibility = '';
     document.querySelectorAll('.lp-row.is-selected').forEach(function (n) { n.classList.remove('is-selected'); });
-    document.querySelectorAll('.lp-portal').forEach(function (n) { n.remove(); });
+    document.querySelectorAll('.lp-portal, .lp-portal-stage').forEach(function (n) { n.remove(); });
   }
 
   function transitionTo(href, rowEl, titleText) {
@@ -54,6 +56,8 @@
     var rect = rowEl ? rowEl.getBoundingClientRect() : { top: vh * 0.2, left: 0, right: vw, bottom: vh * 0.4, width: vw, height: vh * 0.2 };
     var nameEl = rowEl ? rowEl.querySelector('.lp-name') : null;
     var name = titleText || (nameEl ? nameEl.textContent : 'Java Academy');
+    var srcMark = document.getElementById('lp-mark');
+    var srcMarkRect = srcMark ? srcMark.getBoundingClientRect() : null;
 
     var top = Math.max(0, Math.round(rect.top));
     var right = Math.max(0, Math.round(vw - rect.right));
@@ -63,13 +67,39 @@
     var portal = el('div', 'lp-portal');
     portal.style.clipPath = 'inset(' + top + 'px ' + right + 'px ' + bottom + 'px ' + left + 'px)';
 
+    var stage = el('div', 'lp-portal-stage');
+    var hero = el('div', 'lp-portal-hero');
+
+    var portalMark = el('div', 'lp-portal-mark');
+    if (srcMark) {
+      var svgClone = srcMark.querySelector('svg');
+      if (svgClone) portalMark.appendChild(svgClone.cloneNode(true));
+    }
+
     var title = el('span', 'lp-portal-title', name);
-    var srcRect = nameEl ? nameEl.getBoundingClientRect() : rect;
-    var dx = Math.round((srcRect.left + srcRect.width / 2) - (vw / 2));
-    var dy = Math.round((srcRect.top + srcRect.height / 2) - (vh / 2));
-    title.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0)';
-    portal.appendChild(title);
+    hero.appendChild(portalMark);
+    hero.appendChild(title);
+    stage.appendChild(hero);
+
     document.body.appendChild(portal);
+    document.body.appendChild(stage);
+
+    /* Mesure FLIP exacte : position finale centrée -> position d'origine (coin haut-droit + ligne cliquée) */
+    var dstMarkRect = portalMark.getBoundingClientRect();
+    var dstTitleRect = title.getBoundingClientRect();
+    var srcTitleRect = nameEl ? nameEl.getBoundingClientRect() : rect;
+
+    if (srcMarkRect && dstMarkRect.width > 0) {
+      var mdx = Math.round((srcMarkRect.left + srcMarkRect.width / 2) - (dstMarkRect.left + dstMarkRect.width / 2));
+      var mdy = Math.round((srcMarkRect.top + srcMarkRect.height / 2) - (dstMarkRect.top + dstMarkRect.height / 2));
+      var mScale = srcMarkRect.width / dstMarkRect.width;
+      portalMark.style.transform = 'translate3d(' + mdx + 'px, ' + mdy + 'px, 0) scale(' + mScale.toFixed(3) + ')';
+      srcMark.style.visibility = 'hidden';
+    }
+
+    var tdx = Math.round((srcTitleRect.left + srcTitleRect.width / 2) - (dstTitleRect.left + dstTitleRect.width / 2));
+    var tdy = Math.round((srcTitleRect.top + srcTitleRect.height / 2) - (dstTitleRect.top + dstTitleRect.height / 2));
+    title.style.transform = 'translate3d(' + tdx + 'px, ' + tdy + 'px, 0)';
 
     try {
       sessionStorage.setItem('ja:from-landing', '1');
@@ -84,17 +114,20 @@
     }
 
     portal.addEventListener('transitionend', function (ev) {
-      if (ev.target === portal && ev.propertyName === 'clip-path') go();
+      if (ev.target === portal && ev.propertyName === 'clip-path') {
+        setTimeout(go, 120);
+      }
     });
 
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
         if (lp) lp.classList.add('is-leaving');
         portal.classList.add('is-expanded');
+        stage.classList.add('is-expanded');
       });
     });
 
-    setTimeout(go, 480);
+    setTimeout(go, 700);
   }
 
   function wireTransition(anchor, getRow, getTitle) {
