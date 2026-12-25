@@ -625,6 +625,52 @@
       </div>
     </div>
 
+    <!-- ======================= SHORTCUTS GUIDE MODAL ======================= -->
+    <div id="shortcuts-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+      <div class="modal-card shortcuts-card">
+        <div class="modal-head">
+          <h3 id="shortcuts-title">Guide rapide &amp; raccourcis</h3>
+          <button id="btn-shortcuts-close" class="icon-btn small" type="button" aria-label="Fermer">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="shortcuts-steps">
+            <div class="shortcuts-step">
+              <span class="shortcuts-step-num">1</span>
+              <span><strong>Lire l'essentiel</strong> puis déplier les approfondissements &amp; TD.</span>
+            </div>
+            <div class="shortcuts-step">
+              <span class="shortcuts-step-num">2</span>
+              <span><strong>Exécuter</strong> les exemples dans le Studio Java multi-fichiers.</span>
+            </div>
+            <div class="shortcuts-step">
+              <span class="shortcuts-step-num">3</span>
+              <span><strong>Interroger le Tuteur IA</strong> ou générer un schéma avec <code>/visualize</code>.</span>
+            </div>
+          </div>
+
+          <div class="shortcuts-grid">
+            <div class="shortcut-item"><span>Palette de commandes</span><kbd>Ctrl + K</kbd></div>
+            <div class="shortcut-item"><span>Recherche globale</span><kbd>/</kbd></div>
+            <div class="shortcut-item"><span>Exécuter le code</span><kbd>Ctrl + ↵</kbd></div>
+            <div class="shortcut-item"><span>Tuteur IA</span><kbd>Ctrl + J</kbd></div>
+            <div class="shortcut-item"><span>Programme des modules</span><kbd>Ctrl + B</kbd></div>
+            <div class="shortcut-item"><span>Explorateur de fichiers</span><kbd>Ctrl + E</kbd></div>
+            <div class="shortcut-item"><span>Suggestions LSP</span><kbd>Ctrl + Espace</kbd></div>
+            <div class="shortcut-item"><span>Fermer / quitter</span><kbd>Échap</kbd></div>
+          </div>
+        </div>
+        <div class="modal-foot shortcuts-foot">
+          <label class="shortcuts-dont-show">
+            <input id="shortcuts-dont-show" type="checkbox">
+            <span>Ne plus afficher</span>
+          </label>
+          <button id="btn-shortcuts-ok" class="btn btn-primary" type="button">Commencer</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ======================= AI QUICK ASK POPUP ======================= -->
     <div id="ai-quick-popup" class="ai-quick-popup" hidden role="dialog" aria-label="Explication rapide IA">
       <form id="ai-quick-form" class="ai-quick-form">

@@ -753,6 +753,10 @@
           JA.closeSettings();
           return;
         }
+        if (JA.isShortcutsOpen && JA.isShortcutsOpen()) {
+          JA.closeShortcuts();
+          return;
+        }
         if (JA.AI && JA.AI.isOpen()) {
           JA.AI.close();
           return;
@@ -787,6 +791,61 @@
     if (!opts.silent) JA.saveSoon();
   };
 
+  /* ---------------------- Guide rapide & raccourcis ------------------------ */
+  const SHORTCUTS_KEY = 'java-academy:shortcuts-guide-dismissed:v1';
+
+  function isShortcutsOpen() {
+    const modal = $('#shortcuts-modal');
+    return !!(modal && !modal.hidden);
+  }
+  JA.isShortcutsOpen = isShortcutsOpen;
+
+  function openShortcuts() {
+    const modal = $('#shortcuts-modal');
+    if (!modal) return;
+    const cb = $('#shortcuts-dont-show');
+    if (cb) {
+      try { cb.checked = localStorage.getItem(SHORTCUTS_KEY) === '1'; } catch (_e) { cb.checked = false; }
+    }
+    modal.hidden = false;
+    const ok = $('#btn-shortcuts-ok');
+    if (ok) ok.focus();
+  }
+  JA.openShortcuts = openShortcuts;
+
+  function closeShortcuts() {
+    const modal = $('#shortcuts-modal');
+    if (!modal || modal.hidden) return;
+    const cb = $('#shortcuts-dont-show');
+    if (cb) {
+      try {
+        if (cb.checked) localStorage.setItem(SHORTCUTS_KEY, '1');
+        else localStorage.removeItem(SHORTCUTS_KEY);
+      } catch (_e) { /* ignore */ }
+    }
+    modal.hidden = true;
+  }
+  JA.closeShortcuts = closeShortcuts;
+
+  function initShortcutsGuide() {
+    const modal = $('#shortcuts-modal');
+    if (!modal) return;
+    const closeBtn = $('#btn-shortcuts-close');
+    const okBtn = $('#btn-shortcuts-ok');
+    if (closeBtn) closeBtn.addEventListener('click', closeShortcuts);
+    if (okBtn) okBtn.addEventListener('click', closeShortcuts);
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeShortcuts();
+    });
+
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(SHORTCUTS_KEY) === '1'; } catch (_e) { /* ignore */ }
+    if (!dismissed) {
+      const delay = document.documentElement.classList.contains('from-landing') ? 540 : 180;
+      setTimeout(openShortcuts, delay);
+    }
+  }
+
   /* ---------------------------------- Init --------------------------------- */
   function init() {
     JA.loadState();
@@ -813,6 +872,7 @@
 
     JA.renderSidebar();
     JA.renderCourse();
+    initShortcutsGuide();
     JA.initSearch();
     JA.initPlayground();
     JA.initCourse();
