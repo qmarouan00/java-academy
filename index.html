@@ -10,7 +10,7 @@
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='43' font-size='28' font-family='monospace' font-weight='600' text-anchor='middle' fill='%23ffffff'%3E%7B%7D%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg">
   <script>
     try {
       var saved = JSON.parse(localStorage.getItem('java-academy:state:v1') || 'null');
@@ -36,7 +36,16 @@
             <svg class="icon ri-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h18a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm5 2H4v14h4V5zm2 0v14h10V5H10z"/></svg>
           </button>
 
-          <a class="brand-name" href="#/" id="brand-link">Java Academy</a>
+          <a class="brand-name" href="#/" id="brand-link">
+            <span class="brand-mark is-drawing" id="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 480 480" width="26" height="26" fill="none">
+                <path class="brand-mark-circle" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+                <path class="brand-mark-progress" id="brand-mark-progress" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="var(--accent)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+                <path class="brand-mark-letter" pathLength="100" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span>Java Academy</span>
+          </a>
         </div>
 
         <nav class="breadcrumb" aria-label="Fil d'Ariane">

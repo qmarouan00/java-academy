@@ -127,6 +127,16 @@
       a.appendChild(aside);
       if (li.dataset.status === 'active') {
         wireTransition(a, function () { return li; }, function () { return p.title || p.id; });
+        a.addEventListener('mouseenter', function () {
+          var mark = document.getElementById('lp-mark');
+          if (!mark) return;
+          mark.classList.add('is-accent');
+          replayMark(mark);
+        });
+        a.addEventListener('mouseleave', function () {
+          var mark = document.getElementById('lp-mark');
+          if (mark) mark.classList.remove('is-accent');
+        });
       }
       li.appendChild(a);
       list.appendChild(li);
@@ -142,6 +152,18 @@
         return name ? name.textContent : '';
       });
     }
+  }
+
+  function replayMark(mark) {
+    if (!mark) return;
+    mark.classList.remove('is-drawing');
+    void mark.offsetWidth;
+    mark.classList.add('is-drawing');
+  }
+
+  var lpMark = document.getElementById('lp-mark');
+  if (lpMark) {
+    lpMark.addEventListener('click', function () { replayMark(lpMark); });
   }
 
   window.addEventListener('pageshow', resetTransition);

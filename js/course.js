@@ -21,6 +21,25 @@
     const fill = JA.$('#progress-bar-fill');
     if (fill) fill.style.setProperty('--progress', String(ratio));
 
+    const brandProgress = JA.$('#brand-mark-progress');
+    if (brandProgress) {
+      brandProgress.style.strokeDashoffset = String(101 - (ratio * 101));
+    }
+
+    const brandMark = JA.$('#brand-mark');
+    const brandLink = JA.$('#brand-link');
+    if (brandMark && brandLink && !brandLink.dataset.markBound) {
+      brandLink.dataset.markBound = '1';
+      let drawTimer = setTimeout(function () { brandMark.classList.remove('is-drawing'); }, 1250);
+      brandLink.addEventListener('mouseenter', function () {
+        clearTimeout(drawTimer);
+        brandMark.classList.remove('is-drawing');
+        void brandMark.offsetWidth;
+        brandMark.classList.add('is-drawing');
+        drawTimer = setTimeout(function () { brandMark.classList.remove('is-drawing'); }, 1250);
+      });
+    }
+
     const percent = JA.$('#progress-percent');
     if (percent) percent.textContent = p.percent + '%';
 
@@ -840,7 +859,16 @@
         }
         const moduleBtn = event.target.closest('[data-open-chapter]');
         if (moduleBtn) {
-          JA.openChapterFromSidebar(moduleBtn.dataset.openChapter);
+          const chId = moduleBtn.dataset.openChapter;
+          if (event.target.closest('.module-caret')) {
+            const modEl = moduleBtn.closest('.module');
+            const currentlyOpen = modEl ? modEl.classList.contains('is-open') : !!JA.state.openChapters[chId];
+            JA.state.openChapters[chId] = !currentlyOpen;
+            JA.saveSoon();
+            JA.renderSidebar();
+            return;
+          }
+          JA.openChapterFromSidebar(chId);
           return;
         }
         const topicBtn = event.target.closest('[data-topic-link]');
