@@ -10,6 +10,7 @@
   const STORAGE_KEY = 'java-academy:groq-key:v1';
   const STORAGE_MODEL = 'java-academy:groq-model:v1';
   const STORAGE_MODEL_MODE = 'java-academy:groq-model-mode:v1';
+  const STORAGE_CHAT = 'java-academy:ai-chat:v1';
   const DEFAULT_MODEL = 'openai/gpt-oss-120b';
   const PREFERRED_MANUAL_MODELS = [
     'openai/gpt-oss-120b',
@@ -33,7 +34,40 @@
   let activeContext = '';
   let quickSelection = '';
   let quickHasAnswered = false;
-  let chatHistory = [];
+  function loadChatHistory() {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_CHAT);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter(function (m) { return m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string'; })
+        .slice(-60)
+        .map(function (m) {
+          const item = { role: m.role, text: m.text };
+          if (m.quote) item.quote = String(m.quote);
+          if (m.error) item.error = true;
+          return item;
+        });
+    } catch (_e) {
+      return [];
+    }
+  }
+
+  function saveChatHistory() {
+    try {
+      if (!chatHistory.length) {
+        sessionStorage.removeItem(STORAGE_CHAT);
+        return;
+      }
+      const clean = chatHistory
+        .filter(function (m) { return m && !m.streaming && typeof m.text === 'string'; })
+        .slice(-60);
+      sessionStorage.setItem(STORAGE_CHAT, JSON.stringify(clean));
+    } catch (_e) { /* quota or storage unavailable */ }
+  }
+
+  let chatHistory = loadChatHistory();
   let availableModels = [];
   let lastRoutedModel = DEFAULT_MODEL;
   let lastRoutedIntent = '';
@@ -317,6 +351,7 @@
 
   function renderHistory() {
     if (!els || !els.messages) return;
+    if (!isBusy) saveChatHistory();
     if (els.panel) els.panel.classList.toggle('has-messages', chatHistory.length > 0);
     if (!chatHistory.length) {
       els.messages.innerHTML = renderEmptyState();
@@ -942,6 +977,7 @@
       els.btnClear.addEventListener('click', function () {
         abortActiveRequest('clear');
         chatHistory = [];
+        saveChatHistory();
         renderHistory();
       });
     }
