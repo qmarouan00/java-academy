@@ -1,0 +1,104 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" viewModelId="0:50" viewModelInstanceId="0:52" width="480" height="480" name="logo-L" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Shape x="239.995" y="240" name="circle_path" id="0:20">
+            <PointsPath isClosed="true" name="Path">
+                <CubicDetachedVertex x="0.00500488" y="-224" outRotation="2.24946e-05" outDistance="123.711"/>
+                <CubicMirroredVertex x="224" y="0.00253296" rotation="1.57081" distance="123.711"/>
+                <CubicMirroredVertex x="-1.52588e-05" y="224" rotation="3.14159" distance="123.711"/>
+                <CubicMirroredVertex x="-224" y="0.00250244" rotation="-1.57081" distance="123.711"/>
+                <CubicDetachedVertex x="-0.00498962" y="-224" inRotation="3.14157" inDistance="123.711"/>
+            </PointsPath>
+            <Stroke thickness="14.67" cap="round" join="round" name="CircleStroke">
+                <SolidColor colorValue="FF0E1629" name="CircleColor" id="0:21">
+                    <DataBindContext sourcePathIds="0:50-0:51" propertyKey="37"/>
+                </SolidColor>
+                <TrimPath start="0" end="0" offset="0" modeValue="sequential" name="CircleTrim" id="0:22"/>
+            </Stroke>
+        </Shape>
+
+        <Shape x="240.289" y="231.669" name="letter_L_path" id="0:30">
+            <PointsPath name="Path">
+                <CubicDetachedVertex x="-89.7892" y="-26.7392" outRotation="0.561408" outDistance="54.341"/>
+                <CubicAsymmetricVertex x="49.3508" y="-42.9092" rotation="-0.76078" inDistance="48.9397" outDistance="19.2462"/>
+                <CubicDetachedVertex x="75.5908" y="-93.7592" inRotation="1.5698" inDistance="19.98" outRotation="-1.5708" outDistance="9.2"/>
+                <CubicAsymmetricVertex x="63.8308" y="-117.579" rotation="-2.71325" inDistance="10.0281" outDistance="25.9769"/>
+                <CubicAsymmetricVertex x="14.4908" y="-84.3492" rotation="1.97081" inDistance="20.0179" outDistance="54.9261"/>
+                <CubicAsymmetricVertex x="-32.8392" y="73.3408" rotation="2.03171" inDistance="55.0925" outDistance="19.6506"/>
+                <CubicAsymmetricVertex x="-72.9292" y="118.041" rotation="2.81921" inDistance="20.9785" outDistance="19.9477"/>
+                <CubicAsymmetricVertex x="-112.039" y="91.8008" rotation="-1.29274" inDistance="25.8732" outDistance="27.7977"/>
+                <CubicAsymmetricVertex x="-45.5892" y="77.2308" rotation="0.36772" inDistance="20.8868" outDistance="46.0377"/>
+                <CubicAsymmetricVertex x="95.0808" y="108.881" rotation="-0.517453" inDistance="54.3732" outDistance="8.06599"/>
+                <CubicDetachedVertex x="113.191" y="93.5008" inRotation="2.32789" inDistance="7.99352"/>
+            </PointsPath>
+            <Stroke thickness="17.5" cap="round" join="round" name="LetterLStroke">
+                <SolidColor colorValue="FF0E1629" name="LetterLColor" id="0:31">
+                    <DataBindContext sourcePathIds="0:50-0:51" propertyKey="37"/>
+                </SolidColor>
+                <TrimPath start="0" end="0" offset="0" modeValue="sequential" name="LetterLTrim" id="0:32"/>
+            </Stroke>
+        </Shape>
+
+        <StateMachine name="LogoStateMachine" id="0:7">
+            <StateMachineTrigger name="Draw" id="0:40"/>
+            <StateMachineLayer name="Main" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="440" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12">
+                    <StateTransition stateToId="0:13" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+                <AnimationState x="420" animationId="0:9" id="0:13">
+                    <StateTransition stateToId="0:12">
+                        <TransitionTriggerCondition inputId="0:40"/>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation fps="60" duration="72" loopValue="oneShot" name="Draw" id="0:6">
+            <KeyedObject objectId="0:22">
+                <KeyedProperty propertyKey="115">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="36" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:32">
+                <KeyedProperty propertyKey="115">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="24" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="72" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation fps="60" duration="60" loopValue="oneShot" name="Idle" id="0:9">
+            <KeyedObject objectId="0:22">
+                <KeyedProperty propertyKey="115">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:32">
+                <KeyedProperty propertyKey="115">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:52" name="LogoTheme" id="0:50">
+        <ViewModelPropertyColor name="strokeColor" id="0:51"/>
+        <ViewModelInstance exports="true" name="Default" id="0:52">
+            <ViewModelInstanceColor propertyValue="FF0E1629" viewModelPropertyId="0:51"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Light" id="0:53">
+            <ViewModelInstanceColor propertyValue="FFF8FAFC" viewModelPropertyId="0:51"/>
+        </ViewModelInstance>
+    </ViewModel>
+</Rive>
