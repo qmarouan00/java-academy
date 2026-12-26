@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr" class="landing" data-theme="light" data-palette="daylight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Académie — index des projets</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=2">
+  <link rel="preload" href="vendor/fonts/NewBlack-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/landing.css">
+</head>
+<body>
+  <main class="lp" id="lp">
+    <ol class="lp-index" id="lp-index" aria-label="Projets"></ol>
+
+    <p class="lp-foot">
+      <span id="lp-count">—</span>
+      <a href="base-de-donnees.html" id="lp-continue">Reprendre le cours</a>
+    </p>
+    <div class="lp-rail">
+      <span aria-hidden="true">Index des cours</span>
+      <span id="lp-year" aria-hidden="true"></span>
+      <button type="button" class="lp-mark is-drawing" id="lp-mark" title="Rejouer le monogramme" aria-label="Rejouer le monogramme L">
+        <svg viewBox="0 0 480 480" fill="none" aria-hidden="true">
+          <path class="logo-L-circle" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="14.67" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="logo-L-letter" pathLength="100" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="17.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </main>
+  <noscript>
+    <p style="position:fixed;inset:0;display:grid;place-items:center;margin:0">
+      <a href="base-de-donnees.html">Ouvrir Bases de Données Avancées</a>
+    </p>
+  </noscript>
+  <script src="js/landing.js"></script>
+</body>
+</html>

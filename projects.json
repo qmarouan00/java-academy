@@ -1,0 +1,42 @@
+{
+  "$comment": "Registre minimal de projets frères. Ajouter une entrée par projet (dossier séparé). Utilisé uniquement par landing.html (optionnel) ; l'application (index.html) n'en dépend pas.",
+  "version": 1,
+  "projects": [
+    {
+      "id": "java-academy",
+      "title": "Java Academy",
+      "subtitle": "Cours interactif de Java et studio d'exécution",
+      "meta": "Bientôt disponible",
+      "entry": "#",
+      "folder": "",
+      "status": "soon"
+    },
+    {
+      "id": "recherche-operationnelle",
+      "title": "Recherche Opérationnelle (RO)",
+      "subtitle": "Optimisation linéaire, graphes et algorithmes",
+      "meta": "Bientôt disponible",
+      "entry": "#",
+      "folder": "",
+      "status": "soon"
+    },
+    {
+      "id": "base-de-donnees",
+      "title": "Bases de Données Avancées",
+      "subtitle": "Modélisation, SQL avancé, transactions et NoSQL MongoDB",
+      "meta": "6 chapitres · 3 TD · 7 TP · Lab SQL",
+      "entry": "base-de-donnees.html",
+      "folder": ".",
+      "status": "active"
+    },
+    {
+      "id": "rust-academy",
+      "title": "Rust",
+      "subtitle": "Programmation système, ownership et concurrence",
+      "meta": "Bientôt disponible",
+      "entry": "#",
+      "folder": "",
+      "status": "soon"
+    }
+  ]
+}
