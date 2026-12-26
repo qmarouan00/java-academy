@@ -24,7 +24,9 @@
 
   let instanceCounter = 0;
   // Échelle minimale : en dessous, le texte devient illisible -> le canevas défile horizontalement.
-  const MIN_SCALE = 0.82;
+  const MIN_READABLE_SCALE = 0.85;
+  // Hauteur cible maximale d'un schéma (px, unités du viewBox) avant de changer d'orientation / d'empaqueter.
+  const TARGET_MAX_HEIGHT = 540;
 
   const TONES = {
     default: true,
@@ -219,10 +221,13 @@
 
       const indent = raw.match(/^(\s*)/)[1].replace(/\t/g, '  ').length;
       const trimmed = raw.trim();
+      let body = '';
       const itemMatch = trimmed.match(/^[-*]\s+(.+)$/);
-      if (!itemMatch) continue;
+      const rcMatch = !itemMatch && trimmed.match(/^(?:root|child)\s+(.+)$/i);
+      if (itemMatch) body = itemMatch[1].trim();
+      else if (rcMatch) body = rcMatch[1].trim();
+      else continue;
 
-      let body = itemMatch[1].trim();
       let note = '';
       const noteIdx = body.indexOf('::');
       if (noteIdx !== -1) {
@@ -235,6 +240,7 @@
         tone = normalizeTone(toneMatch[1]);
         body = body.slice(0, toneMatch.index).trim();
       }
+      body = parseQuotedOrRaw(body);
 
       const node = {
         label: body,
@@ -447,6 +453,160 @@
   }
 
   /**
+   * Parse UML class / ERD DSL (`type: class`).
+   */
+  function parseClassDsl(lines, meta) {
+    const classes = [];
+    const byId = Object.create(null);
+    const relations = [];
+    let current = null;
+
+    function ensure(id) {
+      if (!byId[id]) {
+        byId[id] = { id: id, name: id, stereotype: '', fields: [], methods: [], tone: 'default' };
+        classes.push(byId[id]);
+      }
+      return byId[id];
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.charAt(0) === '#') continue;
+      if (/^(?:type|dir|direction|title|caption)\s*:/i.test(trimmed)) continue;
+
+      const clsMatch = trimmed.match(/^class\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      if (clsMatch) {
+        const cls = ensure(clsMatch[1]);
+        if (clsMatch[2]) cls.name = clsMatch[2].trim();
+        if (clsMatch[3]) cls.tone = normalizeTone(clsMatch[3]);
+        current = cls;
+        continue;
+      }
+
+      if (current && /^\s+/.test(raw)) {
+        const stMatch = trimmed.match(/^(?:stereotype|kind)\s*:\s*(.+)$/i);
+        if (stMatch) {
+          current.stereotype = parseQuotedOrRaw(stMatch[1]).replace(/^«|»$/g, '').replace(/^<<|>>$/g, '');
+          continue;
+        }
+        const fldMatch = trimmed.match(/^(?:field|attr|attribute)\s*:?\s*(.+)$/i);
+        if (fldMatch) {
+          const val = parseQuotedOrRaw(fldMatch[1]);
+          if (val) current.fields.push(val);
+          continue;
+        }
+        const mthMatch = trimmed.match(/^method\s*:?\s*(.+)$/i);
+        if (mthMatch) {
+          const val = parseQuotedOrRaw(mthMatch[1]);
+          if (val) current.methods.push(val);
+          continue;
+        }
+      }
+
+      const relMatch = trimmed.match(/^([A-Za-z0-9_.-]+)\s*(<\|--|\.\.\|>|--\|>|<--\.\.|\*--|o--|-->|->|--)\s*([A-Za-z0-9_.-]+)(?:\s*:\s*(.+))?$/);
+      if (relMatch) {
+        current = null;
+        let from = relMatch[1];
+        const op = relMatch[2];
+        let to = relMatch[3];
+        const label = relMatch[4] ? relMatch[4].trim() : '';
+        let kind = 'association';
+        if (op === '<|--') { const tmp = from; from = to; to = tmp; kind = 'extends'; }
+        else if (op === '--|>') { kind = 'extends'; }
+        else if (op === '..|>') { kind = 'implements'; }
+        else if (op === '<--..') { const tmp = from; from = to; to = tmp; kind = 'implements'; }
+        else if (op === '*--') { kind = 'composition'; }
+        else if (op === 'o--') { kind = 'aggregation'; }
+        else if (op === '-->') { kind = 'uses'; }
+        ensure(from);
+        ensure(to);
+        if (from !== to) {
+          relations.push({ from: from, to: to, kind: kind, label: label, multiplicity: '' });
+        }
+      }
+    }
+
+    return {
+      type: 'class',
+      dir: meta.dir === 'LR' ? 'LR' : 'TB',
+      title: meta.title || '',
+      caption: meta.caption || '',
+      classes: classes,
+      relations: relations
+    };
+  }
+
+  /**
+   * Parse state machine / lifecycle DSL (`type: state`).
+   */
+  function parseStateDsl(lines, meta) {
+    const states = [];
+    const byId = Object.create(null);
+    const transitions = [];
+    let current = null;
+
+    function ensure(id) {
+      if (!byId[id]) {
+        byId[id] = { id: id, label: id, sub: '', initial: false, final: false, tone: 'default' };
+        states.push(byId[id]);
+      }
+      return byId[id];
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.charAt(0) === '#') continue;
+      if (/^(?:type|dir|direction|title|caption)\s*:/i.test(trimmed)) continue;
+
+      const stMatch = trimmed.match(/^state\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      if (stMatch) {
+        const st = ensure(stMatch[1]);
+        if (stMatch[2]) st.label = stMatch[2].trim();
+        if (stMatch[3]) st.tone = normalizeTone(stMatch[3]);
+        current = st;
+        continue;
+      }
+
+      if (current && /^\s+/.test(raw)) {
+        const kv = trimmed.match(/^([a-zA-Z]+)\s*:\s*(.+)$/);
+        if (kv) {
+          const k = kv[1].toLowerCase();
+          const v = parseQuotedOrRaw(kv[2]);
+          if (k === 'initial' || k === 'start') current.initial = v === 'true' || v === '1' || v === 'yes';
+          else if (k === 'final' || k === 'end') current.final = v === 'true' || v === '1' || v === 'yes';
+          else if (k === 'sub' || k === 'sublabel' || k === 'description') current.sub = current.sub ? (current.sub + ' · ' + v) : v;
+          else if (k === 'tone') current.tone = normalizeTone(v);
+          continue;
+        }
+      }
+
+      const trMatch = trimmed.match(/^([A-Za-z0-9_.-]+)\s*(-->|->)\s*([A-Za-z0-9_.-]+)(?:\s*:\s*(.+))?$/);
+      if (trMatch) {
+        current = null;
+        ensure(trMatch[1]);
+        ensure(trMatch[3]);
+        transitions.push({
+          from: trMatch[1],
+          to: trMatch[3],
+          label: trMatch[4] ? trMatch[4].trim() : '',
+          dashed: trMatch[2] === '-->'
+        });
+      }
+    }
+
+    return {
+      type: 'state',
+      dir: meta.dir === 'TB' ? 'TB' : 'LR',
+      title: meta.title || '',
+      caption: meta.caption || '',
+      states: states,
+      transitions: transitions
+    };
+  }
+
+  /**
    * Parse either a JS object, JSON string, or DSL string into a normalized spec.
    */
   function parseSpec(source) {
@@ -482,6 +642,8 @@
 
     if (meta.type === 'nested') return parseNestedDsl(lines, meta);
     if (meta.type === 'tree') return parseTreeDsl(lines, meta);
+    if (meta.type === 'class') return parseClassDsl(lines, meta);
+    if (meta.type === 'state') return parseStateDsl(lines, meta);
     return parseFlowDsl(lines, meta);
   }
 
@@ -1117,7 +1279,7 @@
     if (!isFinite(vw) || !isFinite(vh) || vw <= 0 || vh <= 0) {
       return '';
     }
-    const minW = Math.round(vw * MIN_SCALE);
+    const minW = Math.round(vw * MIN_READABLE_SCALE);
     const labelAttr = ariaLabel ? ' aria-label="' + escapeXml(ariaLabel) + '"' : '';
 
     return (
@@ -1163,8 +1325,8 @@
   }
 
   function sizeFlowNode(node) {
-    const padX = 24; // 48px total horizontal padding
-    const padY = 16; // 32px total vertical padding
+    const padX = 18; // compact horizontal padding
+    const padY = 12; // compact vertical padding
     const titleSize = 13.5;
     const subSize = 11.5;
     const itemSize = 12;
@@ -1172,14 +1334,14 @@
     const subLineH = 17;
     const itemLineH = 21;
 
-    const titleLines = wrapNodeLines(node.label, 28, 3);
+    const titleLines = wrapNodeLines(node.label, 24, 3);
     const subLines = [];
     for (let i = 0; i < node.sub.length; i++) {
-      wrapNodeLines(node.sub[i], 34, 2).forEach(function (ln) { subLines.push(ln); });
+      wrapNodeLines(node.sub[i], 30, 2).forEach(function (ln) { subLines.push(ln); });
     }
     const itemLines = [];
     for (let i = 0; i < node.items.length; i++) {
-      const wrapped = wrapNodeLines(node.items[i], 32, 2);
+      const wrapped = wrapNodeLines(node.items[i], 28, 2);
       wrapped.forEach(function (ln, li) {
         itemLines.push({ text: ln, isBullet: li === 0 });
       });
@@ -1199,7 +1361,7 @@
       if (w > maxW) maxW = w;
     });
 
-    let width = Math.max(140, Math.ceil(maxW + padX * 2));
+    let width = Math.max(124, Math.ceil(maxW + padX * 2));
 
     let height = padY * 2 + Math.max(1, titleLines.length) * titleLineH;
     if (subLines.length) {
@@ -1240,7 +1402,157 @@
     };
   }
 
+  // Boîte englobante (nœuds uniquement) d'une disposition, avec marge de 24px de chaque côté.
+  function layoutExtent(layout) {
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    Object.keys(layout.byId).forEach(function (id) {
+      const n = layout.byId[id];
+      if (n.x < x1) x1 = n.x;
+      if (n.y < y1) y1 = n.y;
+      if (n.x + n.w > x2) x2 = n.x + n.w;
+      if (n.y + n.h > y2) y2 = n.y + n.h;
+    });
+    if (!isFinite(x1)) return { vw: 0, vh: 0 };
+    return { vw: Math.ceil(x2 - x1 + 48), vh: Math.ceil(y2 - y1 + 48) };
+  }
+
+  // Pénalité d'ajustement à l'écran : dépassement vertical, largeur excessive, aspect trop "vertical".
+  function viewportPenalty(ext) {
+    let p = Math.max(0, ext.vh - TARGET_MAX_HEIGHT) * 1.0;
+    p += Math.max(0, ext.vw - 1100) * 0.7;
+    if (ext.vh > ext.vw * 1.25) p += (ext.vh - ext.vw * 1.25) * 0.5;
+    return p;
+  }
+
+  // Pliage en serpentin sur 2 lignes pour une chaîne linéaire trop large (LR) afin d'éviter le défilement horizontal.
+  function layoutFlowSnake(spec, base) {
+    if (!base.isLR || !base.layers || base.layers.length < 4 || base.layers.length > 8) return null;
+    if (spec.nodes.some(function (n) { return n.group || n.note; })) return null;
+    if (base.layers.some(function (g) { return g.length !== 1; })) return null;
+    const seq = base.layers.map(function (g) { return g[0]; });
+    const indexById = Object.create(null);
+    seq.forEach(function (info, i) { indexById[info.node.id] = i; });
+    for (let i = 0; i < spec.edges.length; i++) {
+      const e = spec.edges[i];
+      const u = indexById[e.from];
+      const v = indexById[e.to];
+      if (u === undefined || v === undefined || v !== u + 1) return null;
+    }
+
+    const topCount = Math.ceil(seq.length / 2);
+    const cols = topCount;
+    const colWidths = [];
+    for (let c = 0; c < cols; c++) colWidths.push(0);
+
+    // Ligne 0 : 0..topCount-1 (gauche -> droite) ; Ligne 1 : topCount..n-1 (droite -> gauche)
+    const placement = seq.map(function (info, i) {
+      if (i < topCount) return { row: 0, col: i, info: info };
+      return { row: 1, col: topCount - 1 - (i - topCount), info: info };
+    });
+    placement.forEach(function (p) {
+      if (p.info.w > colWidths[p.col]) colWidths[p.col] = p.info.w;
+    });
+
+    const colGaps = [];
+    for (let c = 0; c < cols - 1; c++) {
+      let maxLabelW = 0;
+      spec.edges.forEach(function (e) {
+        const pu = placement[indexById[e.from]];
+        const pv = placement[indexById[e.to]];
+        if (pu.row === pv.row && Math.min(pu.col, pv.col) === c && Math.max(pu.col, pv.col) === c + 1) {
+          const p = measurePill(e.label);
+          if (p.w > maxLabelW) maxLabelW = p.w;
+        }
+      });
+      colGaps.push(Math.max(72, maxLabelW ? maxLabelW + 40 : 72));
+    }
+
+    let turnLabelH = 0;
+    spec.edges.forEach(function (e) {
+      const pu = placement[indexById[e.from]];
+      const pv = placement[indexById[e.to]];
+      if (pu.row !== pv.row) {
+        const p = measurePill(e.label);
+        if (p.h > turnLabelH) turnLabelH = p.h;
+      }
+    });
+    const rowGap = Math.max(64, turnLabelH ? turnLabelH + 40 : 64);
+
+    let row0H = 0;
+    let row1H = 0;
+    placement.forEach(function (p) {
+      if (p.row === 0 && p.info.h > row0H) row0H = p.info.h;
+      if (p.row === 1 && p.info.h > row1H) row1H = p.info.h;
+    });
+
+    const colX = [];
+    let cx = 0;
+    for (let c = 0; c < cols; c++) {
+      colX.push(cx);
+      cx += colWidths[c] + (c < cols - 1 ? colGaps[c] : 0);
+    }
+
+    const byId = Object.create(null);
+    const newLayers = [];
+    for (let c = 0; c < cols; c++) newLayers.push([]);
+
+    placement.forEach(function (p) {
+      const clone = Object.assign({}, p.info);
+      clone.layer = p.col;
+      clone.x = colX[p.col] + Math.round((colWidths[p.col] - clone.w) / 2);
+      clone.y = p.row === 0
+        ? Math.round((row0H - clone.h) / 2)
+        : row0H + rowGap + Math.round((row1H - clone.h) / 2);
+      byId[clone.node.id] = clone;
+      newLayers[p.col].push(clone);
+    });
+
+    return {
+      isLR: true,
+      byId: byId,
+      layers: newLayers,
+      backEdges: Object.create(null)
+    };
+  }
+
+  // Choix d'orientation : chaîne linéaire TB -> LR (et serpentin 2 lignes si trop large) ;
+  // ne transforme jamais un LR en colonne verticale étroite.
   function layoutFlow(spec) {
+    const base = layoutFlowDir(spec);
+    if (!spec.nodes || spec.nodes.length < 3 || spec.dirLocked) return base;
+    if (spec.nodes.some(function (n) { return n.pos; })) return base;
+
+    let maxLayerWidth = 0;
+    base.layers.forEach(function (g) { if (g.length > maxLayerWidth) maxLayerWidth = g.length; });
+
+    let chosen = base;
+    if (!base.isLR) {
+      const lr = layoutFlowDir(Object.assign({}, spec, { dir: 'LR' }));
+      const baseExt = layoutExtent(base);
+      const lrExt = layoutExtent(lr);
+      if (base.layers.length >= 4 && maxLayerWidth <= 2) {
+        chosen = lr;
+      } else if (baseExt.vh > TARGET_MAX_HEIGHT && baseExt.vh > baseExt.vw * 1.25) {
+        chosen = viewportPenalty(lrExt) <= viewportPenalty(baseExt) ? lr : base;
+      } else if (viewportPenalty(lrExt) + 40 < viewportPenalty(baseExt)) {
+        chosen = lr;
+      }
+    }
+
+    if (chosen.isLR) {
+      const ext = layoutExtent(chosen);
+      if (ext.vw > 940) {
+        const snake = layoutFlowSnake(spec, chosen);
+        if (snake) {
+          const sExt = layoutExtent(snake);
+          if (sExt.vh <= TARGET_MAX_HEIGHT && sExt.vw < ext.vw) return snake;
+        }
+      }
+    }
+    return chosen;
+  }
+
+  function layoutFlowDir(spec) {
     const nodes = spec.nodes;
     const edges = spec.edges;
     const isLR = spec.dir !== 'TB';
@@ -1397,14 +1709,14 @@
         }
       });
       if (isLR) {
-        layerGaps.push(Math.max(96, hasAnyLabel ? maxLabelW + 56 : 96));
+        layerGaps.push(Math.max(72, hasAnyLabel ? maxLabelW + 44 : 72));
       } else {
-        layerGaps.push(Math.max(96, hasAnyLabel ? maxLabelH + 56 : 96));
+        layerGaps.push(Math.max(64, hasAnyLabel ? maxLabelH + 44 : 64));
       }
     }
 
     // Guaranteed sibling spacing inside a layer (>= 36px), plus extra gap across group boundaries
-    const siblingGap = isLR ? 36 : 40;
+    const siblingGap = isLR ? 28 : 32;
     const groupBoundaryGap = 16;
 
     function gapBetweenSiblings(prevInfo, nextInfo) {
@@ -1912,7 +2224,35 @@
     return svg;
   }
 
+  // Plusieurs gros conteneurs de premier niveau : deux colonnes équilibrées au lieu d'une longue pile.
   function renderNested(spec) {
+    if (!spec.boxes || spec.boxes.length < 2) return renderNestedSingle(spec);
+    const metrics = spec.boxes.map(measureNestedBox);
+    const total = metrics.reduce(function (s, m, i) { return s + m.h + (i ? 16 : 0); }, 0);
+    if (total <= TARGET_MAX_HEIGHT) return renderNestedSingle(spec);
+    let bestK = 1;
+    let bestMax = Infinity;
+    for (let k = 1; k < metrics.length; k++) {
+      const a = metrics.slice(0, k).reduce(function (s, m, i) { return s + m.h + (i ? 16 : 0); }, 0);
+      const b = metrics.slice(k).reduce(function (s, m, i) { return s + m.h + (i ? 16 : 0); }, 0);
+      if (Math.max(a, b) < bestMax) { bestMax = Math.max(a, b); bestK = k; }
+    }
+    const bounds = createBounds();
+    let svg = '';
+    let xOff = 0;
+    [metrics.slice(0, bestK), metrics.slice(bestK)].forEach(function (col) {
+      const colW = col.reduce(function (m, it) { return Math.max(m, it.w); }, 0);
+      let y = 0;
+      col.forEach(function (m) {
+        svg += renderNestedBox(m, xOff, y, colW, bounds);
+        y += m.h + 16;
+      });
+      xOff += colW + 32;
+    });
+    return wrapSvg(svg, bounds, 16, spec.title || 'Architecture imbriquée');
+  }
+
+  function renderNestedSingle(spec) {
     if (!spec.boxes || !spec.boxes.length) return '';
     const bounds = createBounds();
     const metrics = spec.boxes.map(measureNestedBox);
@@ -1959,6 +2299,38 @@
     }
     flatten(spec.items, 0, -1);
 
+    // Long arbre vertical (> 11 lignes) : les sous-arbres de tête sont répartis sur 2 colonnes équilibrées
+    rows.forEach(function (r, i) { r.col = 0; r.row = i; });
+    let colCount = 1;
+    if (rows.length > 11) {
+      const unitDepth = spec.items.length >= 2 ? 0 : 1;
+      const header = unitDepth; // une racine unique reste seule en tête
+      const starts = [];
+      rows.forEach(function (r, i) { if (r.depth === unitDepth && i >= header) starts.push(i); });
+      if (starts.length >= 2) {
+        let bestK = -1;
+        let bestMax = Infinity;
+        for (let k = 1; k < starts.length; k++) {
+          const left = starts[k] - header;
+          const right = rows.length - starts[k];
+          if (Math.max(left, right) < bestMax) { bestMax = Math.max(left, right); bestK = k; }
+        }
+        const split = starts[bestK];
+        for (let i = split; i < rows.length; i++) {
+          const r = rows[i];
+          r.col = 1;
+          r.row = header + (i - split);
+          if (unitDepth === 1) {
+            r.depth -= 1;
+            if (r.parentIdx === 0) r.parentIdx = -1;
+          }
+        }
+        colCount = 2;
+      }
+    }
+    const colMaxRight = [0, 0];
+    const colNoteW = [0, 0];
+
     const rowH = 30;
     const indentW = 26;
     const pillPadX = 10;
@@ -1968,8 +2340,14 @@
     rows.forEach(function (r) {
       const right = r.depth * indentW + r.labelW + pillPadX * 2;
       if (right > maxRight) maxRight = right;
+      if (right > colMaxRight[r.col]) colMaxRight[r.col] = right;
     });
-    const noteColX = maxRight + 28;
+    const colNoteX = [colMaxRight[0] + 28, colMaxRight[1] + 28];
+    rows.forEach(function (r) {
+      const span = r.note ? (colNoteX[r.col] + r.noteW + 6) : (colMaxRight[r.col] + 4);
+      if (span > colNoteW[r.col]) colNoteW[r.col] = span;
+    });
+    const colX = [0, colNoteW[0] + 40];
 
     let connectors = '';
     let nodes = '';
@@ -1983,21 +2361,22 @@
     // Vertical trunk lines from each parent to its last child
     rows.forEach(function (r) {
       if (lastChildOf[r.idx] != null) {
-        const trunkX = r.depth * indentW + 10;
-        const y1 = r.idx * rowH + 24;
-        const y2 = lastChildOf[r.idx] * rowH + 13;
+        const trunkX = colX[r.col] + r.depth * indentW + 10;
+        const y1 = r.row * rowH + 24;
+        const y2 = rows[lastChildOf[r.idx]].row * rowH + 13;
         connectors += '<line x1="' + trunkX + '" y1="' + y1 + '" x2="' + trunkX + '" y2="' + y2 + '" class="dg-tree-line"/>';
       }
     });
 
     // Horizontal elbow + node pill + optional annotation
     rows.forEach(function (r) {
-      const x = r.depth * indentW;
-      const y = r.idx * rowH;
+      const x = colX[r.col] + r.depth * indentW;
+      const noteColX = colNoteX[r.col] + colX[r.col];
+      const y = r.row * rowH;
       const cy = y + 13;
 
       if (r.parentIdx !== -1) {
-        const parentX = (r.depth - 1) * indentW + 10;
+        const parentX = colX[r.col] + (r.depth - 1) * indentW + 10;
         connectors += '<path d="M ' + parentX + ' ' + (cy - 5) + ' Q ' + parentX + ' ' + cy + ' ' + (parentX + 5) + ' ' + cy + ' L ' + (x - 2) + ' ' + cy + '" class="dg-tree-line"/>';
       }
 
@@ -2291,6 +2670,103 @@
     return { w: w, h: h, headH: headH, fieldsH: fieldsH, methodsH: methodsH, rowH: rowH, padX: padX };
   }
 
+  /* Empaquetage "masonry" des tables/classes : 2 à 4 colonnes équilibrées, séparées par des gouttières
+     dans lesquelles passent les relations (aucune relation ne traverse une boîte). */
+  function packClassBoxes(infos, gutterW) {
+    const ROW_GAP = 36;
+    const maxCols = Math.min(4, infos.length);
+    let best = null;
+    for (let cols = 2; cols <= maxCols; cols++) {
+      const colH = [];
+      const colW = [];
+      const assign = [];
+      for (let c = 0; c < cols; c++) { colH.push(0); colW.push(0); }
+      infos.forEach(function (info) {
+        let k = 0;
+        for (let c = 1; c < cols; c++) if (colH[c] < colH[k]) k = c;
+        assign.push(k);
+        colH[k] += info.h + ROW_GAP;
+        if (info.w > colW[k]) colW[k] = info.w;
+      });
+      const H = Math.max.apply(null, colH) - ROW_GAP;
+      const cand = { cols: cols, assign: assign, colW: colW, H: H };
+      if (H <= 500) { best = cand; break; }
+      if (!best || H < best.H - 20) best = cand;
+    }
+    const colX = [];
+    let x = 0;
+    best.colW.forEach(function (w) { colX.push(x); x += w + gutterW; });
+    const cursor = best.colW.map(function () { return 0; });
+    infos.forEach(function (info, i) {
+      const k = best.assign[i];
+      info.col = k;
+      info.layer = 0;
+      info.x = colX[k] + Math.round((best.colW[k] - info.w) / 2);
+      info.y = cursor[k];
+      cursor[k] += info.h + ROW_GAP;
+    });
+    return { cols: best.cols, colX: colX, colW: best.colW, gutterW: gutterW, height: best.H, laneCount: [], topLanes: 0, placedPills: [] };
+  }
+
+  function routePackedEdge(pk, src, dst) {
+    function anchorY(info, side) {
+      const key = '_anchor' + side;
+      const k = info[key] || 0;
+      info[key] = k + 1;
+      return info.y + Math.min(info.h - 12, 30 + k * 16);
+    }
+    function gutterX(g) {
+      const right = pk.colX[g] + pk.colW[g];
+      const base = g < pk.cols - 1 ? right + pk.gutterW / 2 : right + 30;
+      const n = pk.laneCount[g] || 0;
+      pk.laneCount[g] = n + 1;
+      return base + ((n % 5) - 2) * 9;
+    }
+    const cA = src.col;
+    const cB = dst.col;
+    let pts;
+    let pillX;
+    let pillY;
+    if (cA === cB) {
+      const gx = gutterX(cA);
+      const ya = anchorY(src, 'R');
+      const yb = anchorY(dst, 'R');
+      pts = [[src.x + src.w, ya], [gx, ya], [gx, yb], [dst.x + dst.w, yb]];
+      pillX = gx;
+      pillY = Math.round((ya + yb) / 2);
+    } else {
+      const toRight = cA < cB;
+      const gA = gutterX(toRight ? cA : cA - 1);
+      const gB = toRight ? (cB - 1 === cA ? gA : gutterX(cB - 1)) : (cA - 1 === cB ? gA : gutterX(cB));
+      const ya = anchorY(src, toRight ? 'R' : 'L');
+      const yb = anchorY(dst, toRight ? 'L' : 'R');
+      const sx = toRight ? src.x + src.w : src.x;
+      const dx = toRight ? dst.x : dst.x + dst.w;
+      if (gA === gB) {
+        pts = [[sx, ya], [gA, ya], [gA, yb], [dx, yb]];
+        pillX = gA;
+        pillY = Math.round((ya + yb) / 2);
+      } else {
+        const topY = -(16 + 10 * pk.topLanes);
+        pk.topLanes++;
+        pts = [[sx, ya], [gA, ya], [gA, topY], [gB, topY], [gB, yb], [dx, yb]];
+        pillX = Math.round((gA + gB) / 2);
+        pillY = topY;
+      }
+    }
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    pts.forEach(function (p) {
+      x1 = Math.min(x1, p[0]); y1 = Math.min(y1, p[1]);
+      x2 = Math.max(x2, p[0]); y2 = Math.max(y2, p[1]);
+    });
+    return {
+      d: 'M ' + pts.map(function (p) { return Math.round(p[0]) + ' ' + Math.round(p[1]); }).join(' L '),
+      pillX: pillX,
+      pillY: pillY,
+      box: [x1 - 8, y1 - 8, x2 + 8, y2 + 8]
+    };
+  }
+
   function renderClassDiagram(spec, uid) {
     const classes = spec.classes || [];
     const rels = spec.relations || [];
@@ -2396,6 +2872,19 @@
     const edgePaths = [];
     const labelPills = [];
 
+    // Dense schemas (5+ tables/classes, or 4+ when layered stack exceeds TARGET_MAX_HEIGHT):
+    // masonry packing instead of one tall layered stack
+    const layeredH = classes.reduce(function (m, c) { return Math.max(m, byId[c.id].y + byId[c.id].h); }, 0);
+    let packed = null;
+    if ((classes.length >= 5 || (classes.length >= 4 && layeredH > TARGET_MAX_HEIGHT)) && spec.pack !== false) {
+      let widestPill = 0;
+      rels.forEach(function (r) {
+        const t = [r.label, r.multiplicity].filter(Boolean).join(' ');
+        if (t) widestPill = Math.max(widestPill, measurePill(t).w);
+      });
+      packed = packClassBoxes(classes.map(function (c) { return byId[c.id]; }), Math.max(88, widestPill + 32));
+    }
+
     // Group parallel relations sharing the same unordered endpoint pair
     const pairGroups = Object.create(null);
     rels.forEach(function (r, idx) {
@@ -2447,7 +2936,26 @@
       let pillX = 0;
       let pillY = 0;
 
-      if (layerSpan > 1) {
+      if (packed) {
+        const pr = routePackedEdge(packed, src, dst);
+        d = pr.d;
+        pillX = pr.pillX;
+        pillY = pr.pillY;
+        if (pillText) {
+          const pm = measurePill(pillText);
+          const overlaps = function (cx, cy) {
+            return packed.placedPills.some(function (o) {
+              return Math.abs(cx - o.x) < (pm.w + o.w) / 2 + 6 && Math.abs(cy - o.y) < (pm.h + o.h) / 2 + 4;
+            });
+          };
+          for (let step = 1; step <= 8 && overlaps(pillX, pillY); step++) {
+            const dy = Math.ceil(step / 2) * (pm.h + 6) * (step % 2 === 1 ? 1 : -1);
+            if (!overlaps(pillX, pr.pillY + dy)) { pillY = pr.pillY + dy; break; }
+          }
+          packed.placedPills.push({ x: pillX, y: pillY, w: pm.w, h: pm.h });
+        }
+        bounds.expand(pr.box[0], pr.box[1], pr.box[2], pr.box[3]);
+      } else if (layerSpan > 1) {
         // Cross-layer obstacle avoidance: route around intermediate layers via outer gutter
         const loLayer = Math.min(src.layer, dst.layer);
         const hiLayer = Math.max(src.layer, dst.layer);
@@ -2935,15 +3443,300 @@
     return renderFlow(spec, uid);
   }
 
+  /* ------------------------------------------------------------------------
+     Contr\u00f4les de zoom (navigateur uniquement) : boutons - / + / Ajuster inject\u00e9s dans
+     chaque .diagram-head et dans l'en-t\u00eate du modal \u00ab Agrandir \u00bb. Aucune d\u00e9pendance
+     avec markdown.js / ai-tutor.js : un MutationObserver ajoute les boutons, un seul
+     \u00e9couteur de clic d\u00e9l\u00e9gu\u00e9 les pilote.
+     ------------------------------------------------------------------------ */
+  function installZoomControls() {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || !document.addEventListener) return;
+    const TOOLS_HTML =
+      '<span class="diagram-tools" role="group" aria-label="Zoom du sch\u00e9ma">' +
+        '<button class="diagram-zoom-btn diagram-tool-btn" type="button" data-diagram-step="-1" title="R\u00e9duire" aria-label="R\u00e9duire le sch\u00e9ma">' +
+          '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+        '</button>' +
+        '<button class="diagram-zoom-btn diagram-tool-btn" type="button" data-diagram-step="1" title="Zoomer" aria-label="Zoomer sur le sch\u00e9ma">' +
+          '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+        '</button>' +
+        '<button class="diagram-zoom-btn diagram-tool-btn" type="button" data-diagram-fit title="Ajuster \u00e0 la zone" aria-label="Ajuster le sch\u00e9ma \u00e0 la zone">' +
+          '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2"/></svg>' +
+        '</button>' +
+      '</span>';
+
+    const EXPORT_HTML =
+      '<div class="diagram-export">' +
+        '<div class="diagram-export-menu" hidden role="menu">' +
+          '<button type="button" class="diagram-export-opt" role="menuitem" data-diagram-export="svg">SVG</button>' +
+          '<button type="button" class="diagram-export-opt" role="menuitem" data-diagram-export="png">PNG</button>' +
+        '</div>' +
+        '<button type="button" class="diagram-zoom-btn diagram-export-btn" data-diagram-export-toggle title="Enregistrer le sch\u00e9ma (SVG / PNG)" aria-label="Enregistrer le sch\u00e9ma" aria-haspopup="true" aria-expanded="false">' +
+          '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+        '</button>' +
+      '</div>';
+
+    function slugFilename(title) {
+      return String(title || 'schema')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'schema';
+    }
+
+    function buildStandaloneSvg(svgEl) {
+      const vb = (svgEl.getAttribute('viewBox') || '').trim().split(/\s+/).map(Number);
+      const rect = svgEl.getBoundingClientRect();
+      const w = (vb.length === 4 && vb[2] > 0) ? vb[2] : Math.max(320, Math.round(rect.width || 600));
+      const h = (vb.length === 4 && vb[3] > 0) ? vb[3] : Math.max(180, Math.round(rect.height || 300));
+      const clone = svgEl.cloneNode(true);
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      clone.setAttribute('width', String(w));
+      clone.setAttribute('height', String(h));
+      clone.removeAttribute('style');
+
+      // Inline computed styles so exported SVG/PNG matches active theme
+      const props = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline'];
+      const origNodes = svgEl.querySelectorAll('*');
+      const cloneNodes = clone.querySelectorAll('*');
+      for (let i = 0; i < origNodes.length && i < cloneNodes.length; i++) {
+        const cs = window.getComputedStyle(origNodes[i]);
+        let styleStr = '';
+        for (let p = 0; p < props.length; p++) {
+          const val = cs.getPropertyValue(props[p]);
+          if (val) styleStr += props[p] + ':' + val + ';';
+        }
+        if (styleStr) cloneNodes[i].setAttribute('style', styleStr);
+      }
+
+      const bgColor = window.getComputedStyle(svgEl.closest('.diagram-block, .diagram-modal-card') || document.body).backgroundColor || '#ffffff';
+      const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bgRect.setAttribute('x', String(vb.length === 4 ? vb[0] : 0));
+      bgRect.setAttribute('y', String(vb.length === 4 ? vb[1] : 0));
+      bgRect.setAttribute('width', String(w));
+      bgRect.setAttribute('height', String(h));
+      bgRect.setAttribute('fill', bgColor);
+      clone.insertBefore(bgRect, clone.firstChild);
+
+      const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+      return { xml: xml, width: w, height: h };
+    }
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function exportDiagram(svgEl, format, title) {
+      const built = buildStandaloneSvg(svgEl);
+      const base = slugFilename(title);
+      if (format === 'svg') {
+        const blob = new Blob([built.xml], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, base + '.svg');
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        return;
+      }
+      const scale = 2;
+      const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(built.xml);
+      const img = new Image();
+      img.onload = function () {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(built.width * scale);
+        canvas.height = Math.round(built.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0, built.width, built.height);
+        const pngUrl = canvas.toDataURL('image/png');
+        triggerDownload(pngUrl, base + '.png');
+      };
+      img.src = svgUrl;
+    }
+
+    function closeExportMenus(except) {
+      Array.prototype.forEach.call(document.querySelectorAll('.diagram-export.is-open'), function (wrap) {
+        if (wrap === except) return;
+        wrap.classList.remove('is-open');
+        const m = wrap.querySelector('.diagram-export-menu');
+        const b = wrap.querySelector('[data-diagram-export-toggle]');
+        if (m) m.hidden = true;
+        if (b) b.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    function enhance(root) {
+      if (!root || !root.querySelectorAll) return;
+      const heads = [];
+      if (root.matches && (root.matches('.diagram-head') || root.matches('.diagram-modal-head'))) heads.push(root);
+      Array.prototype.forEach.call(root.querySelectorAll('.diagram-head, .diagram-modal-head'), function (h) { heads.push(h); });
+      heads.forEach(function (head) {
+        if (head.querySelector('.diagram-tools')) return;
+        const anchor = head.querySelector('.diagram-zoom-btn, [data-diagram-modal-close]');
+        const holder = document.createElement('span');
+        holder.innerHTML = TOOLS_HTML;
+        const tools = holder.firstChild;
+        if (anchor && anchor.parentNode === head) head.insertBefore(tools, anchor);
+        else head.appendChild(tools);
+      });
+
+      const hosts = [];
+      if (root.matches && (root.matches('.diagram-block') || root.matches('.diagram-modal-canvas'))) hosts.push(root);
+      Array.prototype.forEach.call(root.querySelectorAll('.diagram-block, .diagram-modal-canvas'), function (el) { hosts.push(el); });
+      hosts.forEach(function (host) {
+        if (host.querySelector(':scope > .diagram-export')) return;
+        const holder = document.createElement('div');
+        holder.innerHTML = EXPORT_HTML;
+        host.appendChild(holder.firstChild);
+      });
+    }
+
+    function applyZoom(svg, factor) {
+      const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+      const vw = vb[2] || svg.getBoundingClientRect().width || 1;
+      let current = parseFloat(svg.getAttribute('data-dg-zoom'));
+      if (!isFinite(current)) current = (svg.getBoundingClientRect().width || vw) / vw;
+      const next = Math.min(3, Math.max(MIN_READABLE_SCALE, current * factor));
+      svg.setAttribute('data-dg-zoom', String(next));
+      svg.style.width = Math.round(vw * next) + 'px';
+      svg.style.maxWidth = 'none';
+      svg.style.minWidth = '0';
+    }
+
+    function fit(svg) {
+      svg.removeAttribute('data-dg-zoom');
+      svg.style.width = '';
+      svg.style.maxWidth = '';
+      svg.style.minWidth = '';
+      const canvas = svg.parentElement;
+      if (canvas) { canvas.scrollLeft = 0; canvas.scrollTop = 0; }
+    }
+
+    let modalEl = null;
+    function closeModal() {
+      if (!modalEl || modalEl.hidden) return;
+      modalEl.hidden = true;
+      const body = modalEl.querySelector('.diagram-modal-canvas');
+      if (body) body.innerHTML = '';
+    }
+    function openModal(svgNode, titleText) {
+      if (!modalEl) {
+        modalEl = document.createElement('div');
+        modalEl.className = 'diagram-modal';
+        modalEl.hidden = true;
+        modalEl.setAttribute('role', 'dialog');
+        modalEl.setAttribute('aria-modal', 'true');
+        modalEl.innerHTML =
+          '<div class="diagram-modal-card">' +
+            '<div class="diagram-modal-head">' +
+              '<span class="diagram-modal-title"></span>' +
+              '<button class="icon-btn xs" type="button" data-diagram-modal-close aria-label="Fermer" title="Fermer (Échap)">' +
+                '<svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
+              '</button>' +
+            '</div>' +
+            '<div class="diagram-modal-canvas"></div>' +
+          '</div>';
+        modalEl.addEventListener('click', function (ev) {
+          if (ev.target === modalEl || (ev.target.closest && ev.target.closest('[data-diagram-modal-close]'))) {
+            closeModal();
+          }
+        });
+        document.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape' && modalEl && !modalEl.hidden) closeModal();
+        });
+        document.body.appendChild(modalEl);
+        enhance(modalEl);
+      }
+      const titleEl = modalEl.querySelector('.diagram-modal-title');
+      const canvasEl = modalEl.querySelector('.diagram-modal-canvas');
+      if (titleEl) titleEl.textContent = titleText || 'Schéma';
+      if (canvasEl) {
+        const keepExport = canvasEl.querySelector(':scope > .diagram-export');
+        canvasEl.innerHTML = '';
+        const clone = svgNode.cloneNode(true);
+        fit(clone);
+        canvasEl.appendChild(clone);
+        if (keepExport) canvasEl.appendChild(keepExport);
+        else enhance(canvasEl);
+      }
+      modalEl.hidden = false;
+    }
+
+    document.addEventListener('click', function (ev) {
+      const target = ev.target;
+      if (!target || !target.closest) return;
+
+      const exportToggle = target.closest('[data-diagram-export-toggle]');
+      if (exportToggle) {
+        const wrap = exportToggle.closest('.diagram-export');
+        const menu = wrap && wrap.querySelector('.diagram-export-menu');
+        if (wrap && menu) {
+          const open = menu.hidden;
+          closeExportMenus(wrap);
+          menu.hidden = !open;
+          wrap.classList.toggle('is-open', open);
+          exportToggle.setAttribute('aria-expanded', String(open));
+        }
+        return;
+      }
+
+      const exportOpt = target.closest('[data-diagram-export]');
+      if (exportOpt) {
+        const fmt = exportOpt.getAttribute('data-diagram-export');
+        const scope = exportOpt.closest('.diagram-block, .diagram-modal-card');
+        const svgEl = scope ? scope.querySelector('svg.diagram-svg') : null;
+        const tEl = scope ? scope.querySelector('.diagram-title, .diagram-modal-title') : null;
+        closeExportMenus();
+        if (svgEl) exportDiagram(svgEl, fmt, tEl ? tEl.textContent : 'schema');
+        return;
+      }
+
+      if (!target.closest('.diagram-export')) closeExportMenus();
+
+      const zoomBtn = target.closest('[data-diagram-zoom]');
+      if (zoomBtn && !zoomBtn.closest('#ai-messages')) {
+        const block = zoomBtn.closest('.diagram-block');
+        const svgEl = block ? block.querySelector('svg.diagram-svg') : null;
+        if (svgEl) {
+          const tEl = block.querySelector('.diagram-title');
+          openModal(svgEl, tEl ? tEl.textContent : 'Schéma');
+        }
+        return;
+      }
+      const stepBtn = target.closest('[data-diagram-step]');
+      const fitBtn = target.closest('[data-diagram-fit]');
+      if (!stepBtn && !fitBtn) return;
+      const scope = (stepBtn || fitBtn).closest('.diagram-block, .diagram-modal-card');
+      const svg = scope ? scope.querySelector('svg.diagram-svg') : null;
+      if (!svg) return;
+      if (fitBtn) fit(svg);
+      else applyZoom(svg, Number(stepBtn.getAttribute('data-diagram-step')) > 0 ? 1.2 : 1 / 1.2);
+    });
+
+    const start = function () {
+      enhance(document.body);
+      new MutationObserver(function (muts) {
+        muts.forEach(function (m) {
+          Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) enhance(n); });
+        });
+      }).observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.body) start();
+    else document.addEventListener('DOMContentLoaded', start);
+  }
+
   const api = {
     isStructuredSpec: isStructuredSpec,
     validateSpec: validateSpec,
     parse: parseSpec,
-    render: render
+    render: render,
+    MIN_READABLE_SCALE: MIN_READABLE_SCALE,
+    TARGET_MAX_HEIGHT: TARGET_MAX_HEIGHT
   };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   global.JavaAcademyDiagram = api;
+  installZoomControls();
 })(typeof window !== 'undefined' ? window : globalThis);

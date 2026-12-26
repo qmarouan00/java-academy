@@ -7,7 +7,7 @@ const desktopDir = path.resolve(__dirname, '..');
 const repoRoot = path.resolve(desktopDir, '..');
 const distDir = path.join(desktopDir, 'dist');
 
-const ITEMS = ['index.html', 'landing.html', 'projects.json', 'css', 'js', 'data', 'vendor'];
+const ITEMS = ['index.html', 'base-de-donnees.html', 'landing.html', 'projects.json', 'assets/favicon-L.svg', 'css', 'js', 'data', 'vendor'];
 
 fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(distDir, { recursive: true });
@@ -18,6 +18,7 @@ for (const item of ITEMS) {
   if (!fs.existsSync(src)) {
     throw new Error(`Missing web asset: ${src}`);
   }
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.cpSync(src, dst, { recursive: true });
 }
 

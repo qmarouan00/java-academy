@@ -889,12 +889,29 @@
     JA.initPlayground();
     JA.initCourse();
     JA.initExecution();
-    if (JA.AI && JA.AI.init) JA.AI.init();
+    if (JA.AI && JA.AI.init) JA.AI.init(JA.AI_OPTIONS);
     initCommandPalette();
     bindGlobalUI();
     initResizer();
     switchMobileView('course');
     JA.updateHash();
+
+    window.addEventListener('storage', function (ev) {
+      if (ev.key !== 'academy:appearance:v1' && ev.key !== 'academy:theme:v1') return;
+      try {
+        const g = JSON.parse(ev.newValue || 'null');
+        if (!g || typeof g !== 'object') return;
+        if (g.palette && JA.PALETTES[g.palette]) {
+          JA.state.palette = g.palette;
+          JA.state.theme = JA.PALETTES[g.palette].theme;
+        }
+        if (g.monoFont && JA.MONO_FONTS[g.monoFont]) JA.state.monoFont = g.monoFont;
+        if (typeof g.editorFontSize === 'number') JA.state.editorFontSize = JA.clamp(Math.round(g.editorFontSize), 12, 16);
+        if (typeof g.codeColor === 'boolean') JA.state.codeColor = g.codeColor;
+        applyTheme();
+        applyTypography();
+      } catch (_e) { /* ignore */ }
+    });
 
     if (hashInfo && hashInfo.topicId) {
       JA.runtime.spySuppressUntil = performance.now() + 1200;

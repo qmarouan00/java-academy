@@ -203,9 +203,16 @@
     html += '<div class="example-code-inner" id="' + esc(panelId) + '" aria-hidden="true" inert>';
     html += '<div class="example-code-body">';
 
+    const highlightEx = function (code, filename) {
+      const fn = String(filename || '').toLowerCase();
+      if ((ex.lang === 'sql' || fn.endsWith('.sql')) && md.highlightSql) return md.highlightSql(code);
+      if ((ex.lang === 'mongodb' || fn.endsWith('.js') || fn.endsWith('.mongodb')) && md.highlightMongo) return md.highlightMongo(code);
+      return md.highlightJava(code);
+    };
+
     html += '<div class="code-block"><div class="code-head"><span class="code-lang">' + esc(mainFile) + '</span>' +
       '<button type="button" class="code-copy" data-copy-code>Copier</button></div>' +
-      '<pre><code>' + md.highlightJava(ex.code || '') + '</code></pre></div>';
+      '<pre><code>' + highlightEx(ex.code || '', mainFile) + '</code></pre></div>';
 
     extras.forEach(function (extra) {
       html += '<details class="inline-details"><summary>Fichier associé : ' + esc(extra.name) + '</summary><div class="details-body">' +

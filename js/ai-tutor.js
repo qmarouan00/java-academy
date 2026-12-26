@@ -10,7 +10,15 @@
   const STORAGE_KEY = 'java-academy:groq-key:v1';
   const STORAGE_MODEL = 'java-academy:groq-model:v1';
   const STORAGE_MODEL_MODE = 'java-academy:groq-model-mode:v1';
-  const STORAGE_CHAT = 'java-academy:ai-chat:v1';
+  let storageChatKey = 'java-academy:ai-chat:v1';
+  let aiConfig = {
+    subject: 'java-academy',
+    defaultTitle: 'Java Academy',
+    getLessonLabel: null,
+    getTopicMeta: null,
+    courseSelector: '#course-pane',
+    outputSelector: '#output-area'
+  };
   const DEFAULT_MODEL = 'openai/gpt-oss-120b';
   const PREFERRED_MANUAL_MODELS = [
     'openai/gpt-oss-120b',
@@ -36,7 +44,7 @@
   let quickHasAnswered = false;
   function loadChatHistory() {
     try {
-      const raw = sessionStorage.getItem(STORAGE_CHAT);
+      const raw = sessionStorage.getItem(storageChatKey);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
@@ -57,13 +65,13 @@
   function saveChatHistory() {
     try {
       if (!chatHistory.length) {
-        sessionStorage.removeItem(STORAGE_CHAT);
+        sessionStorage.removeItem(storageChatKey);
         return;
       }
       const clean = chatHistory
         .filter(function (m) { return m && !m.streaming && typeof m.text === 'string'; })
         .slice(-60);
-      sessionStorage.setItem(STORAGE_CHAT, JSON.stringify(clean));
+      sessionStorage.setItem(storageChatKey, JSON.stringify(clean));
     } catch (_e) { /* quota or storage unavailable */ }
   }
 
@@ -267,11 +275,15 @@
   }
 
   function currentLessonLabel() {
+    if (typeof aiConfig.getLessonLabel === 'function') {
+      const custom = aiConfig.getLessonLabel();
+      if (custom) return custom;
+    }
     const ch = JA.currentChapter && JA.currentChapter();
     const topic = JA.currentTopic && JA.currentTopic();
     if (ch && topic) return 'CH' + ch.number + ' · ' + ch.title + ' — ' + topic.title;
     if (ch) return 'CH' + ch.number + ' · ' + ch.title;
-    return 'Java Academy';
+    return aiConfig.defaultTitle || 'Java Academy';
   }
 
   function hasKey() {
@@ -308,6 +320,14 @@
 
   function updateTopicMeta() {
     if (!els || !els.topicMeta) return;
+    if (typeof aiConfig.getTopicMeta === 'function') {
+      const meta = aiConfig.getTopicMeta();
+      if (meta) {
+        els.topicMeta.textContent = meta;
+        els.topicMeta.title = currentLessonLabel();
+        return;
+      }
+    }
     const ch = JA.currentChapter && JA.currentChapter();
     const topic = JA.currentTopic && JA.currentTopic();
     if (ch && topic) {
@@ -575,6 +595,7 @@
           selectedText: payload.selectedText || '',
           question: payload.question || '',
           lessonTitle: currentLessonLabel(),
+          subject: aiConfig.subject || 'java-academy',
           history: payload.history || [],
           stream: Boolean(payload.onDelta),
           apiKey: els && els.keyInput ? els.keyInput.value.trim() : getSavedKey(),
@@ -869,7 +890,19 @@
   }
 
   /* ------------------------------- Init ------------------------------------ */
-  function init() {
+  function init(opts) {
+    if (opts && typeof opts === 'object') {
+      if (opts.subject) aiConfig.subject = String(opts.subject);
+      if (opts.defaultTitle) aiConfig.defaultTitle = String(opts.defaultTitle);
+      if (typeof opts.getLessonLabel === 'function') aiConfig.getLessonLabel = opts.getLessonLabel;
+      if (typeof opts.getTopicMeta === 'function') aiConfig.getTopicMeta = opts.getTopicMeta;
+      if (opts.courseSelector) aiConfig.courseSelector = String(opts.courseSelector);
+      if (opts.outputSelector) aiConfig.outputSelector = String(opts.outputSelector);
+      if (opts.chatStorageKey) {
+        storageChatKey = String(opts.chatStorageKey);
+        chatHistory = loadChatHistory();
+      }
+    }
     const panel = $('#ai-panel');
     const quickPopup = $('#ai-quick-popup');
     if (!panel || !quickPopup) return;
@@ -1127,8 +1160,8 @@
 
         const range = sel.getRangeAt(0);
         const container = range.commonAncestorContainer;
-        const coursePane = $('#course-pane');
-        const outputArea = $('#output-area');
+        const coursePane = $(aiConfig.courseSelector || '#course-pane');
+        const outputArea = $(aiConfig.outputSelector || '#output-area');
         const inCourse = coursePane && coursePane.contains(container);
         const inOutput = outputArea && outputArea.contains(container);
         if (!inCourse && !inOutput) return;

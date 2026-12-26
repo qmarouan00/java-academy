@@ -21,13 +21,13 @@
       "status": "soon"
     },
     {
-      "id": "bases-de-donnees",
-      "title": "Bases de Données",
-      "subtitle": "Modélisation relationnelle, SQL et transactions",
-      "meta": "Bientôt disponible",
-      "entry": "#",
-      "folder": "",
-      "status": "soon"
+      "id": "base-de-donnees",
+      "title": "Bases de Données Avancées",
+      "subtitle": "Modélisation, SQL avancé, transactions et NoSQL MongoDB",
+      "meta": "6 chapitres · 3 TD · 7 TP · Lab SQL",
+      "entry": "base-de-donnees.html",
+      "folder": ".",
+      "status": "active"
     },
     {
       "id": "rust-academy",

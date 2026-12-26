@@ -37,6 +37,101 @@
 
 /* Polices embarquées (fichiers locaux, aucun appel réseau externe) */
 @font-face {
+  font-family: 'Google Sans Flex';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../vendor/fonts/google-sans-flex-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Google Sans Flex';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../vendor/fonts/google-sans-flex-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../vendor/fonts/space-grotesk-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../vendor/fonts/space-grotesk-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../vendor/fonts/ZillaSlab-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../vendor/fonts/ZillaSlab-Italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../vendor/fonts/ZillaSlab-Medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../vendor/fonts/ZillaSlab-SemiBold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../vendor/fonts/ZillaSlab-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Basically A Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../vendor/fonts/BasicallyAMono-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Basically A Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../vendor/fonts/BasicallyAMono-Medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Basically A Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../vendor/fonts/BasicallyAMono-SemiBold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Basically A Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../vendor/fonts/BasicallyAMono-Bold.woff2') format('woff2');
+}
+@font-face {
   font-family: 'Plus Jakarta Sans';
   font-style: normal;
   font-weight: 400 700;
@@ -157,7 +252,7 @@
   --shadow-elevated: 0 16px 40px rgba(0, 0, 0, 0.48);
 
   --font-display: 'NewBlack', Georgia, 'Iowan Old Style', serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Google Sans Flex', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --code-size: 13px;
 
@@ -3419,11 +3514,13 @@ h3, h4 {
 
 /* Lightweight Structured SVG Diagrams */
 .diagram-block {
+  position: relative;
   margin: 16px 0;
-  padding: 14px 16px;
+  padding: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .diagram-head {
@@ -3431,8 +3528,9 @@ h3, h4 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
+  min-height: 30px;
+  margin-bottom: 0;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -3442,20 +3540,34 @@ h3, h4 {
   font-weight: 600;
   color: var(--text-secondary);
   letter-spacing: -0.01em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .diagram-zoom-btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
   border: 1px solid var(--border);
   background: var(--bg);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  padding: 2px 7px;
-  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   flex-shrink: 0;
   transition: color 140ms var(--ease-out), border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.diagram-zoom-btn svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
 }
 
 .diagram-zoom-btn:hover {
@@ -6419,11 +6531,16 @@ html.from-landing.from-landing-done .landing-splash {
   color: var(--accent);
 }
 
+.topic-body .td-enonce-title,
 .td-enonce-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 500;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
   color: var(--text);
+  text-decoration: none;
 }
 
 .td-enonce-intro {
@@ -7197,13 +7314,17 @@ html.from-landing.from-landing-done .landing-splash {
 
 .ai-prose .diagram-block {
   margin: 10px 0;
-  padding: 10px 12px;
+  padding: 0;
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
+.ai-prose .diagram-head {
+  padding: 8px 12px;
+}
+
 .ai-prose .diagram-canvas {
-  padding: 4px 0;
+  padding: 10px 12px;
 }
 
 .ai-prose .diagram-svg {
@@ -7501,4 +7622,114 @@ html.from-landing.from-landing-done .landing-splash {
     border-left: none;
     border-right: none;
   }
+}
+
+
+/* Diagram viewport */
+.diagram-canvas {
+  max-height: min(65vh, 560px);
+  padding: 14px 16px;
+  overflow: auto;
+}
+
+.diagram-head .diagram-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.diagram-head .diagram-tools + .diagram-zoom-btn,
+.diagram-modal-head .diagram-tools + .icon-btn {
+  margin-left: 4px;
+}
+
+.diagram-tool-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+
+/* Agrandir: primary icon action of the diagram header */
+.diagram-head [data-diagram-zoom] {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: var(--accent-soft);
+}
+
+.diagram-head [data-diagram-zoom]:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.diagram-modal-head .diagram-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+.diagram-modal-canvas {
+  position: relative;
+}
+
+/* Quiet bottom-right save (SVG / PNG) control */
+.diagram-export {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.diagram-export-btn {
+  opacity: 0.32;
+  transition: opacity 150ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.diagram-block:hover .diagram-export-btn,
+.diagram-modal-canvas:hover .diagram-export-btn,
+.diagram-export.is-open .diagram-export-btn,
+.diagram-export-btn:focus-visible {
+  opacity: 1;
+}
+
+.diagram-export-menu {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-elevated);
+}
+
+.diagram-export-menu[hidden] {
+  display: none !important;
+}
+
+.diagram-export-opt {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.diagram-export-opt:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
 }

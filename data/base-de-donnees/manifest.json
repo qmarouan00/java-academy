@@ -1,0 +1,138 @@
+{
+  "slug": "base-de-donnees",
+  "title": "Bases de Données Avancées",
+  "shortTitle": "BDD S5",
+  "subtitle": "Systèmes d'information, modélisation relationnelle, SQL avancé et NoSQL MongoDB",
+  "level": "Licence S5 · FST Tétouan",
+  "author": "M. Mohamed Bellaj · A.U 2026/2027",
+  "language": "fr",
+  "chapters": [
+    {
+      "id": "ch1",
+      "number": 1,
+      "title": "Généralités sur les Systèmes d'Information",
+      "duration": "2 h 00",
+      "tag": "Architecture & Big Data",
+      "file": "data/base-de-donnees/chapters/ch1.js"
+    },
+    {
+      "id": "ch2",
+      "number": 2,
+      "title": "Modélisation des Bases de Données",
+      "duration": "4 h 00",
+      "tag": "SGBD · MCD · Normalisation",
+      "file": "data/base-de-donnees/chapters/ch2.js"
+    },
+    {
+      "id": "ch3",
+      "number": 3,
+      "title": "Manipuler les Données en SQL",
+      "duration": "4 h 30",
+      "tag": "LDD · LMD · Administration",
+      "file": "data/base-de-donnees/chapters/ch3.js"
+    },
+    {
+      "id": "ch4",
+      "number": 4,
+      "title": "Programmation Procédurale SQL",
+      "duration": "2 h 30",
+      "tag": "Variables · Contrôle · Blocs",
+      "file": "data/base-de-donnees/chapters/ch4.js"
+    },
+    {
+      "id": "ch5",
+      "number": 5,
+      "title": "Programmation Avancée & Optimisation",
+      "duration": "5 h 00",
+      "tag": "Curseurs · Triggers · Index · ACID",
+      "file": "data/base-de-donnees/chapters/ch5.js"
+    },
+    {
+      "id": "ch6",
+      "number": 6,
+      "title": "Bases de Données NoSQL & MongoDB",
+      "duration": "3 h 30",
+      "tag": "Documents · CRUD · mongosh",
+      "file": "data/base-de-donnees/chapters/ch6.js"
+    }
+  ],
+  "tds": [
+    {
+      "id": "td1",
+      "number": 1,
+      "title": "TD 1 : SI, Architectures de Données & Big Data",
+      "chapterRef": "ch1"
+    },
+    {
+      "id": "td2",
+      "number": 2,
+      "title": "TD 2 : Modélisation d'un Club d'Entraînement",
+      "chapterRef": "ch2"
+    },
+    {
+      "id": "td3",
+      "number": 3,
+      "title": "TD 3 : Schéma Centre de Formation (Workbench / MariaDB)",
+      "chapterRef": "ch2"
+    }
+  ],
+  "tps": [
+    {
+      "id": "tp1",
+      "number": 1,
+      "title": "TP 1 : Opérations SQL de base (Entreprise)",
+      "dataset": "entreprise",
+      "runnable": true
+    },
+    {
+      "id": "tp2",
+      "number": 2,
+      "title": "TP 2 : Agrégations, Jointures & Utilisateurs (Boutique)",
+      "dataset": "boutique",
+      "runnable": true
+    },
+    {
+      "id": "tp3",
+      "number": 3,
+      "title": "TP 3 : Fonctions, Procédures Stockées & Transactions (Banque)",
+      "dataset": "entreprise",
+      "runnable": false
+    },
+    {
+      "id": "tp4",
+      "number": 4,
+      "title": "TP 4 : Curseurs & Gestion des Exceptions",
+      "dataset": "entreprise",
+      "runnable": false
+    },
+    {
+      "id": "tp5",
+      "number": 5,
+      "title": "TP 5 : Déclencheurs (Triggers) & SQL Dynamique",
+      "dataset": "boutique",
+      "runnable": false
+    },
+    {
+      "id": "tp6",
+      "number": 6,
+      "title": "TP 6 : Événements Programmés, Index & Optimisation",
+      "dataset": "boutique",
+      "runnable": true
+    },
+    {
+      "id": "tp7",
+      "number": 7,
+      "title": "TP 7 : MongoDB : Initiation aux Requêtes CRUD (mongosh)",
+      "dataset": "entreprise",
+      "runnable": false
+    }
+  ],
+  "exams": [
+    {
+      "id": "exam-2026",
+      "title": "Examen Normale BDA 2025-2026",
+      "session": "Session Principale · MI-I S5",
+      "dataset": "caserne"
+    }
+  ]
+}

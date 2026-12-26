@@ -127,6 +127,74 @@ async function readSse(res) {
     assert(serverSource.includes('compactDiagramHistory'), 'Server must compact prior diagram history');
   });
 
+  /* 1b. Viewport fitting: orientation, packing, min scale */
+  function svgSize(html) {
+    const m = /viewBox="(-?\d+) (-?\d+) (\d+) (\d+)"/.exec(html);
+    assert(m, 'SVG must expose a viewBox');
+    return { w: Number(m[3]), h: Number(m[4]) };
+  }
+
+  await test('Min readable scale constant is exposed (0.85)', function () {
+    assert.strictEqual(diagram.MIN_READABLE_SCALE, 0.85);
+    const svg = diagram.render({ type: 'flow', direction: 'LR', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ from: 'a', to: 'b' }] });
+    const vw = svgSize(svg).w;
+    assert(svg.includes('--dg-min-w:' + Math.round(vw * 0.85) + 'px'), 'Min width must use the 0.85 scale');
+  });
+
+  await test('Linear TB chain of 6 nodes becomes landscape (w/h >= 1.2, h <= 540)', function () {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const svg = diagram.render({
+      type: 'flow',
+      direction: 'TB',
+      nodes: ids.map(function (id, i) { return { id: id, label: 'Etape ' + (i + 1), sublabel: 'detail ' + id }; }),
+      edges: ids.slice(1).map(function (id, i) { return { from: ids[i], to: id }; })
+    });
+    const s = svgSize(svg);
+    assert(s.w / s.h >= 1.2, 'Chain must be landscape, got ' + s.w + 'x' + s.h);
+    assert(s.h <= 540, 'Chain height must be <= 540, got ' + s.h);
+  });
+
+  await test('8-table ERD is packed (height <= 540) with no node overlap', function () {
+    const classes = [];
+    const relations = [];
+    for (let i = 0; i < 8; i++) {
+      classes.push({ id: 't' + i, name: 'table_' + i, stereotype: 'table', fields: ['id PK', 'name VARCHAR', 'ref_id FK', 'created_at DATE'] });
+      if (i > 0) relations.push({ from: 't' + i, to: 't' + (i % 3), kind: 'association', label: 'FK', multiplicity: 'N:1' });
+    }
+    relations.push({ from: 't7', to: 't0', kind: 'association', label: 'FK' });
+    const svg = diagram.render({ type: 'class', title: 'ERD', classes: classes, relations: relations });
+    const s = svgSize(svg);
+    assert(s.h <= 540, 'ERD height must be <= 540, got ' + s.h);
+    const boxes = [];
+    const re = /<g class="dg-node dg-uml-class[^"]*"><rect x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)"/g;
+    let m;
+    while ((m = re.exec(svg))) boxes.push({ x: +m[1], y: +m[2], w: +m[3], h: +m[4] });
+    assert.strictEqual(boxes.length, 8, 'All 8 tables must be drawn');
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        assert(!overlap, 'Tables ' + i + ' and ' + j + ' must not overlap');
+      }
+    }
+    const cols = new Set(boxes.map(function (b) { return b.x; }));
+    assert(cols.size >= 2, 'Tables must be packed in several columns');
+  });
+
+  await test('Long tree (14 rows) is split into 2 columns', function () {
+    const items = [];
+    for (let i = 0; i < 14; i++) items.push({ label: 'dossier' + i + '/' });
+    const svg = diagram.render({ type: 'tree', items: items });
+    const xs = new Set();
+    const re = /<rect x="(-?\d+)" y="\d+" width="\d+" height="24" rx="3" class="dg-tree-pill"/g;
+    let m;
+    while ((m = re.exec(svg))) xs.add(m[1]);
+    assert.strictEqual(xs.size, 2, 'Tree must use exactly 2 columns, got ' + xs.size);
+    const single = diagram.render({ type: 'tree', items: items.slice(0, 5) });
+    assert(svgSize(svg).h < svgSize(single).h * 3, 'Split tree must be much shorter than a 14-row stack');
+  });
+
   /* 2. End-to-end JDBC -> MySQL diagram */
   await test('End-to-end JDBC to MySQL JSON diagram renders SVG + zoom button + prose', function () {
     const llmResponse = [

@@ -157,6 +157,12 @@
       note: 'Compact & dense',
       stack: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
       ligatures: false
+    },
+    'basically-a-mono': {
+      label: 'Basically A Mono',
+      note: 'Géométrique & net',
+      stack: "'Basically A Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      ligatures: false
     }
   };
 
@@ -489,12 +495,15 @@ Programmation Orientee Objet
 
   JA.loadState = function () {
     let saved = null;
+    let shared = null;
     try {
       saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      shared = JSON.parse(localStorage.getItem('academy:appearance:v1') || localStorage.getItem('academy:theme:v1') || 'null');
     } catch (_e) {
       saved = null;
     }
     const s = saved && typeof saved === 'object' ? saved : {};
+    const g = shared && typeof shared === 'object' ? shared : {};
     const st = JA.state;
 
     st.chapterIndex = (Number.isInteger(s.chapterIndex) && s.chapterIndex >= 0 && s.chapterIndex < JA.COURSE.length) ? s.chapterIndex : 0;
@@ -505,9 +514,10 @@ Programmation Orientee Objet
       ? Array.from(new Set(s.completed.filter(function (x) { return typeof x === 'string' && validTopicIds.has(x); })))
       : [];
 
-    if (s.palette && JA.PALETTES[s.palette]) {
-      st.palette = s.palette;
-      st.theme = JA.PALETTES[s.palette].theme;
+    const pal = (g.palette && JA.PALETTES[g.palette]) ? g.palette : (s.palette && JA.PALETTES[s.palette] ? s.palette : null);
+    if (pal) {
+      st.palette = pal;
+      st.theme = JA.PALETTES[pal].theme;
     } else {
       st.theme = s.theme === 'light' ? 'light' : 'dark';
       st.palette = st.theme === 'light' ? 'daylight' : 'obsidian';
@@ -521,8 +531,12 @@ Programmation Orientee Objet
     st.sidebarCollapsed = typeof s.sidebarCollapsed === 'boolean' ? s.sidebarCollapsed : true;
     st.sidebarFilter = ['all', 'todo', 'checkpoint'].indexOf(s.sidebarFilter) !== -1 ? s.sidebarFilter : 'all';
     st.workspaceMode = ['course', 'split', 'studio'].indexOf(s.workspaceMode) !== -1 ? s.workspaceMode : 'split';
-    st.monoFont = (s.monoFont && JA.MONO_FONTS[s.monoFont]) ? s.monoFont : 'ibm-plex';
-    st.editorFontSize = (typeof s.editorFontSize === 'number' && s.editorFontSize >= 12 && s.editorFontSize <= 16) ? Math.round(s.editorFontSize) : 13;
+    const mono = (g.monoFont && JA.MONO_FONTS[g.monoFont]) ? g.monoFont : (s.monoFont && JA.MONO_FONTS[s.monoFont] ? s.monoFont : 'ibm-plex');
+    st.monoFont = mono;
+    const fSize = typeof g.editorFontSize === 'number' ? g.editorFontSize : s.editorFontSize;
+    st.editorFontSize = (typeof fSize === 'number' && fSize >= 12 && fSize <= 16) ? Math.round(fSize) : 13;
+    if (typeof g.codeColor === 'boolean') st.codeColor = g.codeColor;
+    else if (typeof s.codeColor === 'boolean') st.codeColor = s.codeColor;
     st.codeColor = typeof s.codeColor === 'boolean' ? s.codeColor : true;
     st.explorerOpen = typeof s.explorerOpen === 'boolean' ? s.explorerOpen : false;
     st.explorerWidth = (typeof s.explorerWidth === 'number' && s.explorerWidth >= 176 && s.explorerWidth <= 340) ? Math.round(s.explorerWidth) : null;
@@ -663,6 +677,15 @@ Programmation Orientee Objet
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      const sharedAppearance = JSON.stringify({
+        palette: st.palette,
+        theme: st.theme,
+        monoFont: st.monoFont,
+        editorFontSize: st.editorFontSize,
+        codeColor: st.codeColor
+      });
+      localStorage.setItem('academy:appearance:v1', sharedAppearance);
+      localStorage.setItem('academy:theme:v1', sharedAppearance);
     } catch (_e) { /* stockage indisponible */ }
     if (JA.LSP && JA.LSP.scheduleSync) JA.LSP.scheduleSync();
   };

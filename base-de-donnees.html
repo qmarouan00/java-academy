@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light" data-palette="daylight" data-mono="ibm-plex">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bases de Données Avancées : cours interactif S5, schémas ER, explorateur de tables & clés, TDs, TPs, Examen 2026 et Lab SQL exécutable.">
+  <title>Bases de Données · Cours &amp; Lab SQL</title>
+  <link rel="preload" href="vendor/fonts/NewBlack-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/bdd.css">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=2">
+  <style>
+    @view-transition { navigation: auto; }
+    .landing-splash { display: none; }
+    html.from-landing .landing-splash {
+      display: grid;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--bg, #f7f8fa);
+      color: var(--text, #0f172a);
+      place-items: center;
+      pointer-events: none;
+    }
+    html.from-landing[data-theme="dark"] .landing-splash {
+      background: var(--bg, #0b0d12);
+      color: var(--text, #e8ecf4);
+    }
+    .landing-splash-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+    .landing-splash-mark { width: clamp(56px, 8.5vw, 84px); height: clamp(56px, 8.5vw, 84px); }
+    .landing-splash-mark svg { width: 100%; height: 100%; display: block; }
+    .landing-splash-title { font-family: 'NewBlack', Georgia, serif; font-weight: 400; font-size: clamp(28px, 6vw, 72px); line-height: 1.25; letter-spacing: -0.02em; white-space: nowrap; text-align: center; }
+    .splash-L-ghost { opacity: 0.14; }
+  </style>
+  <script>
+    try {
+      var appPref = JSON.parse(localStorage.getItem('academy:appearance:v1') || localStorage.getItem('academy:theme:v1') || 'null');
+      var saved = JSON.parse(localStorage.getItem('bdd-academy:state:v1') || localStorage.getItem('java-academy:state:v1') || 'null');
+      var pal = (appPref && appPref.palette) || (saved && saved.palette);
+      var thm = (appPref && appPref.theme) || (saved && saved.theme);
+      var mono = (appPref && appPref.monoFont) || (saved && saved.monoFont);
+      if (pal) {
+        document.documentElement.dataset.palette = pal;
+        if (thm) document.documentElement.dataset.theme = thm;
+      }
+      if (mono) document.documentElement.dataset.mono = mono;
+      if (sessionStorage.getItem('ja:from-landing') === '1') {
+        document.documentElement.classList.add('from-landing');
+        var t = sessionStorage.getItem('ja:from-landing-title') || 'Bases de Données Avancées';
+        document.documentElement.dataset.landingTitle = t;
+      }
+    } catch (_e) {}
+  </script>
+</head>
+<body>
+  <div id="landing-splash" class="landing-splash" aria-hidden="true">
+    <div class="landing-splash-hero">
+      <div class="landing-splash-mark">
+        <svg viewBox="0 0 480 480" fill="none" aria-hidden="true">
+          <path class="splash-L-ghost" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="14.67" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="splash-L-ghost" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="17.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="splash-L-circle" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="14.67" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="splash-L-letter" pathLength="100" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="17.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span id="landing-splash-title" class="landing-splash-title">Bases de Données Avancées</span>
+    </div>
+  </div>
+  <script>
+    if (document.documentElement.dataset.landingTitle) {
+      var st = document.getElementById('landing-splash-title');
+      if (st) st.textContent = document.documentElement.dataset.landingTitle;
+    }
+  </script>
+
+  <div id="app" class="app sidebar-collapsed">
+    <!-- ======================= TOP BAR (48px) ======================= -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-brand-group">
+          <button id="btn-sidebar" class="icon-btn" type="button" aria-label="Afficher le programme" title="Programme des modules (Ctrl+B)">
+            <svg class="icon ri-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h18a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm5 2H4v14h4V5zm2 0v14h10V5H10z"/></svg>
+          </button>
+
+          <a class="brand-name" href="#/" id="brand-link">
+            <span class="brand-mark is-drawing" id="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 480 480" width="26" height="26" fill="none">
+                <path class="brand-mark-circle" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+                <path class="brand-mark-progress" id="brand-mark-progress" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="var(--accent)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+                <path class="brand-mark-letter" pathLength="100" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span>Bases de Données</span>
+          </a>
+        </div>
+
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+          <span id="breadcrumb-chapter" class="breadcrumb-current">1. Généralités sur les Systèmes d’Information</span>
+        </nav>
+      </div>
+
+      <div class="topbar-right-zone">
+        <div class="workspace-switch" id="workspace-switch" role="tablist" aria-label="Mode d'affichage">
+          <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-workspace-mode="course">Cours</button>
+          <button type="button" class="workspace-tab is-active" role="tab" aria-selected="true" data-workspace-mode="split">Scindé</button>
+          <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-workspace-mode="studio">Lab SQL</button>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-wrap" id="search-wrap">
+            <button id="btn-search-toggle" class="icon-btn" type="button" aria-label="Rechercher (/)" title="Rechercher (/)" aria-expanded="false">
+              <svg class="icon ri-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M18.031 16.617l4.283 4.282-1.415 1.415-4.282-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617zm-2.006-.742A6.977 6.977 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.977 6.977 0 0 0 4.875-1.975l.15-.15z"/></svg>
+            </button>
+            <div class="search-field">
+              <svg class="icon ri-svg search-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M18.031 16.617l4.283 4.282-1.415 1.415-4.282-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9 9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617zm-2.006-.742A6.977 6.977 0 0 0 18 11c0-3.868-3.133-7-7-7-3.868 0-7 3.132-7 7 0 3.867 3.132 7 7 7a6.977 6.977 0 0 0 4.875-1.975l.15-.15z"/></svg>
+              <input id="search-input" type="search" placeholder="Rechercher…" autocomplete="off" spellcheck="false" aria-label="Rechercher dans le cours">
+              <kbd class="search-kbd">/</kbd>
+            </div>
+            <div id="search-results" class="search-results" hidden role="listbox"></div>
+          </div>
+
+          <button id="btn-cmd-palette" class="cmd-trigger" type="button" hidden title="Palette de commandes (Ctrl+K)" aria-label="Ouvrir la palette de commandes">
+            <span>Actions</span>
+            <kbd>⌘K</kbd>
+          </button>
+
+          <button id="btn-ai" class="icon-btn" type="button" aria-label="Tuteur IA (Ctrl+J)" title="Tuteur IA (Ctrl+J)" aria-expanded="false" aria-controls="ai-panel">
+            <svg class="icon ri-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 1l2.5 7.5L22 11l-7.5 2.5L12 21l-2.5-7.5L2 11l7.5-2.5L12 1zm0 5.4L10.7 10.3 6.8 11.6l3.9 1.3L12 16.8l1.3-3.9 3.9-1.3-3.9-1.3L12 6.4z"/></svg>
+          </button>
+
+          <div class="popover-anchor">
+            <button id="btn-palette" class="icon-btn" type="button" aria-label="Menu : apparence, progression et paramètres" title="Menu & apparence" aria-haspopup="true" aria-expanded="false">
+              <svg class="icon ri-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 14c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-7c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+            </button>
+
+            <div id="palette-popover" class="popover font-popover appearance-popover" hidden role="dialog" aria-label="Menu et apparence">
+              <div class="menu-quick-section">
+                <div class="progress-compact" id="progress-pill" title="Progression globale du cours">
+                  <span class="menu-meta-label">Progression</span>
+                  <div class="progress-track" aria-hidden="true"><div id="progress-bar-fill"></div></div>
+                  <span id="progress-fraction">0/30</span>
+                  <span id="progress-percent" class="sr-only">0%</span>
+                </div>
+                <div class="menu-quick-actions">
+                  <button id="btn-theme" class="menu-action-btn" type="button" aria-label="Passer en thème clair" title="Passer en thème clair">
+                    <svg class="icon ri-svg icon-sun" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></svg>
+                    <svg class="icon ri-svg icon-moon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></svg>
+                    <span>Clair / Sombre</span>
+                  </button>
+                  <a class="menu-action-btn" href="landing.html" title="Retour à l'index des cours">
+                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M10.828 12l4.95 4.95-1.414 1.414L8 12l6.364-6.364 1.414 1.414z"/></svg>
+                    <span>Index cours</span>
+                  </a>
+                </div>
+              </div>
+              <div class="popover-divider"></div>
+              <div id="theme-menu" class="theme-section" role="group" aria-label="Thèmes">
+                <div class="popover-title">Apparence</div>
+                <details id="theme-dropdown" class="theme-dropdown">
+                  <summary class="theme-dropdown-trigger" aria-label="Choisir un thème">
+                    <span id="theme-current-swatches" class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#181c26"></span><span style="background:#4f8ef7"></span></span>
+                    <span id="theme-current-name" class="theme-current-name">Obsidian</span>
+                    <svg class="icon theme-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </summary>
+                  <div class="theme-dropdown-body">
+                    <div class="theme-group-label">Sombre</div>
+                    <div class="theme-grid" role="group" aria-label="Thèmes sombre">
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" data-palette-id="obsidian" title="Obsidian"><span class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#181c26"></span><span style="background:#4f8ef7"></span></span><span class="theme-name">Obsidian</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="roast" title="Roast"><span class="theme-swatches" aria-hidden="true"><span style="background:#100d0b"></span><span style="background:#201a16"></span><span style="background:#e09145"></span></span><span class="theme-name">Roast</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="forest" title="Forest"><span class="theme-swatches" aria-hidden="true"><span style="background:#0c1110"></span><span style="background:#192320"></span><span style="background:#4cc38a"></span></span><span class="theme-name">Forest</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="midnight" title="Midnight"><span class="theme-swatches" aria-hidden="true"><span style="background:#07111c"></span><span style="background:#152235"></span><span style="background:#45d6f5"></span></span><span class="theme-name">Midnight</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="dusk" title="Dusk"><span class="theme-swatches" aria-hidden="true"><span style="background:#120c18"></span><span style="background:#241a31"></span><span style="background:#f27fa8"></span></span><span class="theme-name">Dusk</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="carbon" title="Carbon"><span class="theme-swatches" aria-hidden="true"><span style="background:#0b0c0e"></span><span style="background:#171a1e"></span><span style="background:#cbd5e1"></span></span><span class="theme-name">Carbon</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="solar" title="Solar"><span class="theme-swatches" aria-hidden="true"><span style="background:#00212b"></span><span style="background:#073642"></span><span style="background:#e0b44c"></span></span><span class="theme-name">Solar</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="wine" title="Wine"><span class="theme-swatches" aria-hidden="true"><span style="background:#130b0e"></span><span style="background:#24161c"></span><span style="background:#e58f84"></span></span><span class="theme-name">Wine</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="lagoon" title="Lagoon"><span class="theme-swatches" aria-hidden="true"><span style="background:#06141a"></span><span style="background:#0f2933"></span><span style="background:#2dd4bf"></span></span><span class="theme-name">Lagoon</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="ember" title="Ember"><span class="theme-swatches" aria-hidden="true"><span style="background:#17100c"></span><span style="background:#2a1c15"></span><span style="background:#ff9d5c"></span></span><span class="theme-name">Ember</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="synthwave" title="Synthwave"><span class="theme-swatches" aria-hidden="true"><span style="background:#0c0918"></span><span style="background:#1e1738"></span><span style="background:#ff4fd8"></span></span><span class="theme-name">Synthwave</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="matcha" title="Matcha"><span class="theme-swatches" aria-hidden="true"><span style="background:#0d130f"></span><span style="background:#1b281f"></span><span style="background:#8fe388"></span></span><span class="theme-name">Matcha</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="cyber" title="Cyber"><span class="theme-swatches" aria-hidden="true"><span style="background:#070a0d"></span><span style="background:#151c24"></span><span style="background:#b8ff2c"></span></span><span class="theme-name">Cyber</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="nordic" title="Nordic"><span class="theme-swatches" aria-hidden="true"><span style="background:#141921"></span><span style="background:#232c3a"></span><span style="background:#7cd4fd"></span></span><span class="theme-name">Nordic</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                    </div>
+                    <div class="theme-group-label">Clair</div>
+                    <div class="theme-grid" role="group" aria-label="Thèmes clair">
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="daylight" title="Daylight"><span class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span><span class="theme-name">Daylight</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="cahier" title="Cahier"><span class="theme-swatches" aria-hidden="true"><span style="background:#f7f3eb"></span><span style="background:#eee7d9"></span><span style="background:#a65317"></span></span><span class="theme-name">Cahier</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="sage" title="Sage"><span class="theme-swatches" aria-hidden="true"><span style="background:#f2f7ef"></span><span style="background:#e2eddc"></span><span style="background:#237a4b"></span></span><span class="theme-name">Sage</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="mist" title="Mist"><span class="theme-swatches" aria-hidden="true"><span style="background:#eff5f9"></span><span style="background:#deebf1"></span><span style="background:#0d7480"></span></span><span class="theme-name">Mist</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="blush" title="Blush"><span class="theme-swatches" aria-hidden="true"><span style="background:#fcf0f3"></span><span style="background:#f4dde3"></span><span style="background:#c0355c"></span></span><span class="theme-name">Blush</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="chalk" title="Chalk"><span class="theme-swatches" aria-hidden="true"><span style="background:#fbfbf8"></span><span style="background:#efede6"></span><span style="background:#b83a24"></span></span><span class="theme-name">Chalk</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="honey" title="Honey"><span class="theme-swatches" aria-hidden="true"><span style="background:#fcf3df"></span><span style="background:#f2e2c2"></span><span style="background:#a16508"></span></span><span class="theme-name">Honey</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="lilac" title="Lilac"><span class="theme-swatches" aria-hidden="true"><span style="background:#f4f0ff"></span><span style="background:#e4daf8"></span><span style="background:#6042d6"></span></span><span class="theme-name">Lilac</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="coral" title="Coral"><span class="theme-swatches" aria-hidden="true"><span style="background:#fff5f0"></span><span style="background:#ffe6da"></span><span style="background:#d9472b"></span></span><span class="theme-name">Coral</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="orchid" title="Orchid"><span class="theme-swatches" aria-hidden="true"><span style="background:#fbf2ff"></span><span style="background:#f2e2fc"></span><span style="background:#a934c9"></span></span><span class="theme-name">Orchid</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="latte" title="Latte"><span class="theme-swatches" aria-hidden="true"><span style="background:#f7f0e4"></span><span style="background:#efe3cf"></span><span style="background:#c85a2b"></span></span><span class="theme-name">Latte</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="mint" title="Mint"><span class="theme-swatches" aria-hidden="true"><span style="background:#ecf9f4"></span><span style="background:#dcf2e9"></span><span style="background:#0d9468"></span></span><span class="theme-name">Mint</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="cyberlight" title="Cyber Light"><span class="theme-swatches" aria-hidden="true"><span style="background:#f3f7f4"></span><span style="background:#e4ede7"></span><span style="background:#4d9a00"></span></span><span class="theme-name">Cyber Light</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="sunset" title="Sunset"><span class="theme-swatches" aria-hidden="true"><span style="background:#fff4e8"></span><span style="background:#fae4cc"></span><span style="background:#e8590c"></span></span><span class="theme-name">Sunset</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="popover-divider"></div>
+              <div class="popover-title">Police du code</div>
+              <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="true" data-mono-id="ibm-plex"><span class="font-preview" style="font-family:'IBM Plex Mono',monospace">IBM Plex Mono</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+              <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="source-code"><span class="font-preview" style="font-family:'Source Code Pro',monospace">Source Code Pro</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+              <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="fira-code"><span class="font-preview" style="font-family:'Fira Code',monospace">Fira Code</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+              <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="jetbrains"><span class="font-preview" style="font-family:'JetBrains Mono',monospace">JetBrains Mono</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+              <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="basically-a-mono"><span class="font-preview" style="font-family:'Basically A Mono',monospace">Basically A Mono</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+
+              <div class="font-size-row" role="group" aria-label="Taille du code">
+                <span class="font-size-label">Taille</span>
+                <div class="font-size-pills">
+                  <button type="button" class="size-pill" data-code-size="12">12</button>
+                  <button type="button" class="size-pill is-active" data-code-size="13">13</button>
+                  <button type="button" class="size-pill" data-code-size="14">14</button>
+                  <button type="button" class="size-pill" data-code-size="15">15</button>
+                </div>
+              </div>
+
+              <div class="font-size-row" role="group" aria-label="Coloration du code">
+                <span class="font-size-label">Couleurs du code</span>
+                <div class="font-size-pills">
+                  <button type="button" class="size-pill is-active" data-code-color="on">Thème</button>
+                  <button type="button" class="size-pill" data-code-color="off">Neutre</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- ======================= DOCKED / DRAWER SIDEBAR ======================= -->
+      <div id="sidebar-scrim" class="scrim" hidden></div>
+      <aside id="sidebar" class="sidebar" aria-label="Programme du cours">
+        <div class="sidebar-head">
+          <span class="sidebar-label">Programme S5 · BDD</span>
+          <div class="sidebar-head-actions">
+            <button id="btn-reset-progress" class="text-btn xs" type="button" title="Réinitialiser la progression">Réinitialiser</button>
+            <button id="btn-sidebar-close" class="icon-btn xs" type="button" aria-label="Fermer le programme" title="Fermer (Ctrl+B)">
+              <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-filters" role="tablist" aria-label="Filtrer les sujets">
+          <button type="button" class="sidebar-filter is-active" role="tab" aria-selected="true" data-sidebar-filter="all">Tous</button>
+          <button type="button" class="sidebar-filter" role="tab" aria-selected="false" data-sidebar-filter="todo">À faire</button>
+          <button type="button" class="sidebar-filter" role="tab" aria-selected="false" data-sidebar-filter="checkpoint">TD &amp; Exam</button>
+        </div>
+
+        <nav id="sidebar-list" class="sidebar-list"></nav>
+
+        <div class="sidebar-foot">
+          <span id="sidebar-stats">30 sujets · 7 modules</span>
+          <span id="sidebar-progress-text" class="sidebar-foot-pct">0 %</span>
+        </div>
+      </aside>
+
+      <!-- ======================= MAIN WORKSPACE ======================= -->
+      <main class="main" id="main">
+        <!-- ---------- LEFT PANE: EDITORIAL COURSE ---------- -->
+        <section id="course-pane" class="pane course-pane" aria-label="Cours">
+          <div class="course-read-bar" aria-hidden="true"><div id="course-read-fill"></div></div>
+          <div id="course-scroll" class="course-scroll">
+            <article id="lesson" class="lesson"></article>
+          </div>
+        </section>
+
+        <!-- ---------- VERTICAL RESIZER ---------- -->
+        <div id="resizer" class="resizer resizer-v" role="separator" aria-orientation="vertical" aria-label="Redimensionner les panneaux" title="Glisser pour redimensionner (double-clic pour réinitialiser)"></div>
+
+        <!-- ---------- RIGHT PANE: VISUAL SQL LEARNING LAB ---------- -->
+        <section id="playground-pane" class="pane playground-pane" aria-label="Lab SQL">
+          <div class="studio-shell sqlwb" id="workbench">
+            <div class="studio-main" id="pg-body">
+              <!-- Zone 1 : barre compacte (base · nouvelle base · réinitialiser · exécuter) -->
+              <div class="pg-toolbar sqlwb-bar" role="toolbar" aria-label="Atelier SQL">
+                <div class="pg-toolbar-left">
+                  <select id="main-class-select" class="main-class-select" title="Base de données active" aria-label="Base de données active"></select>
+                  <button id="btn-new-db" class="icon-btn small" type="button" title="Nouvelle base vide (créer vos tables)" aria-label="Nouvelle base vide">
+                    <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </button>
+                  <span id="editor-example-label" class="example-label" hidden></span>
+                </div>
+
+                <div class="pg-actions">
+                  <button id="btn-clear-editor" class="icon-btn small" type="button" title="Vider l'éditeur SQL" aria-label="Vider l'éditeur SQL">
+                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
+                  </button>
+                  <button id="btn-reset" class="icon-btn small" type="button" title="Réinitialiser la base active (supprimer vos modifications)" aria-label="Réinitialiser la base active">
+                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z"/></svg>
+                  </button>
+                  <button id="btn-editor-fullscreen" class="icon-btn small" type="button" title="Agrandir le Lab SQL" aria-label="Agrandir le Lab SQL">
+                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 3v2H4v4H2V3h6zM2 21v-6h2v4h4v2H2zm20 0h-6v-2h4v-4h2v6zm0-12h-2V5h-4V3h6v6z"/></svg>
+                  </button>
+                  <button id="btn-run" class="run-btn" type="button" title="Exécuter (Ctrl+Entrée) (exécute la sélection s'il y en a une)">
+                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                    <span id="btn-run-label">Exécuter</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Zone 2 : éditeur SQL Monaco + SQL LSP / Snippets (fallback textarea hors-ligne) -->
+              <div id="editor-view" class="sqlwb-editor">
+                <div id="monaco-container" class="monaco-container"></div>
+                <div id="fallback-editor-wrap" class="fallback-editor-wrap hidden">
+                  <div class="editor-gutter" id="editor-gutter" aria-hidden="true">1</div>
+                  <textarea id="code-editor" class="code-editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off" aria-label="Éditeur de requête SQL"></textarea>
+                </div>
+              </div>
+
+              <div id="console-resizer" class="resizer resizer-h" role="separator" aria-orientation="horizontal" title="Glisser pour redimensionner (double-clic pour réinitialiser)"></div>
+
+              <!-- Zone 3 : schéma ER interactif · résultats · vérification TD -->
+              <div id="console-view" class="console-view sqlwb-lower">
+                <div class="console-toolbar sqlwb-tabbar">
+                  <div class="file-tabs" id="file-tabs" role="tablist" aria-label="Vues du Lab SQL">
+                    <button type="button" class="file-tab is-active" role="tab" id="tab-schema" aria-selected="true" aria-controls="sqlwb-schema" data-lab-tab="schema">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5"/></svg>
+                      <span>Schéma ER</span>
+                      <span id="schema-change-dot" class="sqlwb-dot" hidden></span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-results" aria-selected="false" aria-controls="output-area" data-lab-tab="results">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>
+                      <span>Résultats</span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-check" aria-selected="false" aria-controls="sqlwb-check" data-lab-tab="check" hidden>
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>Vérification TD</span>
+                      <span id="check-dot" class="sqlwb-dot" hidden></span>
+                    </button>
+                  </div>
+                  <div class="console-tools">
+                    <span id="console-timing" class="console-meta"></span>
+                    <div id="er-tools" class="er-toolbar-group" role="group" aria-label="Contrôles du schéma ER">
+                      <button id="btn-er-zoom-out" class="icon-btn xs" type="button" title="Dézoomer" aria-label="Dézoomer">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                      </button>
+                      <button id="btn-er-zoom-in" class="icon-btn xs" type="button" title="Zoomer" aria-label="Zoomer">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                      </button>
+                      <button id="btn-er-reset" class="icon-btn xs" type="button" title="Ajuster et réorganiser le schéma ER" aria-label="Ajuster le schéma ER">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2"/></svg>
+                      </button>
+                      <button id="btn-er-expand" class="icon-btn xs" type="button" title="Agrandir le schéma ER (plein écran)" aria-label="Agrandir le schéma ER" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                      </button>
+                    </div>
+                    <button id="btn-copy-output" class="icon-btn xs" type="button" title="Copier le résultat (TSV)" aria-label="Copier le résultat" hidden>
+                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M7 6V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3v3c0 .552-.45 1-1.007 1H4.007A1.001 1.001 0 0 1 3 21l.003-14c0-.552.45-1 1.007-1H7zM5.003 8L5 20h10V8H5.003zM9 6h8v10h2V4H9v2z"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="sqlwb-schema" class="sqlwb-panel sqlwb-er-panel" role="tabpanel" aria-labelledby="tab-schema"></div>
+                <div id="output-area" class="output-area sqlwb-panel" role="tabpanel" aria-labelledby="tab-results" aria-live="polite" hidden></div>
+                <div id="sqlwb-check" class="sqlwb-panel" role="tabpanel" aria-labelledby="tab-check" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Tutor Panel (VERBATIM FROM JAVA ACADEMY) -->
+          <aside id="ai-panel" class="ai-panel is-docked" hidden aria-label="Tuteur IA Bases de Données">
+            <header class="ai-head">
+              <div class="ai-head-left">
+                <svg class="icon ri-svg ai-head-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 1l2.5 7.5L22 11l-7.5 2.5L12 21l-2.5-7.5L2 11l7.5-2.5L12 1zm0 5.4L10.7 10.3 6.8 11.6l3.9 1.3L12 16.8l1.3-3.9 3.9-1.3-3.9-1.3L12 6.4z"/></svg>
+                <span class="ai-title">Tuteur BDD</span>
+                <span id="ai-key-dot" class="ai-key-dot" title="Statut de la clé Groq"></span>
+              </div>
+              <div class="ai-head-actions">
+                <div class="popover-anchor">
+                  <button id="ai-btn-menu" class="icon-btn xs" type="button" title="Options du tuteur" aria-label="Options du tuteur" aria-haspopup="true" aria-expanded="false">
+                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 3c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 14c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-7c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                  </button>
+                  <div id="ai-menu-popover" class="ai-menu-popover" hidden role="menu">
+                    <button id="ai-btn-key" class="ai-menu-item" type="button" role="menuitem">
+                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12.917 13A6.002 6.002 0 0 1 1 12a6 6 0 0 1 11.917-1H23v2h-2v4h-2v-4h-2v4h-2v-4h-2.083zM7 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+                      <span>Clé API &amp; modèle</span>
+                    </button>
+                    <button id="ai-btn-dock" class="ai-menu-item" type="button" role="menuitem">
+                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M10 6v2H5v11h11v-5h2v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6zm11-3v8h-2V6.413l-7.793 7.794-1.414-1.414L17.585 5H13V3h8z"/></svg>
+                      <span>Détacher / Ancrer</span>
+                    </button>
+                    <button id="ai-btn-zoom" class="ai-menu-item" type="button" hidden role="menuitem">
+                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 3v2H4v4H2V3h6zM2 21v-6h2v4h4v2H2zm20 0h-6v-2h4v-4h2v6zm0-12h-2V5h-4V3h6v6z"/></svg>
+                      <span>Agrandir</span>
+                    </button>
+                    <button id="ai-btn-clear" class="ai-menu-item is-danger" type="button" role="menuitem">
+                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
+                      <span>Effacer</span>
+                    </button>
+                  </div>
+                </div>
+                <button id="ai-btn-close" class="icon-btn xs" type="button" title="Fermer (Échap)" aria-label="Fermer le tuteur IA">
+                  <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11.9997 10.5865L16.9495 5.63672L18.3637 7.05093L13.4139 12.0007L18.3637 16.9504L16.9495 18.3646L11.9997 13.4149L7.04996 18.3646L5.63574 16.9504L10.5855 12.0007L5.63574 7.05093L7.04996 5.63672L11.9997 10.5865Z"/></svg>
+                </button>
+              </div>
+            </header>
+
+            <div id="ai-key-drawer" class="ai-key-drawer" hidden>
+              <label class="ai-field">
+                <span>Clé API Groq</span>
+                <input id="ai-key-input" type="password" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+              </label>
+              <div class="ai-mode-row">
+                <div class="ai-mode-meta">
+                  <span class="ai-mode-label">Routage modèle</span>
+                  <span id="ai-auto-model-badge" class="ai-auto-badge">Auto · openai/gpt-oss-120b</span>
+                </div>
+                <label class="ai-switch" title="Basculer entre sélection automatique et manuelle du modèle">
+                  <input id="ai-model-mode-toggle" type="checkbox" checked aria-label="Sélection automatique du modèle">
+                  <span class="ai-switch-track" aria-hidden="true"><span class="ai-switch-thumb"></span></span>
+                  <span id="ai-model-mode-text" class="ai-switch-text">Auto</span>
+                </label>
+              </div>
+              <label id="ai-manual-model-field" class="ai-field" hidden>
+                <span>Modèle (Manuel)</span>
+                <select id="ai-model-select" disabled>
+                  <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
+                  <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b</option>
+                  <option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option>
+                </select>
+              </label>
+              <div class="ai-key-row">
+                <span id="ai-key-status" class="ai-key-status">Renseignez une clé Groq (gsk_...)</span>
+                <button id="ai-key-save" class="btn btn-primary ai-save-btn" type="button">Enregistrer</button>
+              </div>
+            </div>
+
+            <div id="ai-context-wrap" class="ai-context-wrap" hidden>
+              <span id="ai-context-text" class="ai-context-text"></span>
+              <button id="ai-context-clear" class="icon-btn xs" type="button" title="Retirer le contexte" aria-label="Retirer le contexte">
+                <svg class="icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+
+            <div id="ai-messages" class="ai-messages" role="log" aria-live="polite"></div>
+
+            <div class="ai-composer-wrap">
+              <div class="ai-chips" aria-label="Suggestions rapides">
+                <button type="button" class="ai-chip" data-ai-prompt="Explique ce concept de base de données simplement avec un exemple court.">Expliquer</button>
+                <button type="button" class="ai-chip" data-ai-prompt="/visualize Schéma relationnel MLD et cardinalités de ce sujet">Schéma</button>
+                <button type="button" class="ai-chip" data-ai-prompt="Donne un petit exemple SQL commenté sur ce sujet.">Exemple SQL</button>
+                <button type="button" class="ai-chip" data-ai-prompt="Quels sont les pièges d'examen à éviter ici ?">Pièges</button>
+                <button type="button" class="ai-chip" data-ai-action="console">Console</button>
+              </div>
+
+              <div id="ai-slash-menu" class="ai-slash-menu" role="listbox" aria-label="Commandes du tuteur" hidden></div>
+
+              <form id="ai-form" class="ai-form">
+                <input id="ai-input" class="ai-input" type="text" autocomplete="off" placeholder="Poser une question ou /visualize…" aria-label="Question au tuteur IA">
+                <button id="ai-send" class="ai-send-btn" type="submit" title="Envoyer" aria-label="Envoyer la question">
+                  <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                </button>
+              </form>
+            </div>
+          </aside>
+
+          <footer class="pg-statusbar">
+            <span id="pg-provider-status" class="provider-status"><i class="status-dot"></i><span id="pg-provider-text">Détection du moteur…</span></span>
+            <span class="pg-status-right">
+              <span id="pg-cursor">Ln 1, Col 1</span>
+              <span class="status-sep">·</span>
+              <span id="pg-file-count">2 tables</span>
+              <span class="status-sep">·</span>
+              <span id="pg-font-indicator" title="Police du code">IBM Plex Mono</span>
+            </span>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile bottom navigation -->
+    <nav class="mobile-nav" aria-label="Navigation mobile">
+      <button type="button" id="mobile-tab-course" class="mobile-tab is-active">
+        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>Cours</span>
+      </button>
+      <button type="button" id="mobile-tab-playground" class="mobile-tab">
+        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span>Lab SQL</span>
+      </button>
+    </nav>
+
+    <!-- ======================= COMMAND PALETTE (Ctrl+K) ======================= -->
+    <div id="cmd-modal" class="cmd-modal" hidden role="dialog" aria-modal="true" aria-label="Palette de commandes">
+      <div class="cmd-card">
+        <div class="cmd-input-wrap">
+          <svg class="icon cmd-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="cmd-input" class="cmd-input" type="text" autocomplete="off" spellcheck="false" placeholder="Aller à un sujet, un TD, un TP ou une action…" aria-label="Commande ou recherche rapide">
+          <kbd class="cmd-esc">Échap</kbd>
+        </div>
+        <div id="cmd-list" class="cmd-list" role="listbox"></div>
+        <div class="cmd-foot">
+          <span><kbd>↑</kbd><kbd>↓</kbd> naviguer</span>
+          <span><kbd>↵</kbd> ouvrir</span>
+          <span><kbd>⌘K</kbd> fermer</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================= SHORTCUTS GUIDE MODAL ======================= -->
+    <div id="shortcuts-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+      <div class="modal-card shortcuts-card">
+        <div class="modal-head">
+          <h3 id="shortcuts-title">Guide rapide &amp; raccourcis</h3>
+          <button id="btn-shortcuts-close" class="icon-btn small" type="button" aria-label="Fermer">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="shortcuts-steps">
+            <div class="shortcuts-step">
+              <span class="shortcuts-step-num">1</span>
+              <span><strong>Lire l'essentiel</strong> puis déplier les approfondissements, TD, TP &amp; Examen.</span>
+            </div>
+            <div class="shortcuts-step">
+              <span class="shortcuts-step-num">2</span>
+              <span><strong>Inspecter les tables &amp; schémas</strong> puis écrire, exécuter et vérifier vos requêtes SQL.</span>
+            </div>
+            <div class="shortcuts-step">
+              <span class="shortcuts-step-num">3</span>
+              <span><strong>Interroger le Tuteur IA BDD</strong> ou générer un schéma avec <code>/visualize</code>.</span>
+            </div>
+          </div>
+
+          <div class="shortcuts-grid">
+            <div class="shortcut-item"><span>Palette de commandes</span><kbd>Ctrl + K</kbd></div>
+            <div class="shortcut-item"><span>Recherche globale</span><kbd>/</kbd></div>
+            <div class="shortcut-item"><span>Exécuter SQL</span><kbd>Ctrl + ↵</kbd></div>
+            <div class="shortcut-item"><span>Tuteur IA</span><kbd>Ctrl + J</kbd></div>
+            <div class="shortcut-item"><span>Programme des modules</span><kbd>Ctrl + B</kbd></div>
+            <div class="shortcut-item"><span>Explorateur de schéma</span><kbd>Ctrl + E</kbd></div>
+            <div class="shortcut-item"><span>Fermer / quitter</span><kbd>Échap</kbd></div>
+          </div>
+        </div>
+        <div class="modal-foot shortcuts-foot">
+          <label class="shortcuts-dont-show">
+            <input id="shortcuts-dont-show" type="checkbox">
+            <span>Ne plus afficher</span>
+          </label>
+          <button id="btn-shortcuts-ok" class="btn btn-primary" type="button">Commencer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================= AI QUICK ASK POPUP ======================= -->
+    <div id="ai-quick-popup" class="ai-quick-popup" hidden role="dialog" aria-label="Explication rapide IA">
+      <form id="ai-quick-form" class="ai-quick-form">
+        <input id="ai-quick-input" class="ai-quick-input" type="text" autocomplete="off" placeholder="Poser une question…" aria-label="Question rapide sur la sélection">
+        <button id="ai-quick-send" class="ai-send-btn is-compact" type="submit" title="Demander" aria-label="Envoyer">
+          <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+        </button>
+      </form>
+      <div id="ai-quick-answer-wrap" class="ai-quick-answer-wrap" hidden>
+        <div id="ai-quick-answer" class="ai-quick-answer ai-prose"></div>
+        <button id="ai-quick-expand" class="ai-quick-expand" type="button">Ouvrir le chat →</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- ======================= SCRIPTS (EXACT SHARED ENGINE + BDD LAB) ======================= -->
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script src="js/diagram.js"></script>
+  <script src="js/markdown.js"></script>
+  <script src="data/base-de-donnees/datasets.js"></script>
+  <script src="data/base-de-donnees/chapters/ch1.js"></script>
+  <script src="data/base-de-donnees/chapters/ch2.js"></script>
+  <script src="data/base-de-donnees/chapters/ch3.js"></script>
+  <script src="data/base-de-donnees/chapters/ch4.js"></script>
+  <script src="data/base-de-donnees/chapters/ch5.js"></script>
+  <script src="data/base-de-donnees/chapters/ch6.js"></script>
+  <script src="data/base-de-donnees/labs/tds.js"></script>
+  <script src="data/base-de-donnees/labs/tps.js"></script>
+  <script src="data/base-de-donnees/labs/exam-2026.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/bdd-state.js"></script>
+  <script src="js/course.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/sql-engine.js"></script>
+  <script src="js/sql-editor.js"></script>
+  <script src="js/sql-workbench.js"></script>
+  <script src="js/ai-tutor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

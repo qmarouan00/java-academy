@@ -22,6 +22,62 @@
 
   const JAVA_KEYWORDS = 'abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|var|record|sealed|permits|yield|true|false|null';
 
+  const SQL_KEYWORDS = 'SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|DATABASE|VIEW|INDEX|TRIGGER|PROCEDURE|FUNCTION|EVENT|SCHEMA|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|NOT|NULL|DEFAULT|CHECK|CONSTRAINT|AUTO_INCREMENT|AUTOINCREMENT|JOIN|INNER|LEFT|RIGHT|OUTER|FULL|CROSS|ON|USING|GROUP|BY|HAVING|ORDER|ASC|DESC|LIMIT|OFFSET|DISTINCT|AS|IN|BETWEEN|LIKE|IS|AND|OR|EXISTS|UNION|ALL|CASE|WHEN|THEN|ELSE|END|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|START|TRANSACTION|DECLARE|CURSOR|OPEN|FETCH|CLOSE|HANDLER|CONTINUE|EXIT|FOR|EACH|ROW|BEFORE|AFTER|NEW|OLD|IF|ELSEIF|WHILE|REPEAT|UNTIL|LOOP|LEAVE|ITERATE|CALL|RETURN|RETURNS|DETERMINISTIC|DELIMITER|GRANT|REVOKE|USER|IDENTIFIED|PRIVILEGES|TO|WITH|OPTION|FLUSH|EXPLAIN|ANALYZE|PREPARE|EXECUTE|DEALLOCATE|SIGNAL|SQLSTATE|ENGINE|CHARSET|INT|INTEGER|VARCHAR|CHAR|TEXT|DATE|DATETIME|TIMESTAMP|DECIMAL|FLOAT|DOUBLE|BOOLEAN|TINYINT|BIGINT|COUNT|SUM|AVG|MIN|MAX|COALESCE|IFNULL|CONCAT|NOW|CURDATE|DATEDIFF|SUBSTRING|UPPER|LOWER|ROUND|TRUE|FALSE';
+
+  const MONGO_KEYWORDS = 'db|use|show|dbs|collections|find|findOne|insertOne|insertMany|updateOne|updateMany|deleteOne|deleteMany|aggregate|countDocuments|createIndex|getIndexes|drop|sort|limit|skip|pretty|true|false|null';
+
+  function highlightSql(code) {
+    const re = new RegExp(
+      '(--[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/|#[^\\n]*)' + // 1 commentaires
+      '|(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*")' + // 2 chaînes
+      '|(`[^`]+`)' + // 3 identifiants backtick
+      '|\\b(' + SQL_KEYWORDS + ')\\b' + // 4 mots-clés SQL
+      '|(\\b\\d+(?:\\.\\d+)?\\b)', // 5 nombres
+      'gi'
+    );
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = re.exec(code)) !== null) {
+      out += escapeHtml(code.slice(last, m.index));
+      if (m[1]) out += '<span class="tok-comment">' + escapeHtml(m[1]) + '</span>';
+      else if (m[2]) out += '<span class="tok-string">' + escapeHtml(m[2]) + '</span>';
+      else if (m[3]) out += '<span class="tok-anno">' + escapeHtml(m[3]) + '</span>';
+      else if (m[4]) out += '<span class="tok-keyword">' + escapeHtml(m[4]) + '</span>';
+      else if (m[5]) out += '<span class="tok-number">' + escapeHtml(m[5]) + '</span>';
+      else out += escapeHtml(m[0]);
+      last = re.lastIndex;
+    }
+    out += escapeHtml(code.slice(last));
+    return out;
+  }
+
+  function highlightMongo(code) {
+    const re = new RegExp(
+      '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)' + // 1 commentaires
+      '|("(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\')' + // 2 chaînes
+      '|(\\$[A-Za-z_]\\w*)' + // 3 opérateurs Mongo ($gt, $set, $group...)
+      '|\\b(' + MONGO_KEYWORDS + ')\\b' + // 4 méthodes/mots-clés
+      '|(\\b\\d+(?:\\.\\d+)?\\b)', // 5 nombres
+      'g'
+    );
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = re.exec(code)) !== null) {
+      out += escapeHtml(code.slice(last, m.index));
+      if (m[1]) out += '<span class="tok-comment">' + escapeHtml(m[1]) + '</span>';
+      else if (m[2]) out += '<span class="tok-string">' + escapeHtml(m[2]) + '</span>';
+      else if (m[3]) out += '<span class="tok-anno">' + escapeHtml(m[3]) + '</span>';
+      else if (m[4]) out += '<span class="tok-keyword">' + escapeHtml(m[4]) + '</span>';
+      else if (m[5]) out += '<span class="tok-number">' + escapeHtml(m[5]) + '</span>';
+      else out += escapeHtml(m[0]);
+      last = re.lastIndex;
+    }
+    out += escapeHtml(code.slice(last));
+    return out;
+  }
+
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -192,7 +248,9 @@
       const headHtml =
         '<div class="diagram-head">' +
           '<span class="diagram-title">' + escapeHtml(titleText || 'Schéma') + '</span>' +
-          '<button class="diagram-zoom-btn" type="button" data-diagram-zoom title="Agrandir le schéma" aria-label="Agrandir le schéma">Agrandir</button>' +
+          '<button class="diagram-zoom-btn" type="button" data-diagram-zoom title="Agrandir le schéma" aria-label="Agrandir le schéma">' +
+            '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>' +
+          '</button>' +
         '</div>';
       return '<div class="diagram-block">' + headHtml + '<div class="diagram-canvas">' + svg + '</div></div>';
     } catch (_err) {
@@ -263,8 +321,12 @@
     }
 
     const isJava = language === 'java' || language === 'jav';
+    const isSql = language === 'sql' || language === 'mysql' || language === 'sqlite' || language === 'plsql';
+    const isMongo = language === 'mongodb' || language === 'mongo' || language === 'mongosh' || language === 'js' || language === 'javascript';
     const isDiagram = language === 'diagram' || language === 'text' || language === 'txt' || language === 'ascii';
-    const highlighted = isJava ? highlightJava(code) : escapeHtml(code);
+    const highlighted = isJava
+      ? highlightJava(code)
+      : (isSql ? highlightSql(code) : (isMongo ? highlightMongo(code) : escapeHtml(code)));
     const label = language === 'text' || language === 'txt' ? 'texte' : language;
     return (
       '<div class="code-block' + (isDiagram ? ' diagram' : '') + '">' +
@@ -545,10 +607,25 @@
         let bodyHtml;
         if (type === 'diagram') {
           const rawDiagram = buf.join('\n').replace(/^\n+|\n+$/g, '');
-          const svg = renderStructuredDiagram(rawDiagram);
-          bodyHtml = svg
-            ? '<div class="diagram-canvas">' + svg + '</div>'
-            : '<pre class="diagram-pre">' + escapeHtml(rawDiagram) + '</pre>';
+          const renderer = global.JavaAcademyDiagram;
+          const spec = renderer && typeof renderer.parse === 'function' ? renderer.parse(rawDiagram) : null;
+          const svg = spec ? renderer.render(spec) : renderStructuredDiagram(rawDiagram);
+          if (svg) {
+            const diagTitle = customTitle || (spec && spec.title) || 'Schéma';
+            out.push(
+              '<div class="diagram-block">' +
+                '<div class="diagram-head">' +
+                  '<span class="diagram-title">' + escapeHtml(diagTitle) + '</span>' +
+                  '<button class="diagram-zoom-btn" type="button" data-diagram-zoom title="Agrandir le schéma" aria-label="Agrandir le schéma">' +
+                    '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>' +
+                  '</button>' +
+                '</div>' +
+                '<div class="diagram-canvas">' + svg + '</div>' +
+              '</div>'
+            );
+            continue;
+          }
+          bodyHtml = '<pre class="diagram-pre">' + escapeHtml(rawDiagram) + '</pre>';
         } else {
           bodyHtml = parseBlocks(buf);
         }
@@ -761,6 +838,8 @@
     render: render,
     renderInline: renderInline,
     highlightJava: highlightJava,
+    highlightSql: highlightSql,
+    highlightMongo: highlightMongo,
     escapeHtml: escapeHtml,
     plain: plain,
     splitEssential: splitEssential
