@@ -82,6 +82,9 @@
     }
 
     endpoint() {
+      if (JA.env && typeof JA.env.wsUrl === 'function') {
+        return JA.env.wsUrl('/lsp/java');
+      }
       if (!/^https?:$/.test(location.protocol)) return null;
       return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/lsp/java';
     }

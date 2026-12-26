@@ -641,7 +641,8 @@
       let models = null;
       const canTryProxy = !(JA.env && JA.env.state && JA.env.state.probed && !JA.env.state.aiProxyApi);
       if (canTryProxy) {
-        const res = await fetch('/api/groq-models', {
+        const modelsUrl = JA.env && JA.env.apiUrl ? JA.env.apiUrl('/api/groq-models') : '/api/groq-models';
+        const res = await fetch(modelsUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ apiKey: apiKey })
@@ -714,7 +715,8 @@
         return await requestDirectGroq(payload, apiKey, controller.signal);
       }
 
-      const res = await fetch('/api/ask', {
+      const askUrl = JA.env && JA.env.apiUrl ? JA.env.apiUrl('/api/ask') : '/api/ask';
+      const res = await fetch(askUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,

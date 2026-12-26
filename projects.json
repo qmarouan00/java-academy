@@ -7,7 +7,7 @@
       "title": "Java Academy",
       "subtitle": "Cours interactif de Java et studio d'exécution",
       "meta": "10 modules · 73 sujets · JDK local",
-      "entry": "index.html",
+      "entry": "java.html",
       "folder": ".",
       "status": "active"
     },

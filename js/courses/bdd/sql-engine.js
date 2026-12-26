@@ -317,8 +317,11 @@
 
   /* ----------------------------- Moteur serveur local ----------------------------- */
   function createServerBackend(sessionId) {
+    function apiUrl(p) {
+      return root.JA && root.JA.env && typeof root.JA.env.apiUrl === 'function' ? root.JA.env.apiUrl(p) : p;
+    }
     function post(body) {
-      return fetch('/api/sql', {
+      return fetch(apiUrl('/api/sql'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.assign({ session: sessionId }, body))
@@ -378,9 +381,10 @@
         backend = createSqlJsBackend(SQL);
         return backend;
       } catch (_e) { /* repli serveur */ }
-      // 2) Serveur local Node (node:sqlite).
+      // 2) Serveur Node (node:sqlite).
       try {
-        const res = await fetch('/api/health');
+        const healthUrl = root.JA && root.JA.env && typeof root.JA.env.apiUrl === 'function' ? root.JA.env.apiUrl('/api/health') : '/api/health';
+        const res = await fetch(healthUrl);
         const health = await res.json();
         if (health && health.sql && health.sql.engine) {
           backend = createServerBackend(sessionId);

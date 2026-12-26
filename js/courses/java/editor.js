@@ -716,6 +716,7 @@
         const size = (JA.state && JA.state.editorFontSize) || 13;
         monacoEditor.updateOptions({
           fontFamily: spec.stack,
+          fontWeight: '400',
           fontSize: size,
           lineHeight: Math.round(size * 1.65),
           fontLigatures: !!spec.ligatures
@@ -770,6 +771,7 @@
             language: languageForFile(currentFile),
             theme: 'java-academy-site',
             fontFamily: fontSpec.stack,
+            fontWeight: '400',
             fontSize: fontSize,
             lineHeight: Math.round(fontSize * 1.65),
             fontLigatures: !!fontSpec.ligatures,

@@ -15,8 +15,8 @@ const DIST = path.join(ROOT, 'dist');
 
 const PUBLIC_FILES = [
   'index.html',
+  'java.html',
   'base-de-donnees.html',
-  'landing.html',
   'reviews.html',
   'projects.json'
 ];
@@ -63,11 +63,12 @@ function writeEdgeMetadata() {
   ].join('\n');
 
   const redirects = [
-    '/java /index.html 200',
+    '/java /java.html 200',
     '/bdd /base-de-donnees.html 200',
     '/reviews /reviews.html 200',
     '/avis /reviews.html 200',
-    '/accueil /landing.html 200',
+    '/landing /index.html 200',
+    '/accueil /index.html 200',
     ''
   ].join('\n');
 

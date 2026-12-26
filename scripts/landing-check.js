@@ -10,7 +10,7 @@ const { spawn } = require('child_process');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const args = process.argv.slice(2);
 const SHOTS = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : path.join(__dirname, '..', 'shared', 'ui-audit', 'raw', 'shots');
-const SP = 3412, CP = 9334, BASE = 'http://127.0.0.1:' + SP + '/landing.html';
+const SP = 3412, CP = 9334, BASE = 'http://127.0.0.1:' + SP + '/index.html';
 
 function findChrome() {
   if (process.env.CHROME_BIN) return process.env.CHROME_BIN;

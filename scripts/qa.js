@@ -14,17 +14,17 @@ const fail = (msg) => errors.push(msg);
 const warn = (msg) => warnings.push(msg);
 
 /* ---------- 1. Coquille HTML et fichiers référencés ---------- */
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(ROOT, 'java.html'), 'utf8');
 const refs = [];
 for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   const url = m[1];
   if (/^(https?:|data:|#)/.test(url)) continue;
   const cleanUrl = url.split('?')[0].split('#')[0];
   refs.push(cleanUrl);
-  if (!fs.existsSync(path.join(ROOT, cleanUrl))) fail('index.html référence un fichier absent : ' + url);
+  if (!fs.existsSync(path.join(ROOT, cleanUrl))) fail('java.html référence un fichier absent : ' + url);
 }
 for (let i = 1; i <= 10; i++) {
-  if (!refs.includes('data/java/chapter' + i + '.js')) fail('index.html ne charge pas data/java/chapter' + i + '.js');
+  if (!refs.includes('data/java/chapter' + i + '.js')) fail('java.html ne charge pas data/java/chapter' + i + '.js');
 }
 const requiredIds = [
   'btn-sidebar', 'search-input', 'search-results', 'progress-percent', 'btn-theme', 'btn-settings',
@@ -33,7 +33,7 @@ const requiredIds = [
   'pg-provider-status', 'settings-modal', 'mobile-tab-course', 'mobile-tab-playground'
 ];
 for (const id of requiredIds) {
-  if (!new RegExp('id="' + id + '"').test(html)) fail('index.html : élément #' + id + ' manquant');
+  if (!new RegExp('id="' + id + '"').test(html)) fail('java.html : élément #' + id + ' manquant');
 }
 
 /* ---------- 2. Chargement des chapitres ---------- */

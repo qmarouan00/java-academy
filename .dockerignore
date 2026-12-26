@@ -1,0 +1,11 @@
+.git
+.github
+.data
+dist
+desktop
+resources
+node_modules
+scripts
+db
+*.md
+wrangler.toml

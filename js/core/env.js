@@ -6,8 +6,25 @@
 (function (JA) {
   'use strict';
 
+  const REMOTE_API_BASE = 'https://java-academy-production.up.railway.app';
+
+  function isLocalOrSameBackendHost() {
+    if (typeof location === 'undefined') return true;
+    const h = String(location.hostname || '').toLowerCase();
+    return (
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      h === '::1' ||
+      h === '' ||
+      h.endsWith('.local') ||
+      h === 'java-academy-production.up.railway.app'
+    );
+  }
+
   const DEFAULT_CONFIG = {
-    // Endpoint des avis : '/api/reviews' (Cloudflare Pages Function + D1 ou serveur local)
+    // URL du backend distant (auto-activée sur GitHub Pages, vide en local ou sur Railway)
+    apiBase: isLocalOrSameBackendHost() ? '' : REMOTE_API_BASE,
+    // Endpoint des avis : '/api/reviews' (Cloudflare Pages Function + D1 ou serveur Railway/local)
     reviewsEndpoint: '/api/reviews',
     // Optionnel : stockage Supabase REST direct (si hébergement 100 % statique)
     supabaseUrl: '',
@@ -20,7 +37,34 @@
   };
 
   const config = Object.assign({}, DEFAULT_CONFIG, window.ACADEMY_CONFIG || {});
+  try {
+    const overrideBase = localStorage.getItem('academy:api-base');
+    if (overrideBase && /^https?:\/\//i.test(overrideBase.trim())) {
+      config.apiBase = overrideBase.trim();
+    }
+  } catch (_e) { /* ignore */ }
   let probePromise = null;
+
+  function normalizedBase() {
+    return String(config.apiBase || '').trim().replace(/\/+$/, '');
+  }
+
+  function apiUrl(pathname) {
+    const p = String(pathname || '');
+    if (/^https?:\/\//i.test(p)) return p;
+    const base = normalizedBase();
+    return base ? (base + (p.startsWith('/') ? p : '/' + p)) : p;
+  }
+
+  function wsUrl(pathname) {
+    const p = String(pathname || '');
+    const base = normalizedBase();
+    if (base) {
+      return base.replace(/^http/i, 'ws') + (p.startsWith('/') ? p : '/' + p);
+    }
+    if (!/^https?:$/.test(location.protocol)) return null;
+    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + (p.startsWith('/') ? p : '/' + p);
+  }
 
   const envState = {
     probed: false,
@@ -43,9 +87,9 @@
     }
 
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = controller ? setTimeout(function () { controller.abort(); }, 2000) : null;
+    const timer = controller ? setTimeout(function () { controller.abort(); }, normalizedBase() ? 6000 : 2000) : null;
 
-    probePromise = fetch('/api/health', {
+    probePromise = fetch(apiUrl('/api/health'), {
       headers: { Accept: 'application/json' },
       signal: controller ? controller.signal : undefined
     })
@@ -91,6 +135,8 @@
     config: config,
     state: envState,
     probe: probe,
+    apiUrl: apiUrl,
+    wsUrl: wsUrl,
     isPublicHost: function () {
       return envState.mode !== 'local';
     }

@@ -141,7 +141,8 @@
 
     let res;
     try {
-      res = await fetchWithTimeout('/api/run', {
+      const runUrl = JA.env && JA.env.apiUrl ? JA.env.apiUrl('/api/run') : '/api/run';
+      res = await fetchWithTimeout(runUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -409,7 +410,8 @@
     if (lastResult) {
       if (lastResult.provider === 'local') {
         cls = 'is-local';
-        text = 'Serveur local · ' + (lastResult.runner || JA.runtime.localJavaVersion || 'JDK');
+        const isRemote = Boolean(JA.env && JA.env.config && JA.env.config.apiBase);
+        text = (isRemote ? 'Cloud JDK · ' : 'Serveur local · ') + (lastResult.runner || JA.runtime.localJavaVersion || 'JDK');
       } else if (lastResult.provider === 'judge0') {
         cls = 'is-ready';
         text = 'Judge0 CE · prêt';
@@ -450,7 +452,8 @@
       text = 'Piston · ' + shortHost(JA.state.settings.pistonUrl);
     } else if (JA.runtime.localAvailable) {
       cls = 'is-local';
-      text = 'Serveur local · ' + (JA.runtime.localJavaVersion || 'JDK');
+      const isRemote = Boolean(JA.env && JA.env.config && JA.env.config.apiBase);
+      text = (isRemote ? 'Cloud JDK · ' : 'Serveur local · ') + (JA.runtime.localJavaVersion || 'JDK');
     } else {
       cls = 'is-ready';
       text = 'Judge0 CE · prêt';
@@ -482,7 +485,9 @@
     }
     if (!/^https?:$/.test(location.protocol)) return false;
     try {
-      const res = await fetchWithTimeout('/api/health', { headers: { Accept: 'application/json' } }, 1800);
+      const healthUrl = JA.env && JA.env.apiUrl ? JA.env.apiUrl('/api/health') : '/api/health';
+      const hasRemoteBase = Boolean(JA.env && JA.env.config && JA.env.config.apiBase);
+      const res = await fetchWithTimeout(healthUrl, { headers: { Accept: 'application/json' } }, hasRemoteBase ? 6000 : 1800);
       if (!res.ok) return false;
       const ct = String(res.headers.get('content-type') || '').toLowerCase();
       if (ct.indexOf('application/json') === -1) return false;

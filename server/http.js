@@ -29,8 +29,11 @@ const MIME = {
   '.md': 'text/markdown; charset=utf-8'
 };
 
-const BLOCKED_ROOT_FILES = new Set(['server.js', 'package.json', 'package-lock.json']);
-const BLOCKED_TOP_DIRS = new Set(['server', 'scripts', 'desktop', 'resources', 'node_modules', '.git']);
+const BLOCKED_ROOT_FILES = new Set([
+  'server.js', 'package.json', 'package-lock.json',
+  'Dockerfile', '.dockerignore', 'railway.json', 'render.yaml', 'wrangler.toml', 'DEPLOY.md'
+]);
+const BLOCKED_TOP_DIRS = new Set(['server', 'scripts', 'desktop', 'resources', 'node_modules', '.git', '.data', 'db', 'functions']);
 
 function sendJson(res, status, payload) {
   const body = JSON.stringify(payload);
@@ -87,7 +90,7 @@ function createStaticHandler(rootDir) {
       return;
     }
 
-    if (pathname === '/') pathname = '/landing.html';
+    if (pathname === '/') pathname = '/index.html';
     const target = path.normalize(path.join(ROOT, pathname));
 
     // Empêche toute sortie du dossier de l'application

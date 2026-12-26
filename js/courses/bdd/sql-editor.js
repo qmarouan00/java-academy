@@ -397,11 +397,36 @@
       setFont: function () {
         if (!monacoEditor) return;
         const spec = JA.getMonoFontSpec ? JA.getMonoFontSpec() : { stack: "'IBM Plex Mono', monospace", ligatures: false };
+        const size = (JA.state && JA.state.editorFontSize) || 13;
         monacoEditor.updateOptions({
           fontFamily: spec.stack,
+          fontWeight: '400',
           fontLigatures: Boolean(spec.ligatures),
-          fontSize: JA.state.editorFontSize || 13
+          fontSize: size,
+          lineHeight: Math.round(size * 1.65)
         });
+      },
+      setTypography: function () {
+        if (!monacoEditor) return;
+        const spec = JA.getMonoFontSpec ? JA.getMonoFontSpec() : { stack: "'IBM Plex Mono', monospace", ligatures: false };
+        const size = (JA.state && JA.state.editorFontSize) || 13;
+        monacoEditor.updateOptions({
+          fontFamily: spec.stack,
+          fontWeight: '400',
+          fontLigatures: Boolean(spec.ligatures),
+          fontSize: size,
+          lineHeight: Math.round(size * 1.65)
+        });
+        if (monacoApi && monacoApi.editor && monacoApi.editor.remeasureFonts) {
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () {
+              monacoApi.editor.remeasureFonts();
+              monacoEditor.layout();
+            });
+          } else {
+            monacoApi.editor.remeasureFonts();
+          }
+        }
       },
       setDiagnostics: function (markers) {
         if (!monacoApi || !monacoEditor) return;
@@ -431,14 +456,16 @@
           registerSqlLspProviders(monaco);
 
           const spec = JA.getMonoFontSpec ? JA.getMonoFontSpec() : { stack: "'IBM Plex Mono', monospace", ligatures: false };
+          const initSize = (JA.state && JA.state.editorFontSize) || 13;
           monacoEditor = monaco.editor.create(monacoContainer, {
             value: currentValue,
             language: 'sql',
             theme: 'bdd-academy-site',
             fontFamily: spec.stack,
+            fontWeight: '400',
             fontLigatures: Boolean(spec.ligatures),
-            fontSize: JA.state.editorFontSize || 13,
-            lineHeight: 22,
+            fontSize: initSize,
+            lineHeight: Math.round(initSize * 1.65),
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             automaticLayout: true,

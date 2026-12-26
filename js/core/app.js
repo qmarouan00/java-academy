@@ -93,6 +93,11 @@
     JA.$$('[data-mono-id]').forEach(function (opt) {
       opt.setAttribute('aria-checked', String(opt.dataset.monoId === monoId));
     });
+    const curFontName = $('#font-current-name');
+    if (curFontName) {
+      curFontName.textContent = spec.label;
+      curFontName.style.fontFamily = spec.stack;
+    }
     JA.$$('[data-code-size]').forEach(function (btn) {
       btn.classList.toggle('is-active', Number(btn.dataset.codeSize) === size);
     });
@@ -102,8 +107,9 @@
       indicator.textContent = spec.label + ' · ' + size + 'px';
     }
 
-    if (JA.runtime.editor && JA.runtime.editor.setTypography) {
-      JA.runtime.editor.setTypography();
+    if (JA.runtime.editor) {
+      if (JA.runtime.editor.setTypography) JA.runtime.editor.setTypography();
+      else if (JA.runtime.editor.setFont) JA.runtime.editor.setFont();
     }
   }
 

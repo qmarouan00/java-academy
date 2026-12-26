@@ -22,7 +22,24 @@ const { attachLspBridge, lspStatus, shutdownLspSessions } = require('./server/ls
 
 const PORT = Number(process.env.PORT) || 3333;
 const HOST = process.env.HOST || '127.0.0.1';
+const CORS_ORIGINS = String(process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map(function (s) { return s.trim(); })
+  .filter(Boolean);
 const handleStatic = createStaticHandler(__dirname);
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin || !CORS_ORIGINS.length) return false;
+  const allowed = CORS_ORIGINS.indexOf('*') !== -1 || CORS_ORIGINS.indexOf(origin) !== -1;
+  if (!allowed) return false;
+  res.setHeader('Access-Control-Allow-Origin', CORS_ORIGINS.indexOf('*') !== -1 ? '*' : origin);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  return true;
+}
 
 function dispatchAsync(handler, req, res, errorPrefix) {
   handler(req, res).catch(function (err) {
@@ -34,6 +51,15 @@ function dispatchAsync(handler, req, res, errorPrefix) {
 
 const server = http.createServer(function (req, res) {
   const pathname = (req.url || '/').split('?')[0];
+
+  if (pathname.startsWith('/api/')) {
+    applyCors(req, res);
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+  }
 
   if (pathname === '/api/health') {
     if (req.method !== 'GET') return sendJson(res, 405, { error: 'Méthode non autorisée.' });
