@@ -1,0 +1,14 @@
+{
+  "name": "base-de-donnees",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bases de Données Avancées (S5) — cours interactif, TDs, TPs, Examen 2026, éditeur SQL Monaco avec LSP et schéma ER interactif.",
+  "scripts": {
+    "start": "node server.js",
+    "test:diagram": "node scripts/chat-diagram-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

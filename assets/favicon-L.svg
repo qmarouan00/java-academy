@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480" fill="none">
+  <style>
+    .bg { fill: #0E1629; }
+    .ring { stroke: #0E1629; }
+    .mark { stroke: #F8FAFC; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #F8FAFC; }
+      .ring { stroke: #F8FAFC; }
+      .mark { stroke: #0E1629; }
+    }
+  </style>
+  <circle class="bg ring" cx="240" cy="240" r="228" fill="#0E1629" stroke="#0E1629" stroke-width="16"/>
+  <path
+    class="mark"
+    d="M 142 204 C 192 236, 256 224, 294 188 C 309 173, 322 154, 322 132 C 322 122, 319 111, 309 106 C 283 94, 263 122, 255 142 C 232 196, 230 258, 204 310 C 194 329, 182 351, 161 358 C 140 365, 111 357, 119 330 C 127 301, 169 306, 190 314 C 236 332, 291 377, 342 348 C 350 344, 356 338, 362 331"
+    stroke="#F8FAFC"
+    stroke-width="44"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
