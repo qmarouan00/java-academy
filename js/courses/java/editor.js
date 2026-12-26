@@ -5,19 +5,6 @@
   'use strict';
 
 
-  function cssHex(styles, name, fallback) {
-    const value = (styles.getPropertyValue(name) || '').trim().replace(/^#/, '');
-    return /^[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : fallback;
-  }
-
-  function isLightHex(hex) {
-    const n = parseInt(hex, 16);
-    const r = (n >> 16) & 255;
-    const g = (n >> 8) & 255;
-    const b = n & 255;
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6;
-  }
-
   function languageForFile(filePath) {
     const lower = String(filePath || '').toLowerCase();
     if (lower.endsWith('.java')) return 'java';
@@ -30,67 +17,15 @@
   }
 
   function applySiteTheme(monaco) {
-    const styles = getComputedStyle(document.documentElement);
-    const hex = function (name, fallback) { return cssHex(styles, name, fallback); };
-
-    const surface = hex('--surface', '11141b');
-    const elevated = hex('--surface-elevated', '181c26');
-    const text = hex('--text', 'eceff4');
-    const secondary = hex('--text-secondary', '9ea8b8');
-    const muted = hex('--text-muted', '7d8799');
-    const accent = hex('--accent', '4f8ef7');
-    const colorEnabled = document.documentElement.dataset.codeColor !== 'off';
-    const kw = colorEnabled ? hex('--tok-kw', accent) : text;
-    const type = colorEnabled ? hex('--tok-type', secondary) : text;
-    const str = colorEnabled ? hex('--tok-str', text) : text;
-    const num = colorEnabled ? hex('--tok-num', text) : text;
-    const comment = hex('--tok-comment', muted);
-    const anno = colorEnabled ? hex('--tok-anno', text) : text;
-
-    monaco.editor.defineTheme('java-academy-site', {
-      base: isLightHex(surface) ? 'vs' : 'vs-dark',
-      inherit: true,
-      rules: [
-        { token: '', foreground: text, background: surface },
-        { token: 'comment', foreground: comment, fontStyle: 'italic' },
-        { token: 'keyword', foreground: kw, fontStyle: colorEnabled ? 'bold' : '' },
-        { token: 'type', foreground: type },
-        { token: 'type.identifier', foreground: type },
-        { token: 'string', foreground: str },
-        { token: 'string.escape', foreground: num },
-        { token: 'number', foreground: num },
-        { token: 'number.float', foreground: num },
-        { token: 'annotation', foreground: anno },
-        { token: 'metatag', foreground: anno },
-        { token: 'operator', foreground: colorEnabled ? kw : secondary },
-        { token: 'delimiter', foreground: muted },
-        { token: 'identifier', foreground: text }
-      ],
-      colors: {
-        'editor.background': '#' + surface,
-        'editor.foreground': '#' + text,
-        'editor.lineHighlightBackground': '#' + elevated,
-        'editor.lineHighlightBorder': '#00000000',
-        'editorLineNumber.foreground': '#' + muted + '80',
-        'editorLineNumber.activeForeground': '#' + secondary,
-        'editorCursor.foreground': '#' + accent,
-        'editor.selectionBackground': '#' + accent + '33',
-        'editor.inactiveSelectionBackground': '#' + text + '12',
-        'editorIndentGuide.background1': '#' + text + '0c',
-        'editorIndentGuide.activeBackground1': '#' + text + '1e',
-        'editorSuggestWidget.background': '#' + elevated,
-        'editorSuggestWidget.border': '#' + text + '1c',
-        'editorSuggestWidget.selectedBackground': '#' + accent + '29',
-        'editorSuggestWidget.foreground': '#' + text,
-        'editorSuggestWidget.highlightForeground': '#' + accent,
-        'editorWidget.background': '#' + elevated,
-        'editorWidget.border': '#' + text + '1c',
-        'scrollbarSlider.background': '#' + text + '14',
-        'scrollbarSlider.hoverBackground': '#' + text + '24'
-      }
+    JA.applyMonacoTheme(monaco, 'java-academy-site', function (p) {
+      return [
+        { token: 'type.identifier', foreground: p.type },
+        { token: 'string.escape', foreground: p.num },
+        { token: 'number.float', foreground: p.num },
+        { token: 'annotation', foreground: p.anno },
+        { token: 'metatag', foreground: p.anno }
+      ];
     });
-
-    monaco.editor.setTheme('java-academy-site');
   }
 
 

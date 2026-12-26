@@ -54,7 +54,7 @@ function loadBrowserScripts(files, extraGlobals) {
   return sandbox;
 }
 
-const env = loadBrowserScripts(['js/diagram.js', 'js/markdown.js']);
+const env = loadBrowserScripts(['js/core/diagram.js', 'js/core/markdown.js']);
 const md = env.JavaMarkdown;
 const diagram = env.JavaAcademyDiagram;
 
@@ -117,7 +117,7 @@ async function readSse(res) {
 (async function main() {
   /* 1. System prompt contract */
   await test('System prompt defines ```diagram contract, concise edges, dynamic tier max_tokens, no JSON leak', function () {
-    const serverSource = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+    const serverSource = fs.readFileSync(path.join(ROOT, 'server/ai-tutor.js'), 'utf8');
     assert(serverSource.includes('```diagram'), 'System prompt must reference ```diagram fence');
     assert(serverSource.includes('"direction"'), 'System prompt must specify direction field');
     assert(serverSource.includes('"sublabel"'), 'System prompt must specify sublabel field');
@@ -561,7 +561,7 @@ async function readSse(res) {
       });
     };
 
-    const aiEnv = loadBrowserScripts(['js/diagram.js', 'js/markdown.js', 'js/ai-tutor.js'], {
+    const aiEnv = loadBrowserScripts(['js/core/diagram.js', 'js/core/markdown.js', 'js/core/ai-tutor.js'], {
       fetch: mockFetch,
       localStorage: {
         getItem: function (k) { return k && k.includes('groq-key') ? 'gsk_test' : ''; },
@@ -681,7 +681,7 @@ async function readSse(res) {
       '#ai-form': formEl
     };
 
-    const aiEnv = loadBrowserScripts(['js/diagram.js', 'js/markdown.js', 'js/ai-tutor.js'], {
+    const aiEnv = loadBrowserScripts(['js/core/diagram.js', 'js/core/markdown.js', 'js/core/ai-tutor.js'], {
       fetch: function () {
         return Promise.resolve({
           ok: true,

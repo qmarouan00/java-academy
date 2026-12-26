@@ -11,12 +11,13 @@ const { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 globalThis.window = globalThis;
 
+const JAVA_DATA_DIR = path.join(ROOT, 'data', 'java');
 const files = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : fs.readdirSync(path.join(ROOT, 'data')).filter(f => /^chapter\d+\.js$/.test(f)).sort((a, b) => parseInt(a.slice(7)) - parseInt(b.slice(7)));
+  : fs.readdirSync(JAVA_DATA_DIR).filter(f => /^chapter\d+\.js$/.test(f)).sort((a, b) => parseInt(a.slice(7)) - parseInt(b.slice(7)));
 
 for (const f of files) {
-  const code = fs.readFileSync(path.join(ROOT, 'data', f), 'utf8');
+  const code = fs.readFileSync(path.join(JAVA_DATA_DIR, f), 'utf8');
   vm.runInThisContext(code, { filename: f });
 }
 

@@ -1,194 +1,22 @@
 /* ==========================================================================
-   Bases de Données Avancées : État & cours (contrat 100 % identique à state.js)
-   Permet de réutiliser directement js/course.js, js/search.js, js/ai-tutor.js
-   et js/app.js sans aucune duplication ni divergence de design.
+   Bases de Données Avancées — État spécifique au cours BDD, TD/TP & persistance
+   Dépend de js/core/runtime.js (utilitaires, palettes, polices, progression).
    ========================================================================== */
 (function (JA) {
   'use strict';
-
-  const md = window.JavaMarkdown;
-
-  /* ------------------------------ Utilitaires ------------------------------ */
-  JA.md = md;
-  JA.escapeHtml = md.escapeHtml;
-  JA.$ = function (selector, root) { return (root || document).querySelector(selector); };
-  JA.$$ = function (selector, root) { return Array.from((root || document).querySelectorAll(selector)); };
-  JA.pad2 = function (n) { return String(n).padStart(2, '0'); };
-  JA.clamp = function (value, min, max) { return Math.max(min, Math.min(max, value)); };
-
-  JA.normalize = function (str) {
-    return String(str == null ? '' : str)
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-  };
-
-  JA.normalizeNewlines = function (text) {
-    return String(text == null ? '' : text).replace(/\r\n?/g, '\n');
-  };
-
-  JA.baseName = function (filePath) {
-    const parts = String(filePath || '').split('/');
-    return parts[parts.length - 1] || '';
-  };
-
-  JA.dirName = function (filePath) {
-    const parts = String(filePath || '').split('/');
-    if (parts.length <= 1) return '';
-    return parts.slice(0, -1).join('/');
-  };
-
-  JA.cleanPath = function (raw) {
-    if (typeof raw !== 'string') return '';
-    const parts = raw.replace(/\\/g, '/').trim().replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
-    for (let i = 0; i < parts.length; i++) {
-      if (parts[i] === '.' || parts[i] === '..' || !/^[A-Za-z0-9._-]+$/.test(parts[i])) return '';
-    }
-    return parts.join('/');
-  };
-
-  JA.collectParentFolders = function (paths) {
-    const set = new Set();
-    (paths || []).forEach(function (p) {
-      const parts = String(p || '').split('/');
-      for (let i = 1; i < parts.length; i++) set.add(parts.slice(0, i).join('/'));
-    });
-    return Array.from(set).sort();
-  };
-
-  JA.debounce = function (fn, wait) {
-    let timer = null;
-    return function () {
-      const args = arguments;
-      const ctx = this;
-      clearTimeout(timer);
-      timer = setTimeout(function () { fn.apply(ctx, args); }, wait);
-    };
-  };
-
-  JA.copyText = async function (text) {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (_e) { /* fallback */ }
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    } catch (_e) {
-      return false;
-    }
-  };
-
-  JA.toast = function (message, duration) {
-    const el = JA.$('#toast');
-    if (!el) return;
-    el.textContent = message;
-    el.classList.add('is-visible');
-    clearTimeout(JA.runtime.toastTimer);
-    JA.runtime.toastTimer = setTimeout(function () {
-      el.classList.remove('is-visible');
-    }, duration || 2400);
-  };
-
-  /* --------------------------- Palettes (exactes) -------------------------- */
-  JA.PALETTES = {
-    obsidian: { theme: 'dark', label: 'Obsidian' },
-    roast: { theme: 'dark', label: 'Roast' },
-    forest: { theme: 'dark', label: 'Forest' },
-    midnight: { theme: 'dark', label: 'Midnight' },
-    dusk: { theme: 'dark', label: 'Dusk' },
-    carbon: { theme: 'dark', label: 'Carbon' },
-    solar: { theme: 'dark', label: 'Solar' },
-    wine: { theme: 'dark', label: 'Wine' },
-    lagoon: { theme: 'dark', label: 'Lagoon' },
-    ember: { theme: 'dark', label: 'Ember' },
-    synthwave: { theme: 'dark', label: 'Synthwave' },
-    matcha: { theme: 'dark', label: 'Matcha' },
-    cyber: { theme: 'dark', label: 'Cyber' },
-    nordic: { theme: 'dark', label: 'Nordic' },
-    daylight: { theme: 'light', label: 'Daylight' },
-    cahier: { theme: 'light', label: 'Cahier' },
-    sage: { theme: 'light', label: 'Sage' },
-    mist: { theme: 'light', label: 'Mist' },
-    blush: { theme: 'light', label: 'Blush' },
-    chalk: { theme: 'light', label: 'Chalk' },
-    honey: { theme: 'light', label: 'Honey' },
-    lilac: { theme: 'light', label: 'Lilac' },
-    coral: { theme: 'light', label: 'Coral' },
-    orchid: { theme: 'light', label: 'Orchid' },
-    latte: { theme: 'light', label: 'Latte' },
-    mint: { theme: 'light', label: 'Mint' },
-    cyberlight: { theme: 'light', label: 'Cyber Light' },
-    sunset: { theme: 'light', label: 'Sunset' }
-  };
-
-  JA.MONO_FONTS = {
-    'ibm-plex': {
-      label: 'IBM Plex Mono',
-      note: 'Précis & éditorial',
-      stack: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-      ligatures: false
-    },
-    'source-code': {
-      label: 'Source Code Pro',
-      note: 'Aéré & équilibré',
-      stack: "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace",
-      ligatures: false
-    },
-    'fira-code': {
-      label: 'Fira Code',
-      note: 'Avec ligatures -> !=',
-      stack: "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace",
-      ligatures: true
-    },
-    'jetbrains': {
-      label: 'JetBrains Mono',
-      note: 'Compact & dense',
-      stack: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-      ligatures: false
-    },
-    'basically-a-mono': {
-      label: 'Basically A Mono',
-      note: 'Géométrique & net',
-      stack: "'Basically A Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-      ligatures: false
-    }
-  };
-
-  JA.getMonoFontSpec = function () {
-    const id = JA.state && JA.MONO_FONTS[JA.state.monoFont] ? JA.state.monoFont : 'ibm-plex';
-    return JA.MONO_FONTS[id];
-  };
 
   /* --------------------------- Configuration BDD --------------------------- */
   const STORAGE_KEY = 'bdd-academy:state:v1';
   const ONBOARDING_KEY = 'bdd-academy:onboarding-dismissed:v1';
   JA.STORAGE_KEY = STORAGE_KEY;
   JA.ONBOARDING_KEY = ONBOARDING_KEY;
+  JA.SAVE_DEBOUNCE_MS = 350;
   JA.DEFAULT_SETTINGS = { provider: 'local' };
 
   JA.AI_OPTIONS = {
     subject: 'base-de-donnees',
     defaultTitle: 'Bases de Données Avancées',
     chatStorageKey: 'bdd-academy:ai-chat:v1'
-  };
-
-  JA.isOnboardingDismissed = function () {
-    try { return localStorage.getItem(ONBOARDING_KEY) === '1'; } catch (_e) { return true; }
-  };
-
-  JA.dismissOnboarding = function () {
-    try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch (_e) { /* ignore */ }
   };
 
   /* ------------------------- Normalisation du cours ------------------------ */
@@ -333,44 +161,7 @@
     return chapters;
   }
 
-  JA.COURSE = buildCourse();
-  JA.exampleMap = new Map();
-  JA.topicMap = new Map();
-
-  JA.COURSE.forEach(function (ch, ci) {
-    ch._index = ci;
-    ch.number = Number(ch.number) || ci + 1;
-    ch.id = ch.id || ('ch' + ch.number);
-    ch.pillarMeta = JA.pillarFor(ch.number);
-    ch.duration = ch.duration || '2 h';
-    ch.description = ch.description || '';
-    ch.topics = Array.isArray(ch.topics) ? ch.topics : [];
-    ch.topics.forEach(function (topic, ti) {
-      topic.id = topic.id || (ch.id + '-t' + (ti + 1));
-      topic.chapterId = ch.id;
-      topic._index = ti;
-      topic.examples = Array.isArray(topic.examples) ? topic.examples : [];
-      JA.topicMap.set(topic.id, { topic: topic, chapter: ch });
-      topic.examples.forEach(function (ex, ei) {
-        if (!ex.id) ex.id = topic.id + '-ex' + (ei + 1);
-        JA.exampleMap.set(ex.id, { example: ex, chapter: ch, topic: topic, index: ei });
-      });
-    });
-  });
-
-  JA.currentChapter = function () {
-    return JA.COURSE[JA.state.chapterIndex] || JA.COURSE[0] || null;
-  };
-
-  JA.currentTopic = function () {
-    const ch = JA.currentChapter();
-    if (!ch) return null;
-    return ch.topics.find(function (t) { return t.id === JA.state.activeTopicId; }) || ch.topics[0] || null;
-  };
-
-  JA.findChapterIndex = function (chapterId) {
-    return JA.COURSE.findIndex(function (ch) { return ch.id === chapterId; });
-  };
+  JA.indexCourse(buildCourse());
 
   /* --------------------------------- État ---------------------------------- */
   JA.state = {
@@ -520,34 +311,5 @@
       localStorage.setItem('academy:appearance:v1', sharedAppearance);
       localStorage.setItem('academy:theme:v1', sharedAppearance);
     } catch (_e) { /* quota */ }
-  };
-
-  JA.saveSoon = function () {
-    clearTimeout(JA.runtime.saveTimer);
-    JA.runtime.saveTimer = setTimeout(JA.saveState, 350);
-  };
-
-  JA.getProgress = function () {
-    const doneSet = new Set(JA.state.completed);
-    let total = 0;
-    let done = 0;
-    JA.COURSE.forEach(function (ch) {
-      total += ch.topics.length;
-      ch.topics.forEach(function (t) {
-        if (doneSet.has(t.id)) done++;
-      });
-    });
-    return { done: done, total: total, percent: total ? Math.round((done / total) * 100) : 0, set: doneSet };
-  };
-
-  JA.countChapterDone = function (ch, set) {
-    const s = set || new Set(JA.state.completed);
-    let n = 0;
-    ch.topics.forEach(function (t) { if (s.has(t.id)) n++; });
-    return n;
-  };
-
-  JA.isChapterComplete = function (ch, set) {
-    return ch.topics.length > 0 && JA.countChapterDone(ch, set) === ch.topics.length;
   };
 })(window.JA = window.JA || {});
