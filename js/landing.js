@@ -6,22 +6,52 @@
   var FALLBACK = [{ id: 'java-academy', title: 'Java Academy', subtitle: 'Cours interactif de Java', meta: '', entry: 'index.html', status: 'active' }];
   var PALETTE_THEME = { daylight: 'light', cahier: 'light', sage: 'light', mist: 'light', blush: 'light', chalk: 'light', honey: 'light', lilac: 'light', coral: 'light', orchid: 'light', latte: 'light', mint: 'light', cyberlight: 'light', sunset: 'light' };
 
+  var MONO_STACKS = {
+    'ibm-plex': "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+    'source-code': "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace",
+    'fira-code': "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace",
+    'jetbrains': "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+    'basically-a-mono': "'Basically A Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+  };
+
   function setPalette(pal) {
     if (!/^[a-z]+$/.test(pal || '')) return;
     document.documentElement.dataset.palette = pal;
     document.documentElement.dataset.theme = PALETTE_THEME[pal] ? 'light' : 'dark';
   }
 
+  function applyMonoFont(mono) {
+    if (!mono || !MONO_STACKS[mono]) return;
+    document.documentElement.dataset.mono = mono;
+    document.documentElement.style.setProperty('--font-mono', MONO_STACKS[mono]);
+  }
+
   function applySavedPalette() {
     try {
-      var saved = JSON.parse(localStorage.getItem('java-academy:state:v1') || 'null');
-      if (saved && /^[a-z]+$/.test(saved.palette || '')) {
-        setPalette(saved.palette);
-        return;
+      var keys = ['academy:appearance:v1', 'academy:theme:v1', 'java-academy:state:v1', 'bdd-academy:state:v1'];
+      var foundPal = false;
+      var foundMono = false;
+      for (var i = 0; i < keys.length; i++) {
+        var saved = JSON.parse(localStorage.getItem(keys[i]) || 'null');
+        if (!saved) continue;
+        if (!foundPal && /^[a-z]+$/.test(saved.palette || '')) {
+          setPalette(saved.palette);
+          foundPal = true;
+        }
+        if (!foundMono && saved.monoFont && MONO_STACKS[saved.monoFont]) {
+          applyMonoFont(saved.monoFont);
+          foundMono = true;
+        }
+        if (foundPal && foundMono) return;
       }
+      if (foundPal) return;
     } catch (_e) { /* palette par défaut */ }
     setPalette('daylight');
   }
+
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'academy:appearance:v1' || e.key === 'academy:theme:v1') applySavedPalette();
+  });
 
   function safeEntry(entry) {
     var e = String(entry || '');

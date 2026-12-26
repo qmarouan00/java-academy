@@ -21,9 +21,9 @@
       "status": "soon"
     },
     {
-      "id": "bases-de-donnees",
-      "title": "Bases de Données",
-      "subtitle": "Modélisation relationnelle, SQL et transactions",
+      "id": "base-de-donnees",
+      "title": "Bases de Données Avancées",
+      "subtitle": "Modélisation, SQL avancé, transactions et NoSQL MongoDB",
       "meta": "Bientôt disponible",
       "entry": "#",
       "folder": "",
