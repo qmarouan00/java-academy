@@ -1385,7 +1385,10 @@
       if (text) text.textContent = backend.label + (backend.name === 'none' ? '' : ' · SQL LSP');
       if (backend.name === 'none') JA.toast('Moteur SQL indisponible : lancez « node server.js ».');
     });
-    fetch('/api/health').then(function (r) { return r.json(); }).then(function (h) {
+    const healthPromise = JA.env && typeof JA.env.probe === 'function'
+      ? JA.env.probe()
+      : fetch('/api/health').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    healthPromise.then(function (h) {
       JA.runtime.hasEnvGroqKey = Boolean(h && h.hasEnvGroqKey);
       if (JA.AI && JA.AI.updateKeyStatus) JA.AI.updateKeyStatus();
     }).catch(function () {});

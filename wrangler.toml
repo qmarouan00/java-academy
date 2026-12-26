@@ -1,0 +1,15 @@
+# Cloudflare Pages + D1 configuration
+# 1. Build static site: npm run build  (outputs to dist/)
+# 2. Create D1 DB once: npx wrangler d1 create academy-reviews
+# 3. Replace database_id below with the ID returned by Wrangler
+# 4. Apply schema: npx wrangler d1 execute academy-reviews --remote --file=db/schema.sql
+# 5. Deploy: npx wrangler pages deploy dist
+
+name = "java-academy"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "REVIEWS_DB"
+database_name = "academy-reviews"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

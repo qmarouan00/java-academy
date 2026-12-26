@@ -565,6 +565,21 @@
 
   JA.initLsp = function () {
     if (!JA.LSP) return;
+    function hideLspBadge() {
+      const el = document.getElementById('lsp-status');
+      if (el) el.hidden = true;
+    }
+    if (JA.env && typeof JA.env.probe === 'function') {
+      JA.env.probe().then(function (info) {
+        if (info && info.lspAvailable) {
+          JA.LSP.connect();
+        } else {
+          JA.LSP.fatal = true;
+          hideLspBadge();
+        }
+      });
+      return;
+    }
     JA.LSP.connect();
   };
 

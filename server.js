@@ -17,6 +17,7 @@ const { sendJson, createStaticHandler } = require('./server/http');
 const { LIMITS, detectJava, getJavaInfo, handleRun } = require('./server/java-runner');
 const { hasEnvGroqKey, handleGroqModels, handleAskAI } = require('./server/ai-tutor');
 const { getSqlEngine, handleSql } = require('./server/sql-runner');
+const { handleReviews } = require('./server/reviews-store');
 const { attachLspBridge, lspStatus, shutdownLspSessions } = require('./server/lsp/bridge');
 
 const PORT = Number(process.env.PORT) || 3333;
@@ -46,6 +47,8 @@ const server = http.createServer(function (req, res) {
       service: 'java-academy-local',
       sql: { engine: getSqlEngine() },
       hasEnvGroqKey: hasEnvGroqKey(),
+      reviews: true,
+      aiProxy: true,
       lsp: lspStatus(),
       limits: LIMITS
     });
@@ -69,6 +72,11 @@ const server = http.createServer(function (req, res) {
   if (pathname === '/api/sql') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: 'Méthode non autorisée.' });
     return dispatchAsync(handleSql, req, res, 'Erreur SQL interne : ');
+  }
+
+  if (pathname === '/api/reviews') {
+    if (req.method !== 'POST' && req.method !== 'GET') return sendJson(res, 405, { error: 'Méthode non autorisée.' });
+    return dispatchAsync(handleReviews, req, res, 'Erreur avis interne : ');
   }
 
   handleStatic(req, res).catch(function () {

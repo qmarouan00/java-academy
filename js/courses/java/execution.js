@@ -484,6 +484,8 @@
     try {
       const res = await fetchWithTimeout('/api/health', { headers: { Accept: 'application/json' } }, 1800);
       if (!res.ok) return false;
+      const ct = String(res.headers.get('content-type') || '').toLowerCase();
+      if (ct.indexOf('application/json') === -1) return false;
       const data = await res.json();
       if (data && data.service === 'java-academy-local' && data.local === true) {
         JA.runtime.localAvailable = true;
@@ -493,7 +495,7 @@
         if (JA.AI && JA.AI.updateKeyStatus) JA.AI.updateKeyStatus();
         return true;
       }
-      if (data && data.service === 'java-academy-local') {
+      if (data && data.ok) {
         JA.runtime.localHealthError = data.error || null;
         JA.runtime.hasEnvGroqKey = !!data.hasEnvGroqKey;
         if (JA.AI && JA.AI.updateKeyStatus) JA.AI.updateKeyStatus();

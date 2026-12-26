@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light" data-palette="daylight" data-mono="ibm-plex">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Donnez votre avis sur Java Academy et Bases de Données Avancées : suggestions, signalements de bugs et retours pédagogiques.">
+  <title>Avis &amp; Retours · Académie</title>
+  <link rel="preload" href="vendor/fonts/NewBlack-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/reviews.css">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=2">
+  <script>
+    try {
+      var appPref = JSON.parse(localStorage.getItem('academy:appearance:v1') || localStorage.getItem('academy:theme:v1') || 'null');
+      var saved = appPref || JSON.parse(localStorage.getItem('java-academy:state:v1') || localStorage.getItem('bdd-academy:state:v1') || 'null');
+      if (saved && saved.palette) {
+        document.documentElement.dataset.palette = saved.palette;
+        if (saved.theme) document.documentElement.dataset.theme = saved.theme;
+      }
+      if (saved && saved.monoFont) {
+        document.documentElement.dataset.mono = saved.monoFont;
+      }
+    } catch (_e) {}
+  </script>
+</head>
+<body class="reviews-page">
+  <header class="rv-topbar">
+    <div class="rv-topbar-inner">
+      <a class="rv-brand" href="landing.html" title="Retour à l'index des cours">
+        <span class="rv-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 480 480" width="24" height="24" fill="none">
+            <path d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>Académie</span>
+      </a>
+
+      <nav class="rv-nav" aria-label="Navigation rapide">
+        <a class="rv-nav-link" href="index.html">Java Academy</a>
+        <a class="rv-nav-link" href="base-de-donnees.html">Bases de Données</a>
+        <button id="rv-theme-toggle" class="icon-btn" type="button" aria-label="Basculer le thème clair ou sombre" title="Clair / Sombre">
+          <svg class="icon ri-svg icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></svg>
+          <svg class="icon ri-svg icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="rv-main">
+    <section class="rv-header">
+      <h1 class="rv-title">Votre avis améliore les cours</h1>
+      <p class="rv-subtitle">
+        Partagez un retour sur un chapitre, signalez une erreur ou proposez une amélioration.
+        Chaque message est enregistré pour guider les prochaines mises à jour.
+      </p>
+      <div id="rv-backend-pill" class="rv-backend-pill" aria-live="polite">
+        <span class="rv-backend-dot" aria-hidden="true"></span>
+        <span id="rv-backend-label">Vérification du service…</span>
+      </div>
+    </section>
+
+    <section class="rv-panel" aria-labelledby="rv-form-heading">
+      <h2 id="rv-form-heading" class="sr-only">Formulaire d'avis</h2>
+
+      <form id="rv-form" class="rv-form" novalidate>
+        <!-- Honeypot anti-spam (masqué visuellement et aux lecteurs d'écran) -->
+        <div class="rv-hp" aria-hidden="true">
+          <label for="rv-website">Site web</label>
+          <input id="rv-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <fieldset class="rv-field rv-rating-field">
+          <legend class="rv-label">Note globale <span class="rv-required" aria-hidden="true">*</span></legend>
+          <div class="rv-stars" id="rv-stars" role="radiogroup" aria-label="Note de 1 à 5 étoiles">
+            <button type="button" class="rv-star" role="radio" aria-checked="false" data-value="1" aria-label="1 étoile sur 5">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>
+            </button>
+            <button type="button" class="rv-star" role="radio" aria-checked="false" data-value="2" aria-label="2 étoiles sur 5">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>
+            </button>
+            <button type="button" class="rv-star" role="radio" aria-checked="false" data-value="3" aria-label="3 étoiles sur 5">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>
+            </button>
+            <button type="button" class="rv-star" role="radio" aria-checked="false" data-value="4" aria-label="4 étoiles sur 5">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>
+            </button>
+            <button type="button" class="rv-star" role="radio" aria-checked="false" data-value="5" aria-label="5 étoiles sur 5">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"/></svg>
+            </button>
+            <span id="rv-rating-text" class="rv-rating-text">Choisissez une note</span>
+          </div>
+          <input id="rv-rating" name="rating" type="hidden" value="">
+        </fieldset>
+
+        <div class="rv-row-2">
+          <div class="rv-field">
+            <label class="rv-label" for="rv-course">Cours concerné</label>
+            <select id="rv-course" name="course" class="rv-input">
+              <option value="java-academy">Java Academy</option>
+              <option value="base-de-donnees">Bases de Données Avancées</option>
+              <option value="general">Plateforme générale</option>
+            </select>
+          </div>
+
+          <div class="rv-field">
+            <label class="rv-label" for="rv-category">Catégorie</label>
+            <select id="rv-category" name="category" class="rv-input">
+              <option value="content">Contenu &amp; explications</option>
+              <option value="studio">Studio Java / Lab SQL</option>
+              <option value="bug">Bug ou erreur</option>
+              <option value="suggestion">Suggestion d'amélioration</option>
+              <option value="ux">Interface &amp; lisibilité</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rv-row-2">
+          <div class="rv-field">
+            <label class="rv-label" for="rv-module">Chapitre ou sujet <span class="rv-opt">(optionnel)</span></label>
+            <input id="rv-module" name="module" class="rv-input" type="text" maxlength="120" placeholder="ex. Chapitre 3 — Streams, TP 2 SQL…">
+          </div>
+
+          <div class="rv-field">
+            <label class="rv-label" for="rv-author">Prénom ou pseudo <span class="rv-opt">(optionnel)</span></label>
+            <input id="rv-author" name="author" class="rv-input" type="text" maxlength="80" placeholder="Anonyme par défaut">
+          </div>
+        </div>
+
+        <div class="rv-field">
+          <div class="rv-label-row">
+            <label class="rv-label" for="rv-message">Votre retour <span class="rv-required" aria-hidden="true">*</span></label>
+            <span id="rv-char-count" class="rv-counter">0 / 1500</span>
+          </div>
+          <textarea id="rv-message" name="message" class="rv-textarea" rows="5" maxlength="1500" required placeholder="Ce qui vous a aidé, ce qui mérite d'être clarifié ou un problème rencontré…"></textarea>
+        </div>
+
+        <div id="rv-turnstile-wrap" class="rv-turnstile-wrap" hidden></div>
+
+        <div id="rv-status" class="rv-status" role="status" aria-live="polite" hidden></div>
+
+        <div class="rv-actions">
+          <button id="rv-submit" class="rv-submit-btn" type="submit">Envoyer mon avis</button>
+          <a class="rv-cancel-link" href="landing.html">Retour aux cours</a>
+        </div>
+      </form>
+    </section>
+
+    <section id="rv-history-section" class="rv-history" hidden aria-labelledby="rv-history-heading">
+      <div class="rv-history-head">
+        <h2 id="rv-history-heading" class="rv-history-title">Vos avis envoyés depuis cet appareil</h2>
+        <div class="rv-history-actions">
+          <button id="rv-export-json" class="rv-ghost-btn" type="button">Exporter JSON</button>
+          <button id="rv-export-csv" class="rv-ghost-btn" type="button">Exporter CSV</button>
+        </div>
+      </div>
+      <ul id="rv-history-list" class="rv-history-list"></ul>
+    </section>
+  </main>
+
+  <script src="js/core/env.js"></script>
+  <script src="js/reviews.js"></script>
+</body>
+</html>

@@ -533,41 +533,159 @@
   }
 
   /* ------------------------------ Appels API ------------------------------- */
+  function isStaticFallbackStatus(status) {
+    return status === 404 || status === 405 || status === 501;
+  }
+
+  async function fetchDirectGroqModels(apiKey) {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: 'Bearer ' + apiKey }
+    });
+    const data = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      throw new Error((data && data.error && data.error.message) || ('Erreur Groq (' + res.status + ')'));
+    }
+    const list = Array.isArray(data.data) ? data.data : [];
+    return list
+      .map(function (m) { return m && m.id ? String(m.id) : ''; })
+      .filter(function (id) { return id && !/whisper|guard|tts|playai|orpheus/i.test(id); })
+      .sort();
+  }
+
+  async function requestDirectGroq(payload, apiKey, signal) {
+    const chosenModel = (els && els.modelSelect && els.modelSelect.value) || getSavedModel() || DEFAULT_MODEL;
+    const subjectLabel = aiConfig.defaultTitle || 'Java Academy';
+    const lesson = currentLessonLabel();
+    const systemPrompt =
+      'Tu es un tuteur pédagogique concis et précis pour ' + subjectLabel +
+      (lesson ? ' (leçon active : ' + lesson + ')' : '') +
+      '. Réponds en français, utilise Markdown clair et des exemples courts et exacts.';
+    const messages = [{ role: 'system', content: systemPrompt }];
+    (payload.history || []).slice(-12).forEach(function (m) {
+      if (m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string') {
+        messages.push({ role: m.role, content: compactDiagramHistory(m.text) });
+      }
+    });
+    const userParts = [];
+    if (payload.selectedText) userParts.push('Extrait sélectionné :\n```\n' + payload.selectedText + '\n```');
+    userParts.push(payload.question || 'Explique cet extrait.');
+    messages.push({ role: 'user', content: userParts.join('\n\n') });
+
+    const useStream = Boolean(payload.onDelta);
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + apiKey
+      },
+      signal: signal,
+      body: JSON.stringify({
+        model: chosenModel,
+        messages: messages,
+        temperature: 0.3,
+        max_tokens: 1800,
+        stream: useStream
+      })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(function () { return {}; });
+      throw new Error((errData && errData.error && errData.error.message) || ('Erreur Groq (' + res.status + ')'));
+    }
+
+    lastRoutedModel = chosenModel;
+    syncModelModeUI();
+
+    if (useStream && res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      let fullText = '';
+      try {
+        while (true) {
+          const step = await reader.read();
+          if (step.done) break;
+          buf += decoder.decode(step.value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop() || '';
+          for (let i = 0; i < lines.length; i++) {
+            const ln = lines[i].trim();
+            if (!ln.startsWith('data:')) continue;
+            const raw = ln.slice(5).trim();
+            if (!raw || raw === '[DONE]') continue;
+            try {
+              const evt = JSON.parse(raw);
+              const delta = evt && evt.choices && evt.choices[0] && evt.choices[0].delta && evt.choices[0].delta.content;
+              if (typeof delta === 'string' && delta) {
+                fullText += delta;
+                payload.onDelta(fullText);
+              }
+            } catch (_e) { /* ignore */ }
+          }
+        }
+      } finally {
+        try { reader.cancel().catch(function () {}); } catch (_e) { /* ignored */ }
+      }
+      return fullText.trim() || 'Aucune réponse retournée.';
+    }
+
+    const data = await res.json().catch(function () { return {}; });
+    return (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || 'Aucune réponse retournée.';
+  }
+
   async function loadModels() {
     if (!els || !hasKey()) return;
     updateKeyStatus('Chargement des modèles Groq…');
     try {
-      const res = await fetch('/api/groq-models', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey: els.keyInput ? els.keyInput.value.trim() : '' })
-      });
-      const data = await res.json().catch(function () { return {}; });
-      if (!res.ok || !Array.isArray(data.models) || !data.models.length) {
-        updateKeyStatus(data.error || 'Impossible de charger la liste des modèles.', true);
+      const apiKey = els.keyInput ? els.keyInput.value.trim() : getSavedKey();
+      let models = null;
+      const canTryProxy = !(JA.env && JA.env.state && JA.env.state.probed && !JA.env.state.aiProxyApi);
+      if (canTryProxy) {
+        const res = await fetch('/api/groq-models', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey: apiKey })
+        });
+        const data = await res.json().catch(function () { return {}; });
+        if (res.ok && Array.isArray(data.models) && data.models.length) {
+          models = data.models;
+        } else if (!isStaticFallbackStatus(res.status)) {
+          updateKeyStatus(data.error || 'Impossible de charger la liste des modèles.', true);
+          return;
+        }
+      }
+      if (!models) {
+        if (!apiKey) {
+          updateKeyStatus('Entrez votre clé API Groq gratuite pour utiliser le tuteur IA en mode public.', true);
+          return;
+        }
+        models = await fetchDirectGroqModels(apiKey);
+      }
+      if (!Array.isArray(models) || !models.length) {
+        updateKeyStatus('Aucun modèle Groq disponible.', true);
         return;
       }
 
-      availableModels = data.models.slice();
+      availableModels = models.slice();
       const preferred = getSavedModel();
       els.modelSelect.innerHTML = '';
-      data.models.forEach(function (id) {
+      models.forEach(function (id) {
         const opt = document.createElement('option');
         opt.value = id;
         opt.textContent = id;
         els.modelSelect.appendChild(opt);
       });
 
-      if (data.models.indexOf(preferred) !== -1) {
+      if (models.indexOf(preferred) !== -1) {
         els.modelSelect.value = preferred;
       } else {
-        const strongDefault = pickStrongDefaultModel(data.models);
+        const strongDefault = pickStrongDefaultModel(models);
         els.modelSelect.value = strongDefault;
         saveModel(strongDefault);
       }
-      lastRoutedModel = pickStrongDefaultModel(data.models);
+      lastRoutedModel = pickStrongDefaultModel(models);
       syncModelModeUI();
-      updateKeyStatus(data.models.length + ' modèles disponibles.');
+      updateKeyStatus(models.length + ' modèles disponibles.');
     } catch (err) {
       updateKeyStatus('Erreur réseau : ' + (err && err.message ? err.message : String(err)), true);
     }
@@ -587,6 +705,15 @@
 
     try {
       const modelMode = getSavedModelMode();
+      const apiKey = els && els.keyInput ? els.keyInput.value.trim() : getSavedKey();
+      const canTryProxy = !(JA.env && JA.env.state && JA.env.state.probed && !JA.env.state.aiProxyApi);
+      if (!canTryProxy) {
+        if (!apiKey) {
+          throw new Error('Mode hébergé : ajoutez votre clé API Groq gratuite (console.groq.com) dans les réglages du tuteur IA.');
+        }
+        return await requestDirectGroq(payload, apiKey, controller.signal);
+      }
+
       const res = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -598,12 +725,19 @@
           subject: aiConfig.subject || 'java-academy',
           history: payload.history || [],
           stream: Boolean(payload.onDelta),
-          apiKey: els && els.keyInput ? els.keyInput.value.trim() : getSavedKey(),
+          apiKey: apiKey,
           modelMode: modelMode,
           model: els && els.modelSelect ? els.modelSelect.value : getSavedModel(),
           availableModels: availableModels
         })
       });
+
+      if (isStaticFallbackStatus(res.status)) {
+        if (!apiKey) {
+          throw new Error('Mode hébergé : ajoutez votre clé API Groq gratuite (console.groq.com) dans les réglages du tuteur IA.');
+        }
+        return await requestDirectGroq(payload, apiKey, controller.signal);
+      }
 
       const contentType = String(res.headers.get('content-type') || '').toLowerCase();
       if (!res.ok) {

@@ -5,6 +5,8 @@
   "description": "Java Academy — cours interactif de Java pour la préparation aux examens universitaires (10 modules + playground Java exécutable).",
   "scripts": {
     "start": "node server.js",
+    "build": "node scripts/build-web.js",
+    "build:check": "node scripts/build-web.js && node scripts/qa.js",
     "check": "node scripts/validate.js",
     "qa": "node scripts/qa.js",
     "test:api": "node scripts/api-test.js",

@@ -1,5 +1,7 @@
 resources/
 node_modules/
+dist/
+.data/
 desktop/node_modules/
 desktop/dist/
 desktop/src-tauri/target/
