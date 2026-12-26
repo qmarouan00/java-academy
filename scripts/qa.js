@@ -19,11 +19,12 @@ const refs = [];
 for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
   const url = m[1];
   if (/^(https?:|data:|#)/.test(url)) continue;
-  refs.push(url);
-  if (!fs.existsSync(path.join(ROOT, url))) fail('index.html référence un fichier absent : ' + url);
+  const cleanUrl = url.split('?')[0].split('#')[0];
+  refs.push(cleanUrl);
+  if (!fs.existsSync(path.join(ROOT, cleanUrl))) fail('index.html référence un fichier absent : ' + url);
 }
 for (let i = 1; i <= 10; i++) {
-  if (!refs.includes('data/chapter' + i + '.js')) fail('index.html ne charge pas data/chapter' + i + '.js');
+  if (!refs.includes('data/java/chapter' + i + '.js')) fail('index.html ne charge pas data/java/chapter' + i + '.js');
 }
 const requiredIds = [
   'btn-sidebar', 'search-input', 'search-results', 'progress-percent', 'btn-theme', 'btn-settings',
@@ -36,12 +37,13 @@ for (const id of requiredIds) {
 }
 
 /* ---------- 2. Chargement des chapitres ---------- */
-const chapterFiles = fs.readdirSync(path.join(ROOT, 'data'))
+const JAVA_DATA_DIR = path.join(ROOT, 'data', 'java');
+const chapterFiles = fs.readdirSync(JAVA_DATA_DIR)
   .filter((f) => /^chapter\d+\.js$/.test(f))
   .sort((a, b) => parseInt(a.slice(7), 10) - parseInt(b.slice(7), 10));
 for (const f of chapterFiles) {
   try {
-    vm.runInThisContext(fs.readFileSync(path.join(ROOT, 'data', f), 'utf8'), { filename: f });
+    vm.runInThisContext(fs.readFileSync(path.join(JAVA_DATA_DIR, f), 'utf8'), { filename: f });
   } catch (e) {
     fail(f + ' : erreur de syntaxe/exécution — ' + e.message);
   }
@@ -131,17 +133,17 @@ for (let ci = 0; ci < chapters.length; ci++) {
 }
 
 /* ---------- 3. Exemples multi-fichiers (baseline par défaut) ---------- */
-const stSrc = fs.readFileSync(path.join(ROOT, 'js/state.js'), 'utf8');
+const stSrc = fs.readFileSync(path.join(ROOT, 'js/courses/java/state.js'), 'utf8');
 if (!/java-academy:state:v1/.test(stSrc)) fail('state.js : clé localStorage modifiée ?');
 if (!/multiFile|extraFiles|DatabaseUtils/.test(stSrc)) warn('state.js : exemple multi-fichiers non détecté');
 
 /* ---------- 4. Exports attendus des scripts ---------- */
 const apiChecks = {
-  'js/execution.js': ['runCode', 'initExecution', 'probeLocal'],
-  'js/playground.js': ['renderTabs', 'loadExample', 'resetCode', 'renderResult', 'initPlayground'],
-  'js/course.js': ['navigateTo', 'renderSidebar', 'renderCourse', 'toggleTopic'],
-  'js/search.js': ['initSearch', 'focusSearch'],
-  'js/app.js': ['initSearch', 'switchMobileView'].slice(0, 0)
+  'js/courses/java/execution.js': ['runCode', 'initExecution', 'probeLocal'],
+  'js/courses/java/playground.js': ['renderTabs', 'loadExample', 'resetCode', 'renderResult', 'initPlayground'],
+  'js/core/course.js': ['navigateTo', 'renderSidebar', 'renderCourse', 'toggleTopic'],
+  'js/core/search.js': ['initSearch', 'focusSearch'],
+  'js/core/app.js': ['initSearch', 'switchMobileView'].slice(0, 0)
 };
 for (const [file, names] of Object.entries(apiChecks)) {
   const src = fs.readFileSync(path.join(ROOT, file), 'utf8');

@@ -6,7 +6,7 @@
   <meta name="description" content="Java Academy — cours interactif de Java et studio projet multi-fichiers pour la préparation aux examens universitaires.">
   <title>Java Academy · Cours &amp; Studio Java</title>
   <link rel="preload" href="vendor/fonts/NewBlack-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="vendor/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
@@ -36,10 +36,14 @@
   </style>
   <script>
     try {
-      var saved = JSON.parse(localStorage.getItem('java-academy:state:v1') || 'null');
+      var appPref = JSON.parse(localStorage.getItem('academy:appearance:v1') || 'null');
+      var saved = appPref || JSON.parse(localStorage.getItem('java-academy:state:v1') || 'null');
       if (saved && saved.palette) {
         document.documentElement.dataset.palette = saved.palette;
         if (saved.theme) document.documentElement.dataset.theme = saved.theme;
+      }
+      if (saved && saved.monoFont) {
+        document.documentElement.dataset.mono = saved.monoFont;
       }
       if (sessionStorage.getItem('ja:from-landing') === '1') {
         document.documentElement.classList.add('from-landing');
@@ -326,6 +330,10 @@
             </button>
             <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="jetbrains">
               <span class="font-preview" style="font-family:'JetBrains Mono',monospace">JetBrains Mono</span>
+              <svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
+            <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="basically-a-mono">
+              <span class="font-preview" style="font-family:'Basically A Mono',monospace">Basically A Mono</span>
               <svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
             </button>
 
@@ -790,27 +798,29 @@
 
   <!-- ======================= SCRIPTS ======================= -->
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
-  <script src="js/diagram.js"></script>
-  <script src="js/markdown.js"></script>
-  <script src="data/chapter1.js"></script>
-  <script src="data/chapter2.js"></script>
-  <script src="data/chapter3.js"></script>
-  <script src="data/chapter4.js"></script>
-  <script src="data/chapter5.js"></script>
-  <script src="data/chapter6.js"></script>
-  <script src="data/chapter7.js"></script>
-  <script src="data/chapter8.js"></script>
-  <script src="data/chapter9.js"></script>
-  <script src="data/chapter10.js"></script>
-  <script src="js/icons.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/lsp-client.js"></script>
-  <script src="js/editor.js"></script>
-  <script src="js/course.js"></script>
-  <script src="js/search.js"></script>
-  <script src="js/playground.js"></script>
-  <script src="js/execution.js"></script>
-  <script src="js/ai-tutor.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/core/diagram.js"></script>
+  <script src="js/core/markdown.js"></script>
+  <script src="data/java/chapter1.js"></script>
+  <script src="data/java/chapter2.js"></script>
+  <script src="data/java/chapter3.js"></script>
+  <script src="data/java/chapter4.js"></script>
+  <script src="data/java/chapter5.js"></script>
+  <script src="data/java/chapter6.js"></script>
+  <script src="data/java/chapter7.js"></script>
+  <script src="data/java/chapter8.js"></script>
+  <script src="data/java/chapter9.js"></script>
+  <script src="data/java/chapter10.js"></script>
+  <script src="js/core/icons.js"></script>
+  <script src="js/core/runtime.js"></script>
+  <script src="js/core/monaco-theme.js"></script>
+  <script src="js/courses/java/state.js"></script>
+  <script src="js/courses/java/lsp-client.js"></script>
+  <script src="js/courses/java/editor.js"></script>
+  <script src="js/core/course.js"></script>
+  <script src="js/core/search.js"></script>
+  <script src="js/courses/java/playground.js"></script>
+  <script src="js/courses/java/execution.js"></script>
+  <script src="js/core/ai-tutor.js"></script>
+  <script src="js/core/app.js"></script>
 </body>
 </html>
