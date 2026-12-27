@@ -28,11 +28,13 @@ const LIMITS = {
 };
 
 let javaInfo = { ok: false, version: null, error: null };
+let detectPromise = null;
 let activeRuns = 0;
 
 function detectJava() {
-  return new Promise(function (resolve) {
-    execFile('javac', ['-version'], { timeout: 5000 }, function (err, stdout, stderr) {
+  if (detectPromise) return detectPromise;
+  detectPromise = new Promise(function (resolve) {
+    execFile('javac', ['-version'], { timeout: 15000 }, function (err, stdout, stderr) {
       const out = String(stderr || stdout || '').trim().split('\n')[0];
       if (err) {
         javaInfo = {
@@ -43,9 +45,11 @@ function detectJava() {
       } else {
         javaInfo = { ok: true, version: out || 'javac détecté', error: null };
       }
+      detectPromise = null;
       resolve(javaInfo);
     });
   });
+  return detectPromise;
 }
 
 function getJavaInfo() {
@@ -272,6 +276,9 @@ async function handleRun(req, res) {
     return;
   }
 
+  if (!javaInfo.ok) {
+    await detectJava();
+  }
   if (!javaInfo.ok) {
     sendJson(res, 503, { error: javaInfo.error || 'JDK indisponible sur ce serveur.' });
     return;

@@ -1,8 +1,9 @@
 /* ==========================================================================
-   Java Academy — Stockage des avis (.data/reviews.jsonl)
-   - POST /api/reviews : validation, honeypot, anti-spam (10/h par IP)
+   Learn Academy — Stockage des avis (.data/reviews.jsonl)
+   - POST /api/reviews : email valide obligatoire, vérification blocklist
+     (email & IP), rate-limit par IP (5/h) et par email (3/h), honeypot.
    - GET  /api/reviews : export JSON ou CSV (?format=csv), protégé par
-     ADMIN_REVIEW_TOKEN en production (Railway / serveur public).
+     ADMIN_REVIEW_TOKEN en production.
    ========================================================================== */
 'use strict';
 
@@ -11,34 +12,34 @@ const fsp = fs.promises;
 const path = require('path');
 const crypto = require('crypto');
 const { sendJson, readBody } = require('./http');
+const { getClientIp } = require('./rate-limit');
+const { verifyRequestAuth } = require('./auth');
+const { hashIp, normalizeEmail, isValidEmail, isBlocked, trackUser } = require('./admin-store');
 
 const MAX_BODY = 32 * 1024;
-const MAX_PER_HOUR = 10;
-const ALLOWED_COURSES = new Set(['java-academy', 'base-de-donnees', 'general']);
+const MAX_PER_HOUR_IP = 5;
+const MAX_PER_HOUR_EMAIL = 3;
+const ALLOWED_COURSES = new Set(['java-avance', 'java-academy', 'base-de-donnees', 'general']);
 const ALLOWED_CATEGORIES = new Set(['content', 'studio', 'bug', 'suggestion', 'ux']);
 
 const recentByIp = new Map();
+const recentByEmail = new Map();
 
 function getStorePath() {
   return path.join(__dirname, '..', '.data', 'reviews.jsonl');
 }
 
-function getClientIp(req) {
-  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return fwd || (req.socket && req.socket.remoteAddress) || 'unknown';
-}
-
-function isRateLimited(ip) {
+function hitLimit(map, key, maxPerHour) {
   const now = Date.now();
   const cutoff = now - 3600 * 1000;
-  const list = (recentByIp.get(ip) || []).filter(function (ts) { return ts >= cutoff; });
-  if (list.length >= MAX_PER_HOUR) {
-    recentByIp.set(ip, list);
+  const list = (map.get(key) || []).filter(function (ts) { return ts >= cutoff; });
+  if (list.length >= maxPerHour) {
+    map.set(key, list);
     return true;
   }
   list.push(now);
-  recentByIp.set(ip, list);
-  if (recentByIp.size > 2000) recentByIp.clear();
+  map.set(key, list);
+  if (map.size > 2000) map.clear();
   return false;
 }
 
@@ -62,8 +63,31 @@ async function handleReviews(req, res) {
       return sendJson(res, 400, { error: 'JSON invalide.' });
     }
 
+    // Honeypot anti-spam silencieux
     if (body && typeof body.website === 'string' && body.website.trim().length > 0) {
       return sendJson(res, 200, { ok: true, id: null });
+    }
+
+    const clientIp = getClientIp(req);
+    const ipHash = hashIp(clientIp);
+
+    // Vérifier si l'utilisateur est authentifié via Supabase Auth
+    let verifiedUser = null;
+    try {
+      verifiedUser = await verifyRequestAuth(req);
+    } catch (_e) {
+      verifiedUser = null;
+    }
+
+    const email = normalizeEmail((verifiedUser && verifiedUser.email) || body.email || body.author || '');
+    if (!isValidEmail(email)) {
+      return sendJson(res, 400, { error: 'Une adresse email valide est requise pour envoyer un avis.' });
+    }
+
+    // Blocklist globale (email ou IP)
+    const blockCheck = isBlocked({ email: email, ipHash: ipHash });
+    if (blockCheck.blocked) {
+      return sendJson(res, 403, { error: 'Envoi bloqué par l’administrateur.' });
     }
 
     const rating = Number(body && body.rating);
@@ -76,10 +100,11 @@ async function handleReviews(req, res) {
       return sendJson(res, 400, { error: 'Le message doit contenir au moins 5 caractères.' });
     }
 
-    if (isRateLimited(getClientIp(req))) {
+    if (hitLimit(recentByIp, ipHash, MAX_PER_HOUR_IP) || hitLimit(recentByEmail, email, MAX_PER_HOUR_EMAIL)) {
       return sendJson(res, 429, { error: 'Trop d’avis envoyés récemment. Réessayez plus tard.' });
     }
 
+    const userType = verifiedUser ? 'verified' : 'guest';
     const entry = {
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
       created_at: new Date().toISOString(),
@@ -87,7 +112,10 @@ async function handleReviews(req, res) {
       course: ALLOWED_COURSES.has(body.course) ? body.course : 'general',
       category: ALLOWED_CATEGORIES.has(body.category) ? body.category : 'content',
       module: String(body.module || '').trim().slice(0, 120),
-      author: String(body.author || '').trim().slice(0, 80),
+      email: email,
+      author: email,
+      user_type: userType,
+      ip_hash: ipHash,
       message: message,
       page_url: String(body.pageUrl || '').trim().slice(0, 300)
     };
@@ -95,7 +123,11 @@ async function handleReviews(req, res) {
     const filePath = getStorePath();
     await fsp.mkdir(path.dirname(filePath), { recursive: true });
     await fsp.appendFile(filePath, JSON.stringify(entry) + '\n', 'utf8');
-    return sendJson(res, 201, { ok: true, id: entry.id });
+
+    req._userEmail = email;
+    trackUser({ email: email, type: userType, ipHash: ipHash, incReview: true, incRequest: true });
+
+    return sendJson(res, 201, { ok: true, id: entry.id, userType: userType });
   }
 
   if (req.method === 'GET') {
@@ -124,10 +156,10 @@ async function handleReviews(req, res) {
 
     const urlObj = new URL(req.url || '/api/reviews', 'http://localhost');
     if (urlObj.searchParams.get('format') === 'csv') {
-      const cols = ['id', 'created_at', 'rating', 'course', 'category', 'module', 'author', 'message', 'page_url'];
+      const cols = ['id', 'created_at', 'rating', 'course', 'category', 'module', 'email', 'user_type', 'message', 'page_url'];
       const esc = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
       const csv = [cols.join(',')]
-        .concat(reviews.map(function (r) { return cols.map(function (c) { return esc(r[c]); }).join(','); }))
+        .concat(reviews.map(function (r) { return cols.map(function (c) { return esc(c === 'email' ? (r.email || r.author || '') : r[c]); }).join(','); }))
         .join('\n');
       res.writeHead(200, {
         'Content-Type': 'text/csv; charset=utf-8',

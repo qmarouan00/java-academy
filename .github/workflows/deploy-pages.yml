@@ -3,7 +3,6 @@ name: Deploy Web to GitHub Pages
 on:
   push:
     branches:
-      - migrate
       - master
   workflow_dispatch:
 

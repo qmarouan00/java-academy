@@ -3,8 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Bases de Données Avancées : cours interactif S5, schémas ER, explorateur de tables & clés, TDs, TPs, Examen 2026 et Lab SQL exécutable.">
-  <title>Bases de Données · Cours &amp; Lab SQL</title>
+
+  <!-- Primary Meta Tags -->
+  <title>Bases de Données Avancées · Learn Academy — Cours &amp; Lab SQL</title>
+  <meta name="title" content="Bases de Données Avancées · Learn Academy — Cours &amp; Lab SQL" />
+  <meta name="description" content="Bases de Données Avancées : cours interactif S5, schémas ER, explorateur de tables &amp; clés, TDs, TPs, Examen 2026 et Lab SQL exécutable." />
+  <meta name="author" content="Soufiane Ech — FST Tétouan · Licence IIDL" />
+  <meta name="robots" content="index, follow" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#FAFAFA" />
+  <meta name="application-name" content="Learn Academy" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Learn Academy" />
+  <link rel="canonical" href="https://soufianeech.github.io/learn-academy/base-de-donnees.html" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+
+  <!-- Open Graph / WhatsApp / Discord / LinkedIn -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://soufianeech.github.io/learn-academy/base-de-donnees.html" />
+  <meta property="og:site_name" content="Learn Academy" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content="Bases de Données Avancées — Cours interactif &amp; Lab SQL" />
+  <meta property="og:description" content="6 chapitres · 3 TD · 7 TP · Modélisation ER, SQL avancé, transactions, NoSQL MongoDB et Lab SQL exécutable." />
+  <meta property="og:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
+  <meta property="og:image:secure_url" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Learn Academy — Bases de Données Avancées, SQL &amp; Lab interactif" />
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://soufianeech.github.io/learn-academy/base-de-donnees.html" />
+  <meta name="twitter:title" content="Bases de Données Avancées — Cours interactif &amp; Lab SQL" />
+  <meta name="twitter:description" content="6 chapitres · 3 TD · 7 TP · Modélisation ER, SQL avancé, transactions, NoSQL MongoDB et Lab SQL exécutable." />
+  <meta name="twitter:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
+  <meta name="twitter:image:alt" content="Learn Academy — Bases de Données Avancées, SQL &amp; Lab interactif" />
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    "name": "Bases de Données Avancées — Cours & Lab SQL",
+    "description": "Cours interactif S5 : modélisation ER, SQL avancé, transactions, NoSQL MongoDB, TDs, TPs et Lab SQL exécutable.",
+    "inLanguage": "fr",
+    "url": "https://soufianeech.github.io/learn-academy/base-de-donnees.html",
+    "provider": {
+      "@type": "EducationalOrganization",
+      "name": "Learn Academy · FST Tétouan (Licence IIDL)"
+    }
+  }
+  </script>
   <link rel="preload" href="vendor/fonts/NewBlack-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -85,14 +139,14 @@
             <svg class="icon ri-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h18a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm5 2H4v14h4V5zm2 0v14h10V5H10z"/></svg>
           </button>
 
-          <a class="brand-name" href="#/" id="brand-link">
-            <span class="brand-mark is-drawing" id="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 480 480" width="26" height="26" fill="none">
-                <path class="brand-mark-circle" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-                <path class="brand-mark-progress" id="brand-mark-progress" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="var(--accent)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-                <path class="brand-mark-letter" pathLength="100" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </span>
+          <a class="brand-mark is-drawing" id="brand-mark" href="index.html" title="Retour à l'index des cours" aria-label="Retour à l'index des cours">
+            <svg viewBox="0 0 480 480" width="26" height="26" fill="none" aria-hidden="true">
+              <path class="brand-mark-circle" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="brand-mark-progress" id="brand-mark-progress" pathLength="100" d="M 240 16 A 224 224 0 1 1 239.99 16 Z" stroke="var(--accent)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="brand-mark-letter" pathLength="100" d="M 150.5 204.93 C 196.5 233.86, 254.19 222.5, 289.64 188.76 C 303.58 175.49, 315.9 157.89, 315.88 137.91 C 315.88 128.71, 313.24 118.26, 304.12 114.09 C 280.49 103.3, 262.57 128.88, 254.78 147.32 C 233.39 197.91, 231.94 255.66, 207.45 305.01 C 198.71 322.61, 187.26 343.07, 167.36 349.71 C 148.44 356.03, 121.15 348.35, 128.25 323.47 C 135.88 296.74, 175.21 301.39, 194.7 308.9 C 237.66 325.45, 288.1 367.42, 335.37 340.55 C 342.38 336.56, 347.99 330.98, 353.48 325.17" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <a class="brand-name" href="#/" id="brand-link" title="Aller au premier chapitre">
             <span>Bases de Données</span>
           </a>
         </div>
@@ -169,14 +223,14 @@
                 <div class="popover-title">Apparence</div>
                 <details id="theme-dropdown" class="theme-dropdown">
                   <summary class="theme-dropdown-trigger" aria-label="Choisir un thème">
-                    <span id="theme-current-swatches" class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#181c26"></span><span style="background:#4f8ef7"></span></span>
-                    <span id="theme-current-name" class="theme-current-name">Obsidian</span>
+                    <span id="theme-current-swatches" class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span>
+                    <span id="theme-current-name" class="theme-current-name">Daylight</span>
                     <svg class="icon theme-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                   </summary>
                   <div class="theme-dropdown-body">
                     <div class="theme-group-label">Sombre</div>
                     <div class="theme-grid" role="group" aria-label="Thèmes sombre">
-                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" data-palette-id="obsidian" title="Obsidian"><span class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#181c26"></span><span style="background:#4f8ef7"></span></span><span class="theme-name">Obsidian</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="obsidian" title="Obsidian"><span class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#181c26"></span><span style="background:#4f8ef7"></span></span><span class="theme-name">Obsidian</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="roast" title="Roast"><span class="theme-swatches" aria-hidden="true"><span style="background:#100d0b"></span><span style="background:#201a16"></span><span style="background:#e09145"></span></span><span class="theme-name">Roast</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="forest" title="Forest"><span class="theme-swatches" aria-hidden="true"><span style="background:#0c1110"></span><span style="background:#192320"></span><span style="background:#4cc38a"></span></span><span class="theme-name">Forest</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="midnight" title="Midnight"><span class="theme-swatches" aria-hidden="true"><span style="background:#07111c"></span><span style="background:#152235"></span><span style="background:#45d6f5"></span></span><span class="theme-name">Midnight</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
@@ -193,7 +247,7 @@
                     </div>
                     <div class="theme-group-label">Clair</div>
                     <div class="theme-grid" role="group" aria-label="Thèmes clair">
-                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="daylight" title="Daylight"><span class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span><span class="theme-name">Daylight</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" data-palette-id="daylight" title="Daylight"><span class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span><span class="theme-name">Daylight</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="cahier" title="Cahier"><span class="theme-swatches" aria-hidden="true"><span style="background:#f7f3eb"></span><span style="background:#eee7d9"></span><span style="background:#a65317"></span></span><span class="theme-name">Cahier</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="sage" title="Sage"><span class="theme-swatches" aria-hidden="true"><span style="background:#f2f7ef"></span><span style="background:#e2eddc"></span><span style="background:#237a4b"></span></span><span class="theme-name">Sage</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="mist" title="Mist"><span class="theme-swatches" aria-hidden="true"><span style="background:#eff5f9"></span><span style="background:#deebf1"></span><span style="background:#0d7480"></span></span><span class="theme-name">Mist</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
@@ -226,6 +280,7 @@
                     <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="fira-code"><span class="font-preview" style="font-family:'Fira Code',monospace">Fira Code</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                     <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="jetbrains"><span class="font-preview" style="font-family:'JetBrains Mono',monospace">JetBrains Mono</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                     <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="basically-a-mono"><span class="font-preview" style="font-family:'Basically A Mono',monospace">Basically A Mono</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                    <button class="theme-option font-option" type="button" role="menuitemradio" aria-checked="false" data-mono-id="intel-one-mono"><span class="font-preview" style="font-family:'Intel One Mono',monospace">Intel One Mono</span><svg class="icon theme-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                   </div>
                 </details>
               </div>
@@ -603,6 +658,7 @@
   <script src="js/core/icons.js"></script>
   <script src="js/core/runtime.js"></script>
   <script src="js/core/env.js"></script>
+  <script src="js/core/auth.js"></script>
   <script src="js/core/monaco-theme.js"></script>
   <script src="js/courses/bdd/state.js"></script>
   <script src="js/core/course.js"></script>

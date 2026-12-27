@@ -225,7 +225,8 @@
 
     let saved = null;
     try {
-      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      const rawSaved = JA.auth && JA.auth.readScoped ? JA.auth.readScoped(localStorage, STORAGE_KEY) : localStorage.getItem(STORAGE_KEY);
+      saved = JSON.parse(rawSaved || 'null');
     } catch (_e) {
       saved = null;
     }
@@ -276,7 +277,7 @@
   JA.saveState = function () {
     try {
       const st = JA.state;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      const serialized = JSON.stringify({
         chapterIndex: st.chapterIndex,
         activeTopicId: st.activeTopicId,
         completed: st.completed,
@@ -300,7 +301,9 @@
         dataset: st.dataset,
         labTab: st.labTab,
         sqlQuery: st.sqlQuery
-      }));
+      });
+      if (JA.auth && JA.auth.writeScoped) JA.auth.writeScoped(localStorage, STORAGE_KEY, serialized);
+      else localStorage.setItem(STORAGE_KEY, serialized);
       const sharedAppearance = JSON.stringify({
         palette: st.palette,
         theme: st.theme,

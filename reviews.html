@@ -2,9 +2,37 @@
 <html lang="fr" class="reviews-doc" data-theme="light" data-palette="daylight" data-mono="ibm-plex">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Donnez votre avis sur Java Academy et Bases de Données Avancées.">
-  <title>Donner un avis · Académie</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+  <!-- Primary Meta Tags -->
+  <title>Donner un avis · Learn Academy</title>
+  <meta name="title" content="Donner un avis · Learn Academy" />
+  <meta name="description" content="Partagez votre avis sur les cours interactifs de Learn Academy : Java Avancé et Bases de Données Avancées." />
+  <meta name="robots" content="index, follow" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#FAFAFA" />
+  <meta name="application-name" content="Learn Academy" />
+  <link rel="canonical" href="https://soufianeech.github.io/learn-academy/reviews.html" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://soufianeech.github.io/learn-academy/reviews.html" />
+  <meta property="og:site_name" content="Learn Academy" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content="Donner un avis · Learn Academy" />
+  <meta property="og:description" content="Partagez votre avis sur Java Avancé, Bases de Données Avancées et les labs interactifs Learn Academy." />
+  <meta property="og:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Donner un avis · Learn Academy" />
+  <meta name="twitter:description" content="Partagez votre avis sur Java Avancé, Bases de Données Avancées et les labs interactifs Learn Academy." />
+  <meta name="twitter:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
   <link rel="preload" href="vendor/fonts/NewBlack-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,7 +53,8 @@
           'source-code': "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace",
           'fira-code': "'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace",
           'jetbrains': "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-          'basically-a-mono': "'Basically A Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+          'basically-a-mono': "'Basically A Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+          'intel-one-mono': "'Intel One Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
         };
         document.documentElement.dataset.mono = saved.monoFont;
         if (stacks[saved.monoFont]) document.documentElement.style.setProperty('--font-mono', stacks[saved.monoFont]);
@@ -58,9 +87,6 @@
         <a class="rv-nav-link" href="java.html">Java</a>
         <a class="rv-nav-link" href="base-de-donnees.html">BDD</a>
       </nav>
-      <button id="rv-history-trigger" class="rv-nav-btn" type="button" hidden>
-        Mes avis (<span id="rv-history-count">0</span>)
-      </button>
       <button id="rv-theme-toggle" class="icon-btn" type="button" aria-label="Clair / Sombre" title="Clair / Sombre">
         <svg class="icon ri-svg icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></svg>
         <svg class="icon ri-svg icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></svg>
@@ -121,11 +147,11 @@
 
           <div class="rv-row-body rv-choices">
             <div class="rv-chips" role="radiogroup" aria-label="Module" data-chip-target="rv-course">
-              <button type="button" class="rv-chip is-active" role="radio" aria-checked="true" data-value="java-academy">Java</button>
+              <button type="button" class="rv-chip is-active" role="radio" aria-checked="true" data-value="java-avance">Java Avancé</button>
               <button type="button" class="rv-chip" role="radio" aria-checked="false" data-value="base-de-donnees">Bases de Données</button>
               <button type="button" class="rv-chip" role="radio" aria-checked="false" data-value="general">Plateforme</button>
             </div>
-            <input id="rv-course" name="course" type="hidden" value="java-academy">
+            <input id="rv-course" name="course" type="hidden" value="java-avance">
 
             <div class="rv-chips" role="radiogroup" aria-label="Catégorie" data-chip-target="rv-category">
               <button type="button" class="rv-chip is-active" role="radio" aria-checked="true" data-value="content">Contenu</button>
@@ -160,7 +186,7 @@
 
           <div class="rv-row-body rv-foot-grid">
             <input id="rv-module" name="module" class="rv-line-input" type="text" maxlength="120" aria-label="Chapitre ou leçon (optionnel)" placeholder="Chapitre ou leçon (optionnel)">
-            <input id="rv-author" name="author" class="rv-line-input" type="text" maxlength="80" aria-label="Votre nom (optionnel)" placeholder="Votre nom (optionnel)">
+            <input id="rv-author" name="email" class="rv-line-input" type="email" maxlength="254" required autocomplete="email" aria-label="Votre adresse email (requise)" placeholder="Votre email (requis)">
             <button id="rv-submit" class="rv-submit-btn" type="submit">
               <span>Envoyer</span>
               <svg class="rv-submit-arrow" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
@@ -169,7 +195,6 @@
         </div>
 
         <div id="rv-turnstile-wrap" class="rv-turnstile-wrap" hidden></div>
-        <div id="rv-status" class="rv-status" role="status" aria-live="polite" hidden></div>
       </form>
     </main>
 
@@ -185,22 +210,7 @@
     </aside>
   </div>
 
-  <!-- Archive locale en modale (garde la page principale sur 1 seul écran) -->
-  <div id="rv-history-modal" class="rv-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="rv-history-heading">
-    <div class="rv-modal">
-      <div class="rv-modal-head">
-        <h2 id="rv-history-heading" class="rv-modal-title">Mes avis envoyés</h2>
-        <div class="rv-modal-actions">
-          <button id="rv-export-json" class="rv-ghost-btn" type="button">JSON</button>
-          <button id="rv-export-csv" class="rv-ghost-btn" type="button">CSV</button>
-          <button id="rv-history-close" class="icon-btn" type="button" aria-label="Fermer">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
-      </div>
-      <ul id="rv-history-list" class="rv-history-list"></ul>
-    </div>
-  </div>
+  <div id="rv-status" class="rv-status" role="status" aria-live="polite" hidden></div>
 
   <script src="js/core/env.js"></script>
   <script src="js/reviews.js"></script>

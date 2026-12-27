@@ -14,13 +14,23 @@ const os = require('os');
 const { spawn } = require('child_process');
 const { pathToFileURL } = require('url');
 const { acceptUpgrade } = require('./ws');
+const { getClientIp } = require('../rate-limit');
+const { isAuthRequired, verifyRequestAuth } = require('../auth');
 
 const LSP_PATH = '/lsp/java';
 const VIRTUAL_ROOT = 'file:///workspace';
 const MAX_CLIENT_MESSAGE = 8 * 1024 * 1024;
+const MAX_LSP_SESSIONS = Math.max(1, Number(process.env.LSP_MAX_SESSIONS) || 4);
+const MAX_LSP_PER_IP = Math.max(1, Number(process.env.LSP_MAX_PER_IP) || 1);
+const LSP_IDLE_TIMEOUT_MS = Math.max(30000, Number(process.env.LSP_IDLE_TIMEOUT_MS) || 10 * 60 * 1000);
+const LSP_JVM_XMX = process.env.LSP_JVM_XMX || '512m';
+const LSP_WARM_STANDBY = process.env.LSP_WARM_STANDBY !== '0';
 const sessions = new Set();
 const draining = new Set();
 let cachedBinary;
+let warmStandby = null;
+let warmTimer = null;
+let shuttingDown = false;
 
 function isExecutable(file) {
   if (!file) return false;
@@ -63,9 +73,190 @@ function lspStatus() {
     available: !!cachedBinary,
     binary: cachedBinary || null,
     endpoint: LSP_PATH,
+    activeSessions: sessions.size,
+    maxSessions: MAX_LSP_SESSIONS,
+    warmStandbyReady: Boolean(warmStandby && warmStandby.proc && !warmStandby.dead),
+    idleTimeoutMs: LSP_IDLE_TIMEOUT_MS,
     hint: cachedBinary ? null : 'Installez jdtls (Eclipse JDT Language Server) ou définissez JDTLS_BIN.'
   };
 }
+
+function buildDirectEquinoxLaunch(bin, rootDir, dataDir) {
+  const jdtlsHome = path.resolve(path.dirname(bin), '..');
+  const pluginsDir = path.join(jdtlsHome, 'plugins');
+  const cfgName = process.platform === 'darwin' ? 'config_mac' : (process.platform === 'win32' ? 'config_win' : 'config_linux');
+  const srcConfigDir = path.join(jdtlsHome, cfgName);
+  try {
+    if (!fs.existsSync(pluginsDir) || !fs.existsSync(srcConfigDir)) return null;
+    const jar = fs.readdirSync(pluginsDir).find(function (f) {
+      return /^org\.eclipse\.equinox\.launcher_.*\.jar$/.test(f);
+    });
+    if (!jar) return null;
+    const sessionConfigDir = path.join(rootDir, 'config');
+    fs.mkdirSync(sessionConfigDir, { recursive: true });
+    const templateDataDir = path.join(jdtlsHome, 'template-data');
+    if (fs.existsSync(templateDataDir)) {
+      try {
+        fs.cpSync(templateDataDir, dataDir, { recursive: true });
+        fs.rmSync(path.join(dataDir, '.metadata', '.lock'), { force: true });
+      } catch (_e) { /* fallback to empty dataDir */ }
+    }
+    const cdsArchive = path.join(jdtlsHome, 'jdtls.jsa');
+    const jvmArgs = [
+      '-Declipse.application=org.eclipse.jdt.ls.core.id1',
+      '-Dosgi.bundles.defaultStartLevel=4',
+      '-Declipse.product=org.eclipse.jdt.ls.core.product',
+      '-Dosgi.sharedConfiguration.area=' + srcConfigDir,
+      '-Dosgi.sharedConfiguration.area.readOnly=true',
+      '-Dosgi.configuration.area=' + sessionConfigDir,
+      '-Dlog.protocol=true',
+      '-Dlog.level=ERROR',
+      '-Xms128m',
+      '-Xmx' + LSP_JVM_XMX
+    ];
+    if (fs.existsSync(cdsArchive)) {
+      jvmArgs.push('-XX:SharedArchiveFile=' + cdsArchive);
+    }
+    jvmArgs.push(
+      '--add-modules=ALL-SYSTEM',
+      '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+      '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+      '-jar', path.join(pluginsDir, jar),
+      '-configuration', sessionConfigDir,
+      '-data', dataDir
+    );
+    return { cmd: 'java', args: jvmArgs };
+  } catch (_e) {
+    return null;
+  }
+}
+
+function disposeWarmStandby(entry) {
+  if (!entry || entry.disposed) return;
+  entry.disposed = true;
+  if (warmStandby === entry) warmStandby = null;
+  if (entry.proc) {
+    try { entry.proc.kill('SIGKILL'); } catch (_e) { /* ignore */ }
+    entry.proc = null;
+  }
+  if (entry.rootDir) {
+    const dir = entry.rootDir;
+    entry.rootDir = null;
+    setTimeout(function () {
+      try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_e) { /* ignore */ }
+    }, 1500).unref();
+  }
+}
+
+function createWarmStandby() {
+  if (!LSP_WARM_STANDBY || shuttingDown || warmStandby) return;
+  // Ne garde un standby que si (sessions actives + 1 standby) <= plafond global
+  if (sessions.size + 1 > MAX_LSP_SESSIONS) return;
+  const bin = resolveJdtls();
+  if (!bin) return;
+
+  let rootDir;
+  let workspaceDir;
+  let dataDir;
+  try {
+    rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'java-academy-lsp-'));
+    workspaceDir = path.join(rootDir, 'workspace');
+    dataDir = path.join(rootDir, 'data');
+    fs.mkdirSync(workspaceDir, { recursive: true });
+    fs.mkdirSync(dataDir, { recursive: true });
+  } catch (_e) {
+    return;
+  }
+
+  const direct = buildDirectEquinoxLaunch(bin, rootDir, dataDir);
+  const cmd = direct ? direct.cmd : bin;
+  const args = direct ? direct.args : ['-data', dataDir];
+
+  let proc;
+  try {
+    proc = spawn(cmd, args, {
+      cwd: workspaceDir,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: process.env
+    });
+  } catch (_e) {
+    try { fs.rmSync(rootDir, { recursive: true, force: true }); } catch (_e2) { /* ignore */ }
+    return;
+  }
+
+  const entry = {
+    bin: bin,
+    rootDir: rootDir,
+    workspaceDir: workspaceDir,
+    dataDir: dataDir,
+    actualRootUri: pathToFileURL(workspaceDir).href,
+    proc: proc,
+    stdoutChunks: [],
+    stderrTail: '',
+    claimed: false,
+    dead: false,
+    disposed: false
+  };
+
+  const onStdout = function (chunk) {
+    if (!entry.claimed) entry.stdoutChunks.push(chunk);
+  };
+  const onStderr = function (chunk) {
+    if (!entry.claimed) entry.stderrTail = (entry.stderrTail + chunk.toString('utf8')).slice(-2048);
+  };
+  const onExit = function () {
+    if (entry.claimed) return;
+    entry.dead = true;
+    disposeWarmStandby(entry);
+  };
+  entry._listeners = { onStdout: onStdout, onStderr: onStderr, onExit: onExit };
+
+  proc.stdout.on('data', onStdout);
+  proc.stderr.on('data', onStderr);
+  proc.stdin.on('error', function () {});
+  proc.on('error', onExit);
+  proc.on('exit', onExit);
+
+  warmStandby = entry;
+}
+
+function scheduleWarmStandby(delayMs) {
+  if (!LSP_WARM_STANDBY || shuttingDown) return;
+  if (warmTimer) clearTimeout(warmTimer);
+  warmTimer = setTimeout(function () {
+    warmTimer = null;
+    createWarmStandby();
+  }, delayMs || 0);
+  if (warmTimer.unref) warmTimer.unref();
+}
+
+function claimWarmStandby() {
+  const entry = warmStandby;
+  if (!entry || entry.dead || entry.disposed || !entry.proc || entry.proc.exitCode !== null) {
+    return null;
+  }
+  warmStandby = null;
+  entry.claimed = true;
+  // Détacher les listeners standby avant de passer le contrôle exclusif à la session
+  if (entry._listeners && entry.proc) {
+    entry.proc.stdout.removeListener('data', entry._listeners.onStdout);
+    entry.proc.stderr.removeListener('data', entry._listeners.onStderr);
+    entry.proc.removeListener('error', entry._listeners.onExit);
+    entry.proc.removeListener('exit', entry._listeners.onExit);
+  }
+  // Démarrer un remplaçant après un court délai (sans concurrencer le CPU du initialize/1ère complétion)
+  scheduleWarmStandby(4000);
+  return entry;
+}
+
+// Échauffement : jdtls est lent (1 s et plus) sur ses premières complétions.
+// On les exécute sur un fichier caché avant d'annoncer « prêt » à l'éditeur.
+const WARMUP_FILE = 'JaWarmup.java';
+const WARMUP_ID = 'ja-warmup-';
+const WARMUP_TIMEOUT_MS = 12000;
+const WARMUP_TYPED = ['name.', 'S', 'System.out.', 'new ArrayL', 'ma', 'name.'];
+const WARMUP_HEAD = 'import java.util.*;\nclass JaWarmup { void f(String name) {\n';
+const WARMUP_TAIL = '\n} }\n';
 
 function safeRelPath(raw) {
   if (typeof raw !== 'string') return null;
@@ -158,6 +349,7 @@ function relPathFromActualUri(uri, workspaceDir) {
 
 class LspSession {
   constructor(socket, req, head) {
+    this.clientIp = getClientIp(req);
     this.bin = resolveJdtls();
     this.rootDir = null;
     this.workspaceDir = null;
@@ -171,6 +363,9 @@ class LspSession {
     this.ready = false;
     this.initRequestId = null;
     this.killTimer = null;
+    this.idleTimer = null;
+    this.createdAt = Date.now();
+    this.lastActivityAt = Date.now();
 
     if (!this.bin) {
       this.ws = acceptUpgrade(req, socket, head, {
@@ -188,52 +383,94 @@ class LspSession {
       return;
     }
 
-    let rootDir;
-    try {
-      rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'java-academy-lsp-'));
-      this.rootDir = rootDir;
-      this.workspaceDir = path.join(rootDir, 'workspace');
-      this.dataDir = path.join(rootDir, 'data');
-      fs.mkdirSync(this.workspaceDir, { recursive: true });
-      fs.mkdirSync(this.dataDir, { recursive: true });
-      this.actualRootUri = pathToFileURL(this.workspaceDir).href;
-    } catch (err) {
-      try { socket.write('HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\n\r\n'); } catch (_e) { /* ignore */ }
-      socket.destroy();
-      this.cleanupFiles();
-      return;
+    const standby = claimWarmStandby();
+    if (standby) {
+      this.rootDir = standby.rootDir;
+      this.workspaceDir = standby.workspaceDir;
+      this.dataDir = standby.dataDir;
+      this.actualRootUri = standby.actualRootUri;
+      this.claimedStandby = standby;
+    } else {
+      let rootDir;
+      try {
+        rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'java-academy-lsp-'));
+        this.rootDir = rootDir;
+        this.workspaceDir = path.join(rootDir, 'workspace');
+        this.dataDir = path.join(rootDir, 'data');
+        fs.mkdirSync(this.workspaceDir, { recursive: true });
+        fs.mkdirSync(this.dataDir, { recursive: true });
+        this.actualRootUri = pathToFileURL(this.workspaceDir).href;
+      } catch (err) {
+        try { socket.write('HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\n\r\n'); } catch (_e) { /* ignore */ }
+        socket.destroy();
+        this.cleanupFiles();
+        return;
+      }
     }
 
     this.ws = acceptUpgrade(req, socket, head, {
-      onmessage: (text) => this.onClientMessage(text),
+      onmessage: (text) => {
+        this.touchIdle();
+        this.onClientMessage(text);
+      },
       onclose: () => this.destroy()
     });
     if (!this.ws) {
       this.cleanupFiles();
       return;
     }
+    this.touchIdle();
+  }
+
+  touchIdle() {
+    this.lastActivityAt = Date.now();
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    if (this.closed) return;
+    this.idleTimer = setTimeout(() => {
+      if (this.closed) return;
+      this.sendServerError('Session LSP mise en veille après inactivité.');
+      this.closeSocket(1000, 'idle timeout');
+    }, LSP_IDLE_TIMEOUT_MS);
+    if (this.idleTimer.unref) this.idleTimer.unref();
   }
 
   spawnLsp() {
     if (this.proc || this.closed) return;
     let proc;
-    try {
-      proc = spawn(this.bin, ['-data', this.dataDir], {
-        cwd: this.workspaceDir,
-        stdio: ['pipe', 'pipe', 'pipe'],
-        env: process.env
-      });
-    } catch (err) {
-      this.sendServerError('Impossible de lancer jdtls : ' + (err && err.message ? err.message : String(err)));
-      this.closeSocket(1011, 'spawn failed');
-      return;
+    let stderrTail = '';
+    if (this.claimedStandby && this.claimedStandby.proc && this.claimedStandby.proc.exitCode === null) {
+      proc = this.claimedStandby.proc;
+      stderrTail = this.claimedStandby.stderrTail || '';
+      const queued = this.claimedStandby.stdoutChunks || [];
+      this.claimedStandby = null;
+      this.proc = proc;
+      this.buffer = Buffer.alloc(0);
+      for (let i = 0; i < queued.length; i++) this.onProcessStdout(queued[i]);
+    } else {
+      this.claimedStandby = null;
+      const direct = buildDirectEquinoxLaunch(this.bin, this.rootDir, this.dataDir);
+      const cmd = direct ? direct.cmd : this.bin;
+      const args = direct ? direct.args : ['-data', this.dataDir];
+      try {
+        proc = spawn(cmd, args, {
+          cwd: this.workspaceDir,
+          stdio: ['pipe', 'pipe', 'pipe'],
+          env: process.env
+        });
+      } catch (err) {
+        this.sendServerError('Impossible de lancer jdtls : ' + (err && err.message ? err.message : String(err)));
+        this.closeSocket(1011, 'spawn failed');
+        return;
+      }
+      this.proc = proc;
+      this.buffer = Buffer.alloc(0);
     }
-    this.proc = proc;
-    this.buffer = Buffer.alloc(0);
 
     proc.stdout.on('data', (chunk) => this.onProcessStdout(chunk));
     proc.stderr.on('data', (chunk) => {
-      if (process.env.LSP_DEBUG) process.stderr.write('[jdtls] ' + chunk.toString());
+      const text = chunk.toString('utf8');
+      stderrTail = (stderrTail + text).slice(-2048);
+      if (process.env.LSP_DEBUG) process.stderr.write('[jdtls] ' + text);
     });
     proc.stdin.on('error', function () { /* process likely exited */ });
     proc.on('error', (err) => {
@@ -243,9 +480,58 @@ class LspSession {
     proc.on('exit', (code, signal) => {
       if (this.proc === proc) this.proc = null;
       if (this.closed) return;
-      this.sendNotification('javaAcademy/lspExit', { code: code, signal: signal });
+      const detail = (stderrTail || this.buffer.toString('utf8')).trim();
+      if (code !== 0 && detail) console.error('[jdtls exit ' + code + ']', detail);
+      this.sendNotification('javaAcademy/lspExit', { code: code, signal: signal, detail: detail ? detail.slice(-400) : '' });
       this.closeSocket(1011, 'lsp exited');
     });
+  }
+
+  warmUp(initResponse) {
+    const file = writeWorkspaceFile(this.workspaceDir, WARMUP_FILE, WARMUP_HEAD + WARMUP_TAIL);
+    if (!file) return this.finishWarmUp(initResponse);
+    this.warmup = {
+      uri: this.actualRootUri + '/' + WARMUP_FILE,
+      step: 0,
+      response: initResponse,
+      timer: setTimeout(() => this.finishWarmUp(initResponse), WARMUP_TIMEOUT_MS)
+    };
+    this.writeLsp({ jsonrpc: '2.0', method: 'initialized', params: {} });
+    this.writeLsp({
+      jsonrpc: '2.0',
+      method: 'textDocument/didOpen',
+      params: { textDocument: { uri: this.warmup.uri, languageId: 'java', version: 1, text: WARMUP_HEAD + WARMUP_TAIL } }
+    });
+    this.nextWarmUpStep();
+  }
+
+  nextWarmUpStep() {
+    const w = this.warmup;
+    if (w.step === WARMUP_TYPED.length) return this.finishWarmUp(w.response);
+    const typed = WARMUP_TYPED[w.step];
+    this.writeLsp({
+      jsonrpc: '2.0',
+      method: 'textDocument/didChange',
+      params: { textDocument: { uri: w.uri, version: w.step + 2 }, contentChanges: [{ text: WARMUP_HEAD + typed + WARMUP_TAIL }] }
+    });
+    this.writeLsp({
+      jsonrpc: '2.0',
+      id: WARMUP_ID + w.step,
+      method: 'textDocument/completion',
+      params: { textDocument: { uri: w.uri }, position: { line: 2, character: typed.length } }
+    });
+  }
+
+  finishWarmUp(initResponse) {
+    if (this.warmup) {
+      clearTimeout(this.warmup.timer);
+      this.writeLsp({ jsonrpc: '2.0', method: 'textDocument/didClose', params: { textDocument: { uri: this.warmup.uri } } });
+      this.warmup = null;
+    }
+    if (this.closed || !this.workspaceDir) return;
+    try { fs.rmSync(path.join(this.workspaceDir, WARMUP_FILE), { force: true }); } catch (_e) { /* ignore */ }
+    this.ready = true;
+    if (this.ws) this.ws.sendText(JSON.stringify(mapOutgoing(initResponse, this.actualRootUri)));
   }
 
   sendServerError(message) {
@@ -329,6 +615,9 @@ class LspSession {
         }
       }
     }
+
+    // Déjà envoyé à jdtls par l'échauffement.
+    if (msg.method === 'initialized') return;
 
     this.writeLsp(this.mapClientMessage(msg));
   }
@@ -420,7 +709,21 @@ class LspSession {
       this.buffer = this.buffer.subarray(bodyStart + length);
       let msg;
       try { msg = JSON.parse(body); } catch (_e) { continue; }
-      if (msg.id != null && this.initRequestId != null && msg.id === this.initRequestId && !msg.error) this.ready = true;
+      if (msg.id != null && this.initRequestId != null && msg.id === this.initRequestId && !msg.method) {
+        this.initRequestId = null;
+        if (!msg.error) {
+          this.warmUp(msg);
+          continue;
+        }
+      }
+      if (typeof msg.id === 'string' && msg.id.startsWith(WARMUP_ID)) {
+        if (this.warmup && msg.id === WARMUP_ID + this.warmup.step) {
+          this.warmup.step++;
+          this.nextWarmUpStep();
+        }
+        continue;
+      }
+      if (msg.params && typeof msg.params.uri === 'string' && msg.params.uri.endsWith('/' + WARMUP_FILE)) continue;
       if (msg.method === 'window/logMessage' && process.env.LSP_DEBUG) {
         console.error('[jdtls]', msg.params && msg.params.message);
       }
@@ -432,11 +735,17 @@ class LspSession {
   destroy() {
     if (this.closed) return;
     this.closed = true;
+    if (this.warmup) clearTimeout(this.warmup.timer);
     sessions.delete(this);
     draining.add(this);
     setTimeout(() => { draining.delete(this); }, 1800).unref();
+    if (this.claimedStandby && this.claimedStandby.proc && !this.proc) {
+      this.proc = this.claimedStandby.proc;
+      this.claimedStandby = null;
+    }
     this.killProcess();
     this.cleanupFiles();
+    scheduleWarmStandby(1500);
   }
 
   killProcess() {
@@ -453,6 +762,10 @@ class LspSession {
   }
 
   cleanupFiles() {
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
     const dir = this.rootDir;
     if (!dir) return;
     this.rootDir = null;
@@ -467,7 +780,10 @@ class LspSession {
 }
 
 function attachLspBridge(server) {
-  server.on('upgrade', function (req, socket, head) {
+  // Pré-chauffer une instance jdtls unique après detectJava() pour éviter toute contention CPU au boot
+  scheduleWarmStandby(3000);
+
+  server.on('upgrade', async function (req, socket, head) {
     let pathname = '';
     try { pathname = new URL(req.url || '/', 'http://localhost').pathname; } catch (_e) { pathname = ''; }
     if (pathname !== LSP_PATH) {
@@ -475,13 +791,52 @@ function attachLspBridge(server) {
       socket.destroy();
       return;
     }
+
+    let ownerKey = getClientIp(req);
+    if (isAuthRequired()) {
+      const user = await verifyRequestAuth(req);
+      if (!user) {
+        try { socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); } catch (_e) { /* ignore */ }
+        socket.destroy();
+        return;
+      }
+      ownerKey = 'user:' + user.id;
+    }
+
+    // Si le même utilisateur/IP ouvre un nouvel onglet, fermer sa plus ancienne session LSP
+    const sameOwner = Array.from(sessions).filter(function (s) { return s.clientIp === ownerKey; });
+    if (sameOwner.length >= MAX_LSP_PER_IP) {
+      sameOwner.sort(function (a, b) { return a.lastActivityAt - b.lastActivityAt; });
+      while (sameOwner.length >= MAX_LSP_PER_IP) {
+        const old = sameOwner.shift();
+        try { old.closeSocket(1000, 'replaced by newer tab'); } catch (_e) { /* ignore */ }
+      }
+    }
+
+    // Plafond global de sessions jdtls pour protéger la RAM du serveur
+    if (sessions.size >= MAX_LSP_SESSIONS) {
+      try {
+        socket.write('HTTP/1.1 429 Too Many Requests\r\nRetry-After: 30\r\nConnection: close\r\n\r\n');
+      } catch (_e) { /* ignore */ }
+      socket.destroy();
+      return;
+    }
+
     const session = new LspSession(socket, req, head);
+    session.clientIp = ownerKey;
     sessions.add(session);
   });
 }
 
 function shutdownLspSessions() {
-  const count = sessions.size + draining.size;
+  shuttingDown = true;
+  if (warmTimer) {
+    clearTimeout(warmTimer);
+    warmTimer = null;
+  }
+  const hasStandby = warmStandby ? 1 : 0;
+  if (warmStandby) disposeWarmStandby(warmStandby);
+  const count = sessions.size + draining.size + hasStandby;
   const list = Array.from(sessions);
   for (const session of list) {
     try { session.closeSocket(1001, 'server shutdown'); } catch (_e) { /* ignore */ }

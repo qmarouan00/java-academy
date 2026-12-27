@@ -278,7 +278,8 @@ Programmation Orientee Objet
     let saved = null;
     let shared = null;
     try {
-      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      const rawSaved = JA.auth && JA.auth.readScoped ? JA.auth.readScoped(localStorage, STORAGE_KEY) : localStorage.getItem(STORAGE_KEY);
+      saved = JSON.parse(rawSaved || 'null');
       shared = JSON.parse(localStorage.getItem('academy:appearance:v1') || localStorage.getItem('academy:theme:v1') || 'null');
     } catch (_e) {
       saved = null;
@@ -301,7 +302,7 @@ Programmation Orientee Objet
       st.theme = JA.PALETTES[pal].theme;
     } else {
       st.theme = s.theme === 'light' ? 'light' : 'dark';
-      st.palette = st.theme === 'light' ? 'daylight' : 'obsidian';
+      st.palette = st.theme === 'dark' ? 'obsidian' : 'daylight';
     }
 
     st.settings = Object.assign({}, JA.DEFAULT_SETTINGS, (s.settings && typeof s.settings === 'object') ? s.settings : {});
@@ -457,7 +458,8 @@ Programmation Orientee Objet
       baseline: st.baseline
     };
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      if (JA.auth && JA.auth.writeScoped) JA.auth.writeScoped(localStorage, STORAGE_KEY, JSON.stringify(data));
+      else localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       const sharedAppearance = JSON.stringify({
         palette: st.palette,
         theme: st.theme,

@@ -1,0 +1,30 @@
+{
+  "name": "Learn Academy — Cours interactifs, Studio IDE & Labs",
+  "short_name": "Learn Academy",
+  "description": "Plateforme de cours interactifs universitaires (FST Tétouan · Licence IIDL) : Java IDE & LSP, Bases de Données SQL/JDBC, schémas SVG interactifs et Tuteur IA.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAFAFA",
+  "theme_color": "#FAFAFA",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/favicon-L.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

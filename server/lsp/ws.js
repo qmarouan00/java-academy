@@ -42,10 +42,17 @@ class WsConnection {
     this.started = false;
 
     socket.setNoDelay(true);
+    socket.setTimeout(0);
     socket.on('data', (chunk) => this._onData(chunk));
     socket.on('close', () => this._finish());
     socket.on('error', () => this._finish());
     socket.on('end', () => this._finish());
+
+    // Keepalive ping (25s) pour éviter la coupure des proxies cloud (Railway/Cloudflare)
+    this.pingTimer = setInterval(() => {
+      if (!this.closed) this._sendRaw(frame(0x9, Buffer.alloc(0)));
+    }, 25000);
+    if (this.pingTimer.unref) this.pingTimer.unref();
 
     // Let the caller keep a reference before any buffered frame is processed.
     queueMicrotask(() => { this.started = true; });
@@ -60,6 +67,10 @@ class WsConnection {
   _finish() {
     if (this.closed) return;
     this.closed = true;
+    if (this.pingTimer) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
     try { this.socket.destroy(); } catch (_e) { /* ignore */ }
     if (typeof this.handlers.onclose === 'function') {
       try { this.handlers.onclose(); } catch (_e) { /* ignore */ }

@@ -4,8 +4,8 @@
   "projects": [
     {
       "id": "java-academy",
-      "title": "Java Academy",
-      "subtitle": "Cours interactif de Java et studio d'exécution",
+      "title": "Java Avancé",
+      "subtitle": "POO, API Java, JDBC, Swing, MVC/DAO & JavaFX avec studio d'exécution",
       "meta": "10 modules · 73 sujets · JDK local",
       "entry": "java.html",
       "folder": ".",

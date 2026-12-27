@@ -2,6 +2,9 @@ resources/
 node_modules/
 dist/
 .data/
+.env
+.env.*
+admin/
 export-reviews.sh
 reviews-exports/
 desktop/node_modules/

@@ -44,7 +44,9 @@
   let quickHasAnswered = false;
   function loadChatHistory() {
     try {
-      const raw = sessionStorage.getItem(storageChatKey);
+      const raw = JA.auth && JA.auth.readScoped
+        ? JA.auth.readScoped(sessionStorage, storageChatKey)
+        : sessionStorage.getItem(storageChatKey);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
@@ -65,13 +67,15 @@
   function saveChatHistory() {
     try {
       if (!chatHistory.length) {
-        sessionStorage.removeItem(storageChatKey);
+        if (JA.auth && JA.auth.removeScoped) JA.auth.removeScoped(sessionStorage, storageChatKey);
+        else sessionStorage.removeItem(storageChatKey);
         return;
       }
       const clean = chatHistory
         .filter(function (m) { return m && !m.streaming && typeof m.text === 'string'; })
         .slice(-60);
-      sessionStorage.setItem(storageChatKey, JSON.stringify(clean));
+      if (JA.auth && JA.auth.writeScoped) JA.auth.writeScoped(sessionStorage, storageChatKey, JSON.stringify(clean));
+      else sessionStorage.setItem(storageChatKey, JSON.stringify(clean));
     } catch (_e) { /* quota or storage unavailable */ }
   }
 
@@ -82,7 +86,7 @@
   let slashMatches = [];
   let slashSelected = 0;
   let isOpen = false;
-  let isFloating = false;
+  let isFloating = true;
   let isZoomed = false;
   let isBusy = false;
   let activeRequest = null;
@@ -137,27 +141,42 @@
   }
 
   function getSavedKey() {
-    try { return localStorage.getItem(STORAGE_KEY) || ''; } catch (_e) { return ''; }
+    try {
+      const val = JA.auth && JA.auth.readScoped ? JA.auth.readScoped(localStorage, STORAGE_KEY) : localStorage.getItem(STORAGE_KEY);
+      return val || '';
+    } catch (_e) { return ''; }
   }
 
   function saveKey(key) {
     try {
-      if (key) localStorage.setItem(STORAGE_KEY, key);
-      else localStorage.removeItem(STORAGE_KEY);
+      if (key) {
+        if (JA.auth && JA.auth.writeScoped) JA.auth.writeScoped(localStorage, STORAGE_KEY, key);
+        else localStorage.setItem(STORAGE_KEY, key);
+      } else {
+        if (JA.auth && JA.auth.removeScoped) JA.auth.removeScoped(localStorage, STORAGE_KEY);
+        else localStorage.removeItem(STORAGE_KEY);
+      }
     } catch (_e) { /* stockage indisponible */ }
   }
 
   function getSavedModel() {
-    try { return localStorage.getItem(STORAGE_MODEL) || DEFAULT_MODEL; } catch (_e) { return DEFAULT_MODEL; }
+    try {
+      const val = JA.auth && JA.auth.readScoped ? JA.auth.readScoped(localStorage, STORAGE_MODEL) : localStorage.getItem(STORAGE_MODEL);
+      return val || DEFAULT_MODEL;
+    } catch (_e) { return DEFAULT_MODEL; }
   }
 
   function saveModel(model) {
-    try { localStorage.setItem(STORAGE_MODEL, model || DEFAULT_MODEL); } catch (_e) { /* ignoré */ }
+    try {
+      if (JA.auth && JA.auth.writeScoped) JA.auth.writeScoped(localStorage, STORAGE_MODEL, model || DEFAULT_MODEL);
+      else localStorage.setItem(STORAGE_MODEL, model || DEFAULT_MODEL);
+    } catch (_e) { /* ignoré */ }
   }
 
   function getSavedModelMode() {
     try {
-      return localStorage.getItem(STORAGE_MODEL_MODE) === 'manual' ? 'manual' : 'auto';
+      const val = JA.auth && JA.auth.readScoped ? JA.auth.readScoped(localStorage, STORAGE_MODEL_MODE) : localStorage.getItem(STORAGE_MODEL_MODE);
+      return val === 'manual' ? 'manual' : 'auto';
     } catch (_e) {
       return 'auto';
     }
@@ -165,9 +184,19 @@
 
   function saveModelMode(mode) {
     try {
-      localStorage.setItem(STORAGE_MODEL_MODE, mode === 'manual' ? 'manual' : 'auto');
+      const val = mode === 'manual' ? 'manual' : 'auto';
+      if (JA.auth && JA.auth.writeScoped) JA.auth.writeScoped(localStorage, STORAGE_MODEL_MODE, val);
+      else localStorage.setItem(STORAGE_MODEL_MODE, val);
     } catch (_e) { /* ignoré */ }
   }
+
+  window.addEventListener('academy:auth-change', function () {
+    chatHistory = loadChatHistory();
+    if (els && els.keyInput) els.keyInput.value = getSavedKey();
+    syncModelModeUI();
+    updateKeyStatus();
+    renderHistory();
+  });
 
   function syncModelModeUI() {
     if (!els) return;
@@ -417,15 +446,17 @@
 
     if (els.btnDock) {
       const floatingNow = shouldFloat;
-      els.btnDock.hidden = isMobile() || isCourseOnlyMode();
-      els.btnDock.innerHTML = JA.icon(floatingNow ? 'dock' : 'popout', 14);
-      els.btnDock.title = floatingNow ? 'Ancrer dans le Studio' : 'Détacher en fenêtre flottante';
-      els.btnDock.setAttribute('aria-label', els.btnDock.title);
+      const dockLabel = floatingNow ? 'Ancrer en barre latérale' : 'Détacher en fenêtre';
+      els.btnDock.hidden = isMobile();
+      els.btnDock.innerHTML = JA.icon(floatingNow ? 'dock' : 'popout', 14) + '<span>' + dockLabel + '</span>';
+      els.btnDock.title = dockLabel;
+      els.btnDock.setAttribute('aria-label', dockLabel);
     }
 
     if (els.btnZoom) {
+      const zoomLabel = isZoomed ? 'Réduire' : 'Agrandir';
       els.btnZoom.hidden = !shouldFloat || isMobile();
-      els.btnZoom.innerHTML = JA.icon(isZoomed ? 'minimize' : 'maximize', 14);
+      els.btnZoom.innerHTML = JA.icon(isZoomed ? 'minimize' : 'maximize', 14) + '<span>' + zoomLabel + '</span>';
       els.btnZoom.title = isZoomed ? 'Réduire la fenêtre' : 'Agrandir la fenêtre';
       els.btnZoom.setAttribute('aria-label', els.btnZoom.title);
     }
@@ -1129,6 +1160,9 @@
 
     if (els.btnDock) {
       els.btnDock.addEventListener('click', function () {
+        if (isFloating && isCourseOnlyMode() && typeof JA.setWorkspaceMode === 'function') {
+          JA.setWorkspaceMode('split');
+        }
         isFloating = !isFloating;
         if (!isFloating) isZoomed = false;
         syncPlacement();

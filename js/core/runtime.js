@@ -164,6 +164,12 @@
       note: 'Géométrique & net',
       stack: "'Basically A Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
       ligatures: false
+    },
+    'intel-one-mono': {
+      label: 'Intel One Mono',
+      note: 'Lisible & précis',
+      stack: "'Intel One Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      ligatures: false
     }
   };
 

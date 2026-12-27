@@ -1,8 +1,8 @@
 {
-  "name": "java-academy-desktop",
+  "name": "learn-academy-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "Java Academy Desktop (Tauri v2 + Rust JDK runner)",
+  "description": "Learn Academy Desktop (Tauri v2 + Rust JDK runner)",
   "scripts": {
     "sync": "node scripts/sync-web.mjs",
     "tauri": "tauri",

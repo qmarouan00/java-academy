@@ -42,7 +42,7 @@
         }
       }
     } catch (_e) { /* ignore */ }
-    const paletteId = JA.PALETTES[JA.state.palette] ? JA.state.palette : (JA.state.theme === 'light' ? 'daylight' : 'obsidian');
+    const paletteId = JA.PALETTES[JA.state.palette] ? JA.state.palette : (JA.state.theme === 'dark' ? 'obsidian' : 'daylight');
     JA.state.palette = paletteId;
     JA.state.theme = JA.PALETTES[paletteId].theme;
 

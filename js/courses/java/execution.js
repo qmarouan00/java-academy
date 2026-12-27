@@ -139,12 +139,27 @@
       };
     }
 
+    let authToken = '';
+    if (JA.auth) {
+      if (JA.env && JA.env.state && JA.env.state.authRequired && !JA.auth.isSignedIn()) {
+        const ok = await JA.auth.ensureSignedIn();
+        if (!ok) {
+          const cancelErr = new Error('Connexion par email annulée.');
+          cancelErr.stopFallback = true;
+          throw cancelErr;
+        }
+      }
+      authToken = await JA.auth.refreshIfNeeded();
+    }
+
     let res;
     try {
       const runUrl = JA.env && JA.env.apiUrl ? JA.env.apiUrl('/api/run') : '/api/run';
+      const headers = { 'Content-Type': 'application/json' };
+      if (authToken) headers.Authorization = 'Bearer ' + authToken;
       res = await fetchWithTimeout(runUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headers,
         body: JSON.stringify(payload)
       }, 28000);
     } catch (err) {
@@ -152,7 +167,22 @@
     }
     let data = null;
     try { data = await res.json(); } catch (_e) { data = null; }
-    if (!res.ok) throw new Error((data && data.error) || ('réponse HTTP ' + res.status));
+    if (res.status === 401 && data && data.authRequired && JA.auth) {
+      const ok = await JA.auth.openLoginModal();
+      if (ok) return runViaLocal(files, stdin);
+      const authErr = new Error('Connexion par email requise pour exécuter le code.');
+      authErr.stopFallback = true;
+      throw authErr;
+    }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || ('réponse HTTP ' + res.status));
+      const retrySec = Number((data && data.retryAfterSec) || res.headers.get('retry-after')) || 0;
+      if (res.status === 429 && retrySec > 0) {
+        err.retryAfterSec = retrySec;
+        err.stopFallback = true;
+      }
+      throw err;
+    }
     if (!data || typeof data !== 'object') throw new Error('réponse invalide du serveur local');
     return {
       provider: 'local',
@@ -312,6 +342,7 @@
         if (p === 'judge0') return await runViaJudge0(mergedSource, stdin);
         if (p === 'piston') return await runViaPiston(mergedSource, stdin);
       } catch (err) {
+        if (err && err.stopFallback) throw err;
         attempts.push({ provider: p, message: err && err.message ? err.message : String(err) });
       }
     }
@@ -368,6 +399,10 @@
     if (JA.switchMobileView) JA.switchMobileView('playground');
     if (JA.state.workspaceMode === 'course' && JA.setWorkspaceMode) JA.setWorkspaceMode('split');
     if (JA.state.consoleCollapsed && JA.setConsoleCollapsed) JA.setConsoleCollapsed(false);
+    if (JA.runtime.retryCountdownTimer) {
+      clearInterval(JA.runtime.retryCountdownTimer);
+      JA.runtime.retryCountdownTimer = null;
+    }
     setRunning(true);
     JA.renderRunning(providerChain());
     JA.runtime.lastOutputText = '';
@@ -392,6 +427,39 @@
     } else {
       JA.renderFailure(error);
       updateProviderStatus(null, true);
+      const retrySec = (error && error.retryAfterSec) ||
+        (error && Array.isArray(error.attempts) && error.attempts.reduce(function (acc, a) {
+          const m = String(a && a.reason || '').match(/(\d+)\s*s/);
+          return acc || (m ? Number(m[1]) : 0);
+        }, 0)) || 0;
+      const outArea = JA.$('#output-area');
+      if (retrySec > 0 && outArea) {
+        let left = Math.ceil(retrySec);
+        const banner = document.createElement('div');
+        banner.className = 'output-hint';
+        banner.style.marginTop = '8px';
+        banner.style.fontVariantNumeric = 'tabular-nums';
+        const fmt = function (s) {
+          const m = Math.floor(s / 60);
+          const r = s % 60;
+          return m > 0 ? (m + ' min ' + String(r).padStart(2, '0') + ' s') : (r + ' s');
+        };
+        const tick = function () {
+          if (left <= 0) {
+            clearInterval(JA.runtime.retryCountdownTimer);
+            JA.runtime.retryCountdownTimer = null;
+            banner.textContent = 'Vous pouvez réessayer maintenant.';
+            return;
+          }
+          banner.textContent = 'Prochaine tentative disponible dans ' + fmt(left) + '.';
+        };
+        tick();
+        outArea.appendChild(banner);
+        JA.runtime.retryCountdownTimer = setInterval(function () {
+          left--;
+          tick();
+        }, 1000);
+      }
     }
 
     setRunning(false);

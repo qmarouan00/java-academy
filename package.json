@@ -1,8 +1,8 @@
 {
-  "name": "java-academy",
+  "name": "learn-academy",
   "version": "1.0.0",
   "private": true,
-  "description": "Java Academy — cours interactif de Java pour la préparation aux examens universitaires (10 modules + playground Java exécutable).",
+  "description": "Learn Academy — plateforme de cours interactifs universitaires (Java Academy IDE & LSP, Bases de Données Avancées SQL/JDBC, schémas SVG interactifs et Tuteur IA).",
   "scripts": {
     "start": "node server.js",
     "build": "node scripts/build-web.js",

@@ -1,8 +1,8 @@
 [package]
 name = "java-academy-desktop"
 version = "1.0.0"
-description = "Java Academy Desktop App (Tauri v2)"
-authors = ["Java Academy"]
+description = "Learn Academy Desktop App (Tauri v2)"
+authors = ["Learn Academy"]
 edition = "2021"
 
 [lib]

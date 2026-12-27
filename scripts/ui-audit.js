@@ -12,7 +12,7 @@ const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i !== -1 ? args[i + 1] : d; };
 const SERVER_PORT = 3411;
 const EXTERNAL = arg('--url', process.env.JA_URL || '');
-const BASE = EXTERNAL || ('http://127.0.0.1:' + SERVER_PORT + '/');
+const BASE = EXTERNAL || ('http://127.0.0.1:' + SERVER_PORT + '/java.html');
 const OUT = arg('--out', path.join(__dirname, '..', 'shared', 'ui-audit', 'raw', 'audit.json'));
 const QUICK = args.includes('--quick');
 const PORT = 9333;

@@ -74,7 +74,8 @@
     lspAvailable: false,
     hasEnvGroqKey: false,
     reviewsApi: false,
-    aiProxyApi: false
+    aiProxyApi: false,
+    authRequired: false
   };
 
   function probe(force) {
@@ -108,6 +109,7 @@
           envState.hasEnvGroqKey = Boolean(data.hasEnvGroqKey);
           envState.reviewsApi = data.reviews !== false;
           envState.aiProxyApi = data.aiProxy !== false;
+          envState.authRequired = Boolean(data.authRequired);
           envState.mode = data.service === 'java-academy-local' ? 'local' : 'edge';
         } else {
           envState.mode = 'static';
@@ -141,4 +143,21 @@
       return envState.mode !== 'local';
     }
   };
+
+  // Compteur de visite léger et anonyme (1 beacon silencieux au chargement)
+  if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) {
+    const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const pageKey =
+      file.indexOf('java') === 0 ? 'java' :
+      file.indexOf('base-de-donnees') === 0 ? 'bdd' :
+      file.indexOf('reviews') === 0 ? 'reviews' : 'index';
+    try {
+      fetch(apiUrl('/api/pageview'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page: pageKey }),
+        keepalive: true
+      }).catch(function () {});
+    } catch (_e) { /* ignore */ }
+  }
 })(window.JA = window.JA || {});

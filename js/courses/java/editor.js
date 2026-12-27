@@ -125,15 +125,16 @@
     };
 
     monaco.languages.registerCompletionItemProvider('java', {
-      triggerCharacters: ['.', '@', '(', ' ', '<', ':'],
-      provideCompletionItems: async function (model, position) {
+      triggerCharacters: ['.', '@', '(', '<', ':'],
+      provideCompletionItems: async function (model, position, _context, token) {
         if (!JA.LSP || !JA.LSP.isReady()) return { suggestions: [] };
         let result;
         try {
-          result = await JA.LSP.complete(getCurrentFile(), position.lineNumber - 1, position.column - 1);
+          result = await JA.LSP.complete(getCurrentFile(), position.lineNumber - 1, position.column - 1, token);
         } catch (_e) {
           return { suggestions: [] };
         }
+        if (token && token.isCancellationRequested) return { suggestions: [] };
         if (!result) return { suggestions: [] };
         const items = Array.isArray(result) ? result : (result.items || []);
         const word = model.getWordUntilPosition(position);
@@ -181,14 +182,15 @@
     });
 
     monaco.languages.registerHoverProvider('java', {
-      provideHover: async function (model, position) {
+      provideHover: async function (model, position, token) {
         if (!JA.LSP || !JA.LSP.isReady()) return null;
         let result;
         try {
-          result = await JA.LSP.hover(getCurrentFile(), position.lineNumber - 1, position.column - 1);
+          result = await JA.LSP.hover(getCurrentFile(), position.lineNumber - 1, position.column - 1, token);
         } catch (_e) {
           return null;
         }
+        if (token && token.isCancellationRequested) return null;
         if (!result || result.contents == null) return null;
         const contents = lspHoverContents(result.contents);
         if (!contents.length) return null;

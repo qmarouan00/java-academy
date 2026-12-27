@@ -18,7 +18,9 @@ const PUBLIC_FILES = [
   'java.html',
   'base-de-donnees.html',
   'reviews.html',
-  'projects.json'
+  'projects.json',
+  'manifest.webmanifest',
+  'favicon.ico'
 ];
 
 const PUBLIC_DIRS = [
@@ -29,7 +31,7 @@ const PUBLIC_DIRS = [
   'vendor'
 ];
 
-const FORBIDDEN_SEGMENTS = new Set(['server', 'desktop', 'resources', 'scripts', 'db', '.data', '.git', 'node_modules']);
+const FORBIDDEN_SEGMENTS = new Set(['server', 'desktop', 'resources', 'scripts', 'db', '.data', '.git', 'node_modules', 'admin']);
 
 function copyDir(src, dest) {
   fs.mkdirSync(dest, { recursive: true });

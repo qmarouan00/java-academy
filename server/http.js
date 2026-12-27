@@ -13,6 +13,7 @@ const MIME = {
   '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -31,7 +32,7 @@ const MIME = {
 
 const BLOCKED_ROOT_FILES = new Set([
   'server.js', 'package.json', 'package-lock.json',
-  'Dockerfile', '.dockerignore', 'railway.json', 'render.yaml', 'wrangler.toml', 'DEPLOY.md'
+  'Dockerfile', '.dockerignore', 'docker-compose.yml', 'railway.json', 'render.yaml', 'wrangler.toml', 'DEPLOY.md'
 ]);
 const BLOCKED_TOP_DIRS = new Set(['server', 'scripts', 'desktop', 'resources', 'node_modules', '.git', '.data', 'db', 'functions']);
 
