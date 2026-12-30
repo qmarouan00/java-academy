@@ -111,7 +111,8 @@
         return Boolean(
           parsed && typeof parsed === 'object' && (
             parsed.nodes || parsed.root || parsed.items || parsed.boxes ||
-            parsed.participants || parsed.classes || parsed.stack || parsed.heap || parsed.states
+            parsed.participants || parsed.classes || parsed.stack || parsed.heap || parsed.states ||
+            parsed.actors || parsed.usecases || parsed.packages || parsed.actions || parsed.lanes
           )
         );
       } catch (_e) {
@@ -475,11 +476,16 @@
       if (!trimmed || trimmed.charAt(0) === '#') continue;
       if (/^(?:type|dir|direction|title|caption)\s*:/i.test(trimmed)) continue;
 
-      const clsMatch = trimmed.match(/^class\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      const clsMatch = trimmed.match(/^(class|object|interface|abstract|note)\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
       if (clsMatch) {
-        const cls = ensure(clsMatch[1]);
-        if (clsMatch[2]) cls.name = clsMatch[2].trim();
-        if (clsMatch[3]) cls.tone = normalizeTone(clsMatch[3]);
+        const kw = clsMatch[1].toLowerCase();
+        const cls = ensure(clsMatch[2]);
+        if (clsMatch[3]) cls.name = clsMatch[3].trim();
+        if (clsMatch[4]) cls.tone = normalizeTone(clsMatch[4]);
+        if (kw === 'object') { cls.instance = true; }
+        else if (kw === 'interface') { cls.stereotype = cls.stereotype || 'interface'; }
+        else if (kw === 'abstract') { cls.abstract = true; cls.stereotype = cls.stereotype || 'abstract'; }
+        else if (kw === 'note') { cls.isNote = true; cls.tone = clsMatch[4] ? normalizeTone(clsMatch[4]) : 'amber'; }
         current = cls;
         continue;
       }
@@ -490,6 +496,8 @@
           current.stereotype = parseQuotedOrRaw(stMatch[1]).replace(/^«|»$/g, '').replace(/^<<|>>$/g, '');
           continue;
         }
+        if (/^(?:abstract)\s*:\s*(true|1|yes)$/i.test(trimmed)) { current.abstract = true; continue; }
+        if (/^(?:instance|object)\s*:\s*(true|1|yes)$/i.test(trimmed)) { current.instance = true; continue; }
         const fldMatch = trimmed.match(/^(?:field|attr|attribute)\s*:?\s*(.+)$/i);
         if (fldMatch) {
           const val = parseQuotedOrRaw(fldMatch[1]);
@@ -502,27 +510,44 @@
           if (val) current.methods.push(val);
           continue;
         }
+        if (current.isNote) {
+          current.fields.push(parseQuotedOrRaw(trimmed));
+          continue;
+        }
+        if (/^[+\-#~]/.test(trimmed) || trimmed.indexOf('(') !== -1 || trimmed.indexOf('=') !== -1 || trimmed.indexOf(':') !== -1) {
+          if (trimmed.indexOf('(') !== -1 && trimmed.indexOf(')') !== -1 && !current.instance) {
+            current.methods.push(trimmed);
+          } else {
+            current.fields.push(trimmed);
+          }
+          continue;
+        }
       }
 
-      const relMatch = trimmed.match(/^([A-Za-z0-9_.-]+)\s*(<\|--|\.\.\|>|--\|>|<--\.\.|\*--|o--|-->|->|--)\s*([A-Za-z0-9_.-]+)(?:\s*:\s*(.+))?$/);
+      const relMatch = trimmed.match(/^([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?\s*(<\|--|\.\.\|>|--\|>|<--\.\.|\*--|o--|\.\.>|<--|\.\.|-->|->|--)\s*(?:"([^"]+)"\s+)?([A-Za-z0-9_.-]+)(?:\s*:\s*(.+))?$/);
       if (relMatch) {
         current = null;
         let from = relMatch[1];
-        const op = relMatch[2];
-        let to = relMatch[3];
-        const label = relMatch[4] ? relMatch[4].trim() : '';
+        let fromCard = relMatch[2] ? relMatch[2].trim() : '';
+        const op = relMatch[3];
+        let toCard = relMatch[4] ? relMatch[4].trim() : '';
+        let to = relMatch[5];
+        const label = relMatch[6] ? relMatch[6].trim() : '';
         let kind = 'association';
-        if (op === '<|--') { const tmp = from; from = to; to = tmp; kind = 'extends'; }
+        if (op === '<|--') { const tmp = from; from = to; to = tmp; const tc = fromCard; fromCard = toCard; toCard = tc; kind = 'extends'; }
         else if (op === '--|>') { kind = 'extends'; }
         else if (op === '..|>') { kind = 'implements'; }
-        else if (op === '<--..') { const tmp = from; from = to; to = tmp; kind = 'implements'; }
+        else if (op === '<--..') { const tmp = from; from = to; to = tmp; const tc = fromCard; fromCard = toCard; toCard = tc; kind = 'implements'; }
         else if (op === '*--') { kind = 'composition'; }
         else if (op === 'o--') { kind = 'aggregation'; }
-        else if (op === '-->') { kind = 'uses'; }
+        else if (op === '..>') { kind = 'uses'; }
+        else if (op === '..') { kind = 'assoc'; }
+        else if (op === '-->' || op === '->') { kind = 'navigable'; }
+        else if (op === '<--') { const tmp = from; from = to; to = tmp; const tc = fromCard; fromCard = toCard; toCard = tc; kind = 'navigable'; }
         ensure(from);
         ensure(to);
         if (from !== to) {
-          relations.push({ from: from, to: to, kind: kind, label: label, multiplicity: '' });
+          relations.push({ from: from, to: to, kind: kind, label: label, multiplicity: '', fromCard: fromCard, toCard: toCard });
         }
       }
     }
@@ -544,11 +569,13 @@
     const states = [];
     const byId = Object.create(null);
     const transitions = [];
+    const groups = [];
     let current = null;
+    let currentGroup = null;
 
     function ensure(id) {
       if (!byId[id]) {
-        byId[id] = { id: id, label: id, sub: '', initial: false, final: false, tone: 'default' };
+        byId[id] = { id: id, label: id, sub: '', internals: [], kind: 'state', initial: false, final: false, tone: 'default' };
         states.push(byId[id]);
       }
       return byId[id];
@@ -560,22 +587,42 @@
       if (!trimmed || trimmed.charAt(0) === '#') continue;
       if (/^(?:type|dir|direction|title|caption)\s*:/i.test(trimmed)) continue;
 
-      const stMatch = trimmed.match(/^state\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      const grpMatch = trimmed.match(/^(?:group|composite)\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      if (grpMatch) {
+        current = null;
+        currentGroup = { id: grpMatch[1], label: grpMatch[2] ? grpMatch[2].trim() : grpMatch[1], tone: normalizeTone(grpMatch[3] || 'muted'), states: [] };
+        groups.push(currentGroup);
+        continue;
+      }
+      if (/^end$/i.test(trimmed)) {
+        currentGroup = null;
+        current = null;
+        continue;
+      }
+
+      const stMatch = trimmed.match(/^(state|decision|junction|history)\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
       if (stMatch) {
-        const st = ensure(stMatch[1]);
-        if (stMatch[2]) st.label = stMatch[2].trim();
-        if (stMatch[3]) st.tone = normalizeTone(stMatch[3]);
+        const kw = stMatch[1].toLowerCase();
+        const st = ensure(stMatch[2]);
+        if (stMatch[3]) st.label = stMatch[3].trim();
+        else if (kw === 'history') st.label = 'H';
+        else if (kw === 'decision' || kw === 'junction') st.label = '';
+        if (stMatch[4]) st.tone = normalizeTone(stMatch[4]);
+        st.kind = kw;
+        if (currentGroup && currentGroup.states.indexOf(st.id) === -1) currentGroup.states.push(st.id);
         current = st;
         continue;
       }
 
       if (current && /^\s+/.test(raw)) {
-        const kv = trimmed.match(/^([a-zA-Z]+)\s*:\s*(.+)$/);
+        const kv = trimmed.match(/^([a-zA-Z]+)\s*[:/]\s*(.+)$/);
         if (kv) {
           const k = kv[1].toLowerCase();
           const v = parseQuotedOrRaw(kv[2]);
           if (k === 'initial' || k === 'start') current.initial = v === 'true' || v === '1' || v === 'yes';
           else if (k === 'final' || k === 'end') current.final = v === 'true' || v === '1' || v === 'yes';
+          else if (k === 'kind') current.kind = v.toLowerCase();
+          else if (k === 'entry' || k === 'exit' || k === 'do' || k === 'on') current.internals.push(k + ' / ' + v);
           else if (k === 'sub' || k === 'sublabel' || k === 'description') current.sub = current.sub ? (current.sub + ' · ' + v) : v;
           else if (k === 'tone') current.tone = normalizeTone(v);
           continue;
@@ -602,7 +649,402 @@
       title: meta.title || '',
       caption: meta.caption || '',
       states: states,
-      transitions: transitions
+      transitions: transitions,
+      groups: groups
+    };
+  }
+
+  /**
+   * Parse UML Sequence diagram DSL (`type: sequence`).
+   */
+  function parseSequenceDsl(lines, meta) {
+    const participants = [];
+    const byId = Object.create(null);
+    const messages = [];
+    const fragments = [];
+    const fragStack = [];
+
+    function ensure(id, label, opts) {
+      if (!byId[id]) {
+        byId[id] = {
+          id: id,
+          label: label || id,
+          sub: (opts && opts.sub) || '',
+          tone: normalizeTone(opts && opts.tone),
+          actor: Boolean(opts && opts.actor),
+          destroyAt: -1
+        };
+        participants.push(byId[id]);
+      } else if (opts) {
+        if (label) byId[id].label = label;
+        if (opts.sub) byId[id].sub = opts.sub;
+        if (opts.tone) byId[id].tone = normalizeTone(opts.tone);
+        if (opts.actor) byId[id].actor = true;
+      }
+      return byId[id];
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (!trimmed || trimmed.charAt(0) === '#') continue;
+      if (/^(?:type|dir|direction|title|caption)\s*:/i.test(trimmed)) continue;
+
+      const pMatch = trimmed.match(/^(actor|participant|object)\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      if (pMatch) {
+        const kw = pMatch[1].toLowerCase();
+        ensure(pMatch[2], pMatch[3] ? pMatch[3].trim() : pMatch[2], {
+          actor: kw === 'actor',
+          tone: pMatch[4] || (kw === 'actor' ? 'accent' : 'default')
+        });
+        continue;
+      }
+
+      const fragOpen = trimmed.match(/^(alt|opt|loop|par|break|critical)\s*(.*)$/i);
+      if (fragOpen) {
+        const f = {
+          kind: fragOpen[1].toLowerCase(),
+          guard: fragOpen[2] ? parseQuotedOrRaw(fragOpen[2].trim()) : '',
+          startIdx: messages.length,
+          endIdx: messages.length - 1,
+          sections: []
+        };
+        fragStack.push(f);
+        fragments.push(f);
+        continue;
+      }
+
+      const elseMatch = trimmed.match(/^else(?:\s+(.*))?$/i);
+      if (elseMatch && fragStack.length) {
+        const top = fragStack[fragStack.length - 1];
+        top.sections.push({
+          idx: messages.length,
+          guard: elseMatch[1] ? parseQuotedOrRaw(elseMatch[1].trim()) : ''
+        });
+        continue;
+      }
+
+      if (/^end$/i.test(trimmed) && fragStack.length) {
+        const done = fragStack.pop();
+        done.endIdx = Math.max(done.startIdx, messages.length - 1);
+        continue;
+      }
+
+      const refMatch = trimmed.match(/^ref\s+"([^"]+)"(?:\s*\[([^\]]+)\])?$/i);
+      if (refMatch) {
+        messages.push({ from: '', to: '', label: refMatch[1].trim(), kind: 'ref', note: '', refTargets: refMatch[2] ? refMatch[2].split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [] });
+        continue;
+      }
+
+      const destMatch = trimmed.match(/^destroy\s+([A-Za-z0-9_.-]+)$/i);
+      if (destMatch) {
+        const p = ensure(destMatch[1]);
+        p.destroyAt = Math.max(0, messages.length - 1);
+        continue;
+      }
+
+      const noteMatch = trimmed.match(/^note\s*:\s*(.+)$/i);
+      if (noteMatch && messages.length) {
+        messages[messages.length - 1].note = parseQuotedOrRaw(noteMatch[1].trim());
+        continue;
+      }
+
+      const msgMatch = trimmed.match(/^([A-Za-z0-9_.-]+)\s*(-->>|-->|->>|->)\s*([A-Za-z0-9_.-]+)\s*:\s*(.+)$/);
+      if (msgMatch) {
+        const from = msgMatch[1];
+        const op = msgMatch[2];
+        const to = msgMatch[3];
+        const label = msgMatch[4].trim();
+        ensure(from);
+        ensure(to);
+        const kind = (op === '-->' || op === '-->>') ? 'return' : (op === '->>' ? 'async' : 'sync');
+        messages.push({ from: from, to: to, label: label, kind: kind, note: '' });
+      }
+    }
+
+    while (fragStack.length) {
+      const open = fragStack.pop();
+      open.endIdx = Math.max(open.startIdx, messages.length - 1);
+    }
+
+    return {
+      type: 'sequence',
+      title: meta.title || '',
+      caption: meta.caption || '',
+      participants: participants,
+      messages: messages,
+      fragments: fragments
+    };
+  }
+
+  /**
+   * Parse UML Use Case diagram DSL (`type: usecase`).
+   */
+  function parseUseCaseDsl(lines, meta) {
+    let systemName = meta.title || 'Système';
+    const actors = [];
+    const actorById = Object.create(null);
+    const usecases = [];
+    const ucById = Object.create(null);
+    const relations = [];
+
+    function ensureActor(id, label, role, nonHuman) {
+      if (!actorById[id]) {
+        actorById[id] = {
+          id: id,
+          label: label || id,
+          role: role === 'secondary' ? 'secondary' : 'primary',
+          nonHuman: Boolean(nonHuman),
+          tone: role === 'secondary' ? 'muted' : 'accent'
+        };
+        actors.push(actorById[id]);
+      } else {
+        if (label) actorById[id].label = label;
+        if (role) {
+          actorById[id].role = role === 'secondary' ? 'secondary' : 'primary';
+          actorById[id].tone = role === 'secondary' ? 'muted' : 'accent';
+        }
+        if (nonHuman) actorById[id].nonHuman = true;
+      }
+      return actorById[id];
+    }
+
+    function ensureUc(id, label, tone) {
+      if (!ucById[id]) {
+        ucById[id] = { id: id, label: label || id, tone: normalizeTone(tone) };
+        usecases.push(ucById[id]);
+      } else {
+        if (label) ucById[id].label = label;
+        if (tone) ucById[id].tone = normalizeTone(tone);
+      }
+      return ucById[id];
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (!trimmed || trimmed.charAt(0) === '#') continue;
+      if (/^(?:type|dir|direction|title|caption)\s*:/i.test(trimmed)) continue;
+
+      const sysMatch = trimmed.match(/^system\s+(.+)$/i);
+      if (sysMatch) {
+        systemName = parseQuotedOrRaw(sysMatch[1].trim());
+        continue;
+      }
+
+      const actMatch = trimmed.match(/^actor\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[([^\]]+)\])?$/i);
+      if (actMatch) {
+        const flags = String(actMatch[3] || '').toLowerCase();
+        const role = flags.indexOf('secondary') !== -1 || flags.indexOf('secondaire') !== -1 ? 'secondary' : 'primary';
+        const nonHuman = flags.indexOf('system') !== -1 || flags.indexOf('materiel') !== -1 || flags.indexOf('nonhuman') !== -1;
+        ensureActor(actMatch[1], actMatch[2] ? actMatch[2].trim() : actMatch[1], role, nonHuman);
+        continue;
+      }
+
+      const ucMatch = trimmed.match(/^(?:uc|usecase)\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      if (ucMatch) {
+        ensureUc(ucMatch[1], ucMatch[2] ? ucMatch[2].trim() : ucMatch[1], ucMatch[3]);
+        continue;
+      }
+
+      const relMatch = trimmed.match(/^([A-Za-z0-9_.-]+)\s*(<\|--|--\|>|\.\.>|<--\.\.|--|->|-->)\s*([A-Za-z0-9_.-]+)(?:\s*:\s*(.+))?$/);
+      if (relMatch) {
+        let from = relMatch[1];
+        const op = relMatch[2];
+        let to = relMatch[3];
+        const label = relMatch[4] ? relMatch[4].trim() : '';
+        let kind = 'association';
+        if (op === '<|--') { const tmp = from; from = to; to = tmp; kind = 'generalization'; }
+        else if (op === '--|>') { kind = 'generalization'; }
+        else if (op === '..>') {
+          kind = /extend/i.test(label) ? 'extend' : (/include/i.test(label) ? 'include' : 'dependency');
+        } else if (op === '<--..') {
+          const tmp = from; from = to; to = tmp;
+          kind = /extend/i.test(label) ? 'extend' : (/include/i.test(label) ? 'include' : 'dependency');
+        }
+        if (!actorById[from] && !ucById[from]) {
+          if (actorById[to]) ensureActor(from, from, actorById[to].role, false);
+          else ensureUc(from, from);
+        }
+        if (!actorById[to] && !ucById[to]) {
+          if (actorById[from] && kind === 'generalization') ensureActor(to, to, actorById[from].role, false);
+          else ensureUc(to, to);
+        }
+        if (from !== to) {
+          relations.push({ from: from, to: to, kind: kind, label: label });
+        }
+      }
+    }
+
+    return {
+      type: 'usecase',
+      title: meta.title || systemName,
+      caption: meta.caption || '',
+      system: systemName,
+      actors: actors,
+      usecases: usecases,
+      relations: relations
+    };
+  }
+
+  /**
+   * Parse UML Package diagram DSL (`type: package`).
+   */
+  function parsePackageDsl(lines, meta) {
+    const packages = [];
+    const byId = Object.create(null);
+    const dependencies = [];
+    let current = null;
+
+    function ensure(id, label, tone) {
+      if (!byId[id]) {
+        byId[id] = { id: id, label: label || id, items: [], tone: normalizeTone(tone) };
+        packages.push(byId[id]);
+      } else {
+        if (label) byId[id].label = label;
+        if (tone) byId[id].tone = normalizeTone(tone);
+      }
+      return byId[id];
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.charAt(0) === '#') continue;
+      if (/^(?:type|dir|direction|title|caption)\s*:/i.test(trimmed)) continue;
+
+      const pkgMatch = trimmed.match(/^(?:pkg|package)\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      if (pkgMatch) {
+        current = ensure(pkgMatch[1], pkgMatch[2] ? pkgMatch[2].trim() : pkgMatch[1], pkgMatch[3]);
+        continue;
+      }
+
+      if (current && /^\s+/.test(raw) && !/\.\.>|--|->/.test(trimmed)) {
+        const cleaned = trimmed.replace(/^item\s*:\s*/i, '').trim();
+        if (cleaned) current.items.push(parseQuotedOrRaw(cleaned));
+        continue;
+      }
+
+      const depMatch = trimmed.match(/^([A-Za-z0-9_.-]+)\s*(\.\.>|-->|->)\s*([A-Za-z0-9_.-]+)(?:\s*:\s*(.+))?$/);
+      if (depMatch) {
+        current = null;
+        const from = depMatch[1];
+        const to = depMatch[3];
+        const label = depMatch[4] ? depMatch[4].trim() : '';
+        ensure(from);
+        ensure(to);
+        if (from !== to) {
+          const kind = /import/i.test(label) ? 'import' : (/access|acces/i.test(label) ? 'access' : (/merge/i.test(label) ? 'merge' : 'dependency'));
+          dependencies.push({ from: from, to: to, kind: kind, label: label || (kind !== 'dependency' ? '«' + kind + '»' : '') });
+        }
+      }
+    }
+
+    return {
+      type: 'package',
+      dir: meta.dir === 'TB' ? 'TB' : 'LR',
+      title: meta.title || '',
+      caption: meta.caption || '',
+      packages: packages,
+      dependencies: dependencies
+    };
+  }
+
+  /**
+   * Parse UML Activity diagram DSL (`type: activity`).
+   */
+  function parseActivityDsl(lines, meta) {
+    const lanes = [];
+    const laneById = Object.create(null);
+    const nodes = [];
+    const byId = Object.create(null);
+    const edges = [];
+    let currentLane = '';
+
+    function ensureLane(id, label) {
+      if (!laneById[id]) {
+        laneById[id] = { id: id, label: label || id };
+        lanes.push(laneById[id]);
+      } else if (label) {
+        laneById[id].label = label;
+      }
+      return id;
+    }
+
+    function ensureNode(id, kind, label, tone) {
+      if (!byId[id]) {
+        byId[id] = {
+          id: id,
+          kind: kind || 'action',
+          label: label != null ? label : id,
+          tone: normalizeTone(tone),
+          lane: currentLane
+        };
+        nodes.push(byId[id]);
+      } else {
+        if (kind) byId[id].kind = kind;
+        if (label != null && label !== '') byId[id].label = label;
+        if (tone) byId[id].tone = normalizeTone(tone);
+        if (!byId[id].lane && currentLane) byId[id].lane = currentLane;
+      }
+      return byId[id];
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (!trimmed || trimmed.charAt(0) === '#') continue;
+      if (/^(?:type|dir|direction|title|caption)\s*:/i.test(trimmed)) continue;
+
+      const laneMatch = trimmed.match(/^(?:lane|partition|swimlane)\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?$/i);
+      if (laneMatch) {
+        currentLane = ensureLane(laneMatch[1], laneMatch[2] ? laneMatch[2].trim() : laneMatch[1]);
+        continue;
+      }
+      if (/^endlane$/i.test(trimmed)) {
+        currentLane = '';
+        continue;
+      }
+
+      const ctrlSolo = trimmed.match(/^(start|end|flowend)(?:\s+([A-Za-z0-9_.-]+))?$/i);
+      if (ctrlSolo) {
+        const kw = ctrlSolo[1].toLowerCase();
+        const id = ctrlSolo[2] || kw;
+        ensureNode(id, kw, '', kw === 'start' ? 'accent' : 'default');
+        continue;
+      }
+
+      const nodeMatch = trimmed.match(/^(action|decision|merge|fork|join|object|buffer|datastore|exception)\s+([A-Za-z0-9_.-]+)(?:\s+"([^"]+)")?(?:\s*\[(\w+)\])?$/i);
+      if (nodeMatch) {
+        const kw = nodeMatch[1].toLowerCase();
+        const lbl = nodeMatch[3] != null ? nodeMatch[3].trim() : ((kw === 'fork' || kw === 'join' || kw === 'merge') ? '' : nodeMatch[2]);
+        ensureNode(nodeMatch[2], kw, lbl, nodeMatch[4] || (kw === 'exception' ? 'red' : (kw === 'object' || kw === 'buffer' || kw === 'datastore' ? 'amber' : 'default')));
+        continue;
+      }
+
+      const edgeMatch = trimmed.match(/^([A-Za-z0-9_.-]+)\s*(~>|-->|->)\s*([A-Za-z0-9_.-]+)(?:\s*:\s*(.+))?$/);
+      if (edgeMatch) {
+        const from = edgeMatch[1];
+        const op = edgeMatch[2];
+        const to = edgeMatch[3];
+        const label = edgeMatch[4] ? edgeMatch[4].trim() : '';
+        if (!byId[from]) ensureNode(from, (from === 'start' || from === 'end' || from === 'flowend') ? from : 'action', from === 'start' || from === 'end' || from === 'flowend' ? '' : from);
+        if (!byId[to]) ensureNode(to, (to === 'start' || to === 'end' || to === 'flowend') ? to : 'action', to === 'start' || to === 'end' || to === 'flowend' ? '' : to);
+        edges.push({
+          from: from,
+          to: to,
+          label: label,
+          exception: op === '~>',
+          dashed: op === '-->'
+        });
+      }
+    }
+
+    return {
+      type: 'activity',
+      dir: meta.dir === 'LR' ? 'LR' : 'TB',
+      title: meta.title || '',
+      caption: meta.caption || '',
+      lanes: lanes,
+      nodes: nodes,
+      edges: edges
     };
   }
 
@@ -642,8 +1084,12 @@
 
     if (meta.type === 'nested') return parseNestedDsl(lines, meta);
     if (meta.type === 'tree') return parseTreeDsl(lines, meta);
-    if (meta.type === 'class') return parseClassDsl(lines, meta);
+    if (meta.type === 'class' || meta.type === 'object') return parseClassDsl(lines, meta);
     if (meta.type === 'state') return parseStateDsl(lines, meta);
+    if (meta.type === 'sequence') return parseSequenceDsl(lines, meta);
+    if (meta.type === 'usecase' || meta.type === 'use-case') return parseUseCaseDsl(lines, meta);
+    if (meta.type === 'package') return parsePackageDsl(lines, meta);
+    if (meta.type === 'activity') return parseActivityDsl(lines, meta);
     return parseFlowDsl(lines, meta);
   }
 
@@ -708,14 +1154,146 @@
   function normalizeObjectSpec(obj) {
     if (!obj || typeof obj !== 'object') return null;
     const rawType = String(obj.type || '').toLowerCase().trim();
-    const type = rawType || (
-      Array.isArray(obj.participants) ? 'sequence'
-        : Array.isArray(obj.classes) ? 'class'
-          : (Array.isArray(obj.stack) || Array.isArray(obj.heap)) ? 'memory'
-            : Array.isArray(obj.states) ? 'state'
-              : Array.isArray(obj.boxes) ? 'nested'
-                : 'flow'
+    const type = (rawType === 'use-case' ? 'usecase' : (rawType === 'object' ? 'class' : rawType)) || (
+      Array.isArray(obj.actors) || Array.isArray(obj.usecases) ? 'usecase'
+        : Array.isArray(obj.packages) ? 'package'
+          : (Array.isArray(obj.lanes) || Array.isArray(obj.actions)) ? 'activity'
+            : Array.isArray(obj.participants) ? 'sequence'
+              : Array.isArray(obj.classes) ? 'class'
+                : (Array.isArray(obj.stack) || Array.isArray(obj.heap)) ? 'memory'
+                  : Array.isArray(obj.states) ? 'state'
+                    : Array.isArray(obj.boxes) ? 'nested'
+                      : 'flow'
     );
+    if (type === 'usecase') {
+      const actors = [];
+      const actorById = Object.create(null);
+      (Array.isArray(obj.actors) ? obj.actors : []).forEach(function (a, idx) {
+        if (typeof a === 'string' && a.trim()) a = { id: a.trim(), label: a.trim() };
+        if (!a || typeof a !== 'object') return;
+        const id = String(a.id != null ? a.id : (a.label || a.name || ('a' + idx))).trim();
+        if (!id || actorById[id]) return;
+        const role = String(a.role || 'primary').toLowerCase() === 'secondary' ? 'secondary' : 'primary';
+        actorById[id] = {
+          id: id,
+          label: String(a.label || a.name || id).trim(),
+          role: role,
+          nonHuman: Boolean(a.nonHuman || a.kind === 'system'),
+          tone: normalizeTone(a.tone || (role === 'secondary' ? 'muted' : 'accent'))
+        };
+        actors.push(actorById[id]);
+      });
+      const usecases = [];
+      const ucById = Object.create(null);
+      (Array.isArray(obj.usecases) ? obj.usecases : []).forEach(function (u, idx) {
+        if (typeof u === 'string' && u.trim()) u = { id: u.trim(), label: u.trim() };
+        if (!u || typeof u !== 'object') return;
+        const id = String(u.id != null ? u.id : (u.label || u.name || ('uc' + idx))).trim();
+        if (!id || ucById[id]) return;
+        ucById[id] = { id: id, label: String(u.label || u.name || id).trim(), tone: normalizeTone(u.tone) };
+        usecases.push(ucById[id]);
+      });
+      const relations = (Array.isArray(obj.relations) ? obj.relations : (Array.isArray(obj.edges) ? obj.edges : [])).map(function (r) {
+        if (!r || typeof r !== 'object') return null;
+        const from = String(r.from != null ? r.from : r.source || '').trim();
+        const to = String(r.to != null ? r.to : r.target || '').trim();
+        if (!from || !to || from === to) return null;
+        const rk = String(r.kind || r.type || 'association').toLowerCase().trim();
+        const kind = (rk === 'include' || rk === 'includes') ? 'include'
+          : (rk === 'extend' || rk === 'extends') ? 'extend'
+            : (rk === 'generalization' || rk === 'inherits') ? 'generalization'
+              : (rk === 'dependency' ? 'dependency' : 'association');
+        return { from: from, to: to, kind: kind, label: String(r.label || '').trim() };
+      }).filter(Boolean);
+      return {
+        type: 'usecase',
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        system: String(obj.system || obj.title || 'Système').trim(),
+        actors: actors,
+        usecases: usecases,
+        relations: relations
+      };
+    }
+    if (type === 'package') {
+      const packages = [];
+      const byId = Object.create(null);
+      (Array.isArray(obj.packages) ? obj.packages : []).forEach(function (p, idx) {
+        if (typeof p === 'string' && p.trim()) p = { id: p.trim(), label: p.trim() };
+        if (!p || typeof p !== 'object') return;
+        const id = String(p.id != null ? p.id : (p.label || p.name || ('pkg' + idx))).trim();
+        if (!id || byId[id]) return;
+        byId[id] = {
+          id: id,
+          label: String(p.label || p.name || id).trim(),
+          items: Array.isArray(p.items) ? p.items.filter(function (v) { return v != null && String(v).trim() !== ''; }).map(String) : [],
+          tone: normalizeTone(p.tone)
+        };
+        packages.push(byId[id]);
+      });
+      const dependencies = (Array.isArray(obj.dependencies) ? obj.dependencies : (Array.isArray(obj.relations) ? obj.relations : (Array.isArray(obj.edges) ? obj.edges : []))).map(function (d) {
+        if (!d || typeof d !== 'object') return null;
+        const from = String(d.from != null ? d.from : d.source || '').trim();
+        const to = String(d.to != null ? d.to : d.target || '').trim();
+        if (!from || !to || from === to) return null;
+        const dk = String(d.kind || d.type || 'dependency').toLowerCase().trim();
+        const kind = (dk === 'import' || dk === 'access' || dk === 'merge') ? dk : 'dependency';
+        return { from: from, to: to, kind: kind, label: String(d.label || (kind !== 'dependency' ? '«' + kind + '»' : '')).trim() };
+      }).filter(Boolean);
+      return {
+        type: 'package',
+        dir: normalizeDirection(obj.dir || obj.direction || 'LR'),
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        packages: packages,
+        dependencies: dependencies
+      };
+    }
+    if (type === 'activity') {
+      const lanes = (Array.isArray(obj.lanes) ? obj.lanes : (Array.isArray(obj.partitions) ? obj.partitions : [])).map(function (l, idx) {
+        if (typeof l === 'string' && l.trim()) return { id: l.trim(), label: l.trim() };
+        if (!l || typeof l !== 'object') return null;
+        const id = String(l.id || l.label || l.name || ('lane' + idx)).trim();
+        return { id: id, label: String(l.label || l.name || id).trim() };
+      }).filter(Boolean);
+      const rawNodes = Array.isArray(obj.nodes) ? obj.nodes : (Array.isArray(obj.actions) ? obj.actions : []);
+      const nodes = rawNodes.map(function (n, idx) {
+        if (typeof n === 'string' && n.trim()) return { id: n.trim(), kind: 'action', label: n.trim(), tone: 'default', lane: '' };
+        if (!n || typeof n !== 'object') return null;
+        const id = String(n.id != null ? n.id : (n.label || ('a' + idx))).trim();
+        const kind = String(n.kind || 'action').toLowerCase().trim();
+        return {
+          id: id,
+          kind: kind,
+          label: n.label != null ? String(n.label).trim() : ((kind === 'start' || kind === 'end' || kind === 'flowend' || kind === 'fork' || kind === 'join' || kind === 'merge') ? '' : id),
+          tone: normalizeTone(n.tone),
+          lane: n.lane ? String(n.lane).trim() : (n.partition ? String(n.partition).trim() : '')
+        };
+      }).filter(Boolean);
+      const rawEdges = Array.isArray(obj.edges) ? obj.edges : (Array.isArray(obj.transitions) ? obj.transitions : []);
+      const edges = rawEdges.map(function (e) {
+        if (!e || typeof e !== 'object') return null;
+        const from = String(e.from != null ? e.from : e.source || '').trim();
+        const to = String(e.to != null ? e.to : e.target || '').trim();
+        if (!from || !to) return null;
+        return {
+          from: from,
+          to: to,
+          label: String(e.label || e.guard || '').trim(),
+          exception: Boolean(e.exception),
+          dashed: Boolean(e.dashed)
+        };
+      }).filter(Boolean);
+      return {
+        type: 'activity',
+        dir: normalizeDirection(obj.dir || obj.direction || 'TB'),
+        title: obj.title ? String(obj.title) : '',
+        caption: obj.caption ? String(obj.caption) : '',
+        lanes: lanes,
+        nodes: nodes,
+        edges: edges
+      };
+    }
     if (type === 'nested') {
       const rawBoxes = Array.isArray(obj.boxes) ? obj.boxes : (obj.root ? [obj.root] : []);
       return {
@@ -744,7 +1322,7 @@
         const label = String(p.label != null ? p.label : (p.name || p.title || id)).trim() || id;
         const sub = String(p.sublabel || p.subtitle || p.sub || '').trim();
         if (!byId[id]) {
-          byId[id] = { id: id, label: label, sub: sub, tone: normalizeTone(p.tone) };
+          byId[id] = { id: id, label: label, sub: sub, tone: normalizeTone(p.tone), actor: Boolean(p.actor), destroyAt: Number.isInteger(p.destroyAt) ? p.destroyAt : -1 };
           participants.push(byId[id]);
         }
       });
@@ -761,10 +1339,14 @@
       const messages = [];
       rawMsgs.forEach(function (m) {
         if (!m || typeof m !== 'object') return;
+        const rawKind = String(m.kind || m.type || '').toLowerCase().trim();
+        if (rawKind === 'ref') {
+          messages.push({ from: '', to: '', label: String(m.label || m.text || 'ref').trim(), kind: 'ref', note: '', refTargets: Array.isArray(m.targets) ? m.targets.map(String) : [] });
+          return;
+        }
         const from = ensureParticipant(m.from != null ? m.from : m.source);
         const to = ensureParticipant(m.to != null ? m.to : m.target);
         if (!from || !to) return;
-        const rawKind = String(m.kind || m.type || '').toLowerCase().trim();
         const kind = rawKind === 'return' || rawKind === 'reply' || m.dashed ? 'return'
           : (rawKind === 'async' ? 'async' : 'sync');
         messages.push({
@@ -775,12 +1357,25 @@
           note: m.note ? String(m.note).trim() : ''
         });
       });
+      const fragments = (Array.isArray(obj.fragments) ? obj.fragments : []).map(function (f) {
+        if (!f || typeof f !== 'object') return null;
+        return {
+          kind: String(f.kind || f.operator || 'alt').toLowerCase().trim(),
+          guard: String(f.guard || f.label || '').trim(),
+          startIdx: Math.max(0, Number(f.startIdx != null ? f.startIdx : (f.from != null ? f.from : 0))),
+          endIdx: Math.max(0, Number(f.endIdx != null ? f.endIdx : (f.to != null ? f.to : messages.length - 1))),
+          sections: Array.isArray(f.sections) ? f.sections.map(function (sec) {
+            return { idx: Number(sec.idx || 0), guard: String(sec.guard || sec.label || '').trim() };
+          }) : []
+        };
+      }).filter(Boolean);
       return {
         type: 'sequence',
         title: obj.title ? String(obj.title) : '',
         caption: obj.caption ? String(obj.caption) : '',
         participants: participants,
-        messages: messages
+        messages: messages,
+        fragments: fragments
       };
     }
     if (type === 'class') {
@@ -795,7 +1390,17 @@
           : (Array.isArray(c.attributes) ? c.attributes.filter(function (v) { return v != null && String(v).trim() !== ''; }).map(String) : []);
         const methods = Array.isArray(c.methods) ? c.methods.filter(function (v) { return v != null && String(v).trim() !== ''; }).map(String) : [];
         if (!byId[id]) {
-          byId[id] = { id: id, name: name, stereotype: stereo, fields: fields, methods: methods, tone: normalizeTone(c.tone) };
+          byId[id] = {
+            id: id,
+            name: name,
+            stereotype: stereo,
+            fields: fields,
+            methods: methods,
+            tone: normalizeTone(c.tone),
+            instance: Boolean(c.instance || rawType === 'object'),
+            abstract: Boolean(c.abstract || stereo.toLowerCase() === 'abstract'),
+            isNote: Boolean(c.isNote || c.kind === 'note')
+          };
           classes.push(byId[id]);
         }
       });
@@ -821,13 +1426,16 @@
             : (rawKind === 'composition' || rawKind === 'composed') ? 'composition'
               : (rawKind === 'aggregation' || rawKind === 'aggregates') ? 'aggregation'
                 : (rawKind === 'uses' || rawKind === 'dependency' || rawKind === 'depends') ? 'uses'
-                  : 'association';
+                  : (rawKind === 'assoc' || rawKind === 'note') ? 'assoc'
+                    : (rawKind === 'navigable' ? 'navigable' : 'association');
         relations.push({
           from: from,
           to: to,
           kind: kind,
           label: String(r.label || '').trim(),
-          multiplicity: String(r.multiplicity || '').trim()
+          multiplicity: String(r.multiplicity || '').trim(),
+          fromCard: String(r.fromCard || r.sourceMultiplicity || '').trim(),
+          toCard: String(r.toCard || r.targetMultiplicity || '').trim()
         });
       });
       return {
@@ -906,6 +1514,8 @@
             id: id,
             label: label,
             sub: sub,
+            internals: Array.isArray(s.internals) ? s.internals.filter(Boolean).map(String) : [],
+            kind: String(s.kind || 'state').toLowerCase().trim(),
             initial: Boolean(s.initial || s.start),
             final: Boolean(s.final || s.end || s.terminal),
             tone: normalizeTone(s.tone)
@@ -936,13 +1546,23 @@
           dashed: Boolean(t.dashed)
         });
       });
+      const groups = (Array.isArray(obj.groups) ? obj.groups : []).map(function (g, idx) {
+        if (!g || typeof g !== 'object' || !Array.isArray(g.states)) return null;
+        return {
+          id: String(g.id || ('sg' + idx)),
+          label: String(g.label || g.title || '').trim(),
+          tone: normalizeTone(g.tone || 'muted'),
+          states: g.states.map(String).filter(function (sid) { return Boolean(byId[sid]); })
+        };
+      }).filter(function (g) { return g && g.states.length; });
       return {
         type: 'state',
         dir: normalizeDirection(obj.dir || obj.direction || 'LR'),
         title: obj.title ? String(obj.title) : '',
         caption: obj.caption ? String(obj.caption) : '',
         states: states,
-        transitions: transitions
+        transitions: transitions,
+        groups: groups
       };
     }
     const nodes = [];
@@ -1057,14 +1677,30 @@
       return { valid: false, reason: 'Objet JSON attendu.' };
     }
     const rawType = String(obj.type || '').toLowerCase().trim();
-    const type = rawType || (
-      Array.isArray(obj.participants) ? 'sequence'
-        : Array.isArray(obj.classes) ? 'class'
-          : (Array.isArray(obj.stack) || Array.isArray(obj.heap)) ? 'memory'
-            : Array.isArray(obj.states) ? 'state'
-              : Array.isArray(obj.boxes) ? 'nested'
-                : 'flow'
+    const type = (rawType === 'use-case' ? 'usecase' : (rawType === 'object' ? 'class' : rawType)) || (
+      Array.isArray(obj.actors) || Array.isArray(obj.usecases) ? 'usecase'
+        : Array.isArray(obj.packages) ? 'package'
+          : (Array.isArray(obj.lanes) || Array.isArray(obj.actions)) ? 'activity'
+            : Array.isArray(obj.participants) ? 'sequence'
+              : Array.isArray(obj.classes) ? 'class'
+                : (Array.isArray(obj.stack) || Array.isArray(obj.heap)) ? 'memory'
+                  : Array.isArray(obj.states) ? 'state'
+                    : Array.isArray(obj.boxes) ? 'nested'
+                      : 'flow'
     );
+    if (type === 'usecase') {
+      if (!Array.isArray(obj.usecases) || !obj.usecases.length) return { valid: false, reason: 'Champ "usecases" manquant ou vide.' };
+      return { valid: true };
+    }
+    if (type === 'package') {
+      if (!Array.isArray(obj.packages) || !obj.packages.length) return { valid: false, reason: 'Champ "packages" manquant ou vide.' };
+      return { valid: true };
+    }
+    if (type === 'activity') {
+      const nodes = Array.isArray(obj.nodes) ? obj.nodes : (Array.isArray(obj.actions) ? obj.actions : null);
+      if (!nodes || !nodes.length) return { valid: false, reason: 'Champ "nodes" ou "actions" manquant ou vide.' };
+      return { valid: true };
+    }
     if (type === 'nested') {
       const boxes = Array.isArray(obj.boxes) ? obj.boxes : (obj.root ? [obj.root] : null);
       if (!boxes || !boxes.length) return { valid: false, reason: 'Champ "boxes" manquant ou vide.' };
@@ -2480,16 +3116,28 @@
       };
     });
 
-    // Compute message Y positions
+    // Compute message Y positions (accounting for fragment headers & else dividers)
+    const frags = Array.isArray(spec.fragments) ? spec.fragments : [];
+    const fragStartMap = Object.create(null);
+    const fragElseMap = Object.create(null);
+    frags.forEach(function (f) {
+      fragStartMap[f.startIdx] = (fragStartMap[f.startIdx] || 0) + 1;
+      (f.sections || []).forEach(function (sec) {
+        fragElseMap[sec.idx] = (fragElseMap[sec.idx] || 0) + 1;
+      });
+    });
+
     let curY = maxHeadH + topMargin + 18;
     const msgY = [];
     msgs.forEach(function (m, idx) {
+      if (fragStartMap[idx]) curY += fragStartMap[idx] * 26;
+      if (fragElseMap[idx]) curY += fragElseMap[idx] * 24;
       msgY.push(curY);
-      const baseH = m.from === m.to ? selfRowH : msgRowH;
+      const baseH = m.kind === 'ref' ? 54 : (m.from === m.to ? selfRowH : msgRowH);
       const noteDim = msgNotes[idx];
       curY += baseH + (noteDim ? (noteDim.h + 16) : 0);
     });
-    const lifelineEndY = Math.max(maxHeadH + 80, curY + botMargin);
+    const lifelineEndY = Math.max(maxHeadH + 80, curY + botMargin + (frags.length ? 16 : 0));
 
     // Compute activation spans per participant
     const activations = [];
@@ -2513,6 +3161,7 @@
 
     let lifelinesSvg = '';
     let headersSvg = '';
+    let fragmentsSvg = '';
     let activationsSvg = '';
     let arrowsSvg = '';
     let labelsSvg = '';
@@ -2521,29 +3170,83 @@
     pMetrics.forEach(function (pm) {
       const x = Math.round(pm.cx - pm.w / 2);
       const y = Math.round((maxHeadH - pm.h) / 2);
+      const endY = (pm.p.destroyAt != null && pm.p.destroyAt >= 0 && msgY[pm.p.destroyAt] != null)
+        ? (msgY[pm.p.destroyAt] + 22)
+        : lifelineEndY;
       bounds.expand(x, y, x + pm.w, lifelineEndY + 26);
 
-      lifelinesSvg += '<line x1="' + pm.cx + '" y1="' + (y + pm.h) + '" x2="' + pm.cx + '" y2="' + lifelineEndY + '" class="dg-seq-lifeline"/>';
+      lifelinesSvg += '<line x1="' + pm.cx + '" y1="' + (y + pm.h) + '" x2="' + pm.cx + '" y2="' + endY + '" class="dg-seq-lifeline"/>';
+      if (endY < lifelineEndY) {
+        const dx = 8;
+        lifelinesSvg += '<path d="M ' + (pm.cx - dx) + ' ' + (endY - dx) + ' L ' + (pm.cx + dx) + ' ' + (endY + dx) + ' M ' + (pm.cx + dx) + ' ' + (endY - dx) + ' L ' + (pm.cx - dx) + ' ' + (endY + dx) + '" class="dg-edge"/>';
+      }
 
-      // Top participant card
+      // Top participant card (or actor stickman header)
       headersSvg += '<g class="dg-node dg-tone-' + pm.p.tone + '">';
-      headersSvg += '<rect x="' + x + '" y="' + y + '" width="' + pm.w + '" height="' + pm.h + '" rx="6" class="dg-box"/>';
-      if (pm.p.sub) {
-        headersSvg += '<text x="' + pm.cx + '" y="' + (y + 22) + '" text-anchor="middle" class="dg-title">' + escapeXml(pm.p.label) + '</text>';
-        headersSvg += '<text x="' + pm.cx + '" y="' + (y + 40) + '" text-anchor="middle" class="dg-sub">' + escapeXml(pm.p.sub) + '</text>';
+      if (pm.p.actor) {
+        const ay = y - 10;
+        headersSvg += '<circle cx="' + pm.cx + '" cy="' + (ay + 8) + '" r="6.5" class="dg-box"/>';
+        headersSvg += '<line x1="' + pm.cx + '" y1="' + (ay + 15) + '" x2="' + pm.cx + '" y2="' + (ay + 30) + '" class="dg-edge"/>';
+        headersSvg += '<line x1="' + (pm.cx - 10) + '" y1="' + (ay + 20) + '" x2="' + (pm.cx + 10) + '" y2="' + (ay + 20) + '" class="dg-edge"/>';
+        headersSvg += '<line x1="' + pm.cx + '" y1="' + (ay + 30) + '" x2="' + (pm.cx - 8) + '" y2="' + (ay + 40) + '" class="dg-edge"/>';
+        headersSvg += '<line x1="' + pm.cx + '" y1="' + (ay + 30) + '" x2="' + (pm.cx + 8) + '" y2="' + (ay + 40) + '" class="dg-edge"/>';
+        headersSvg += '<text x="' + pm.cx + '" y="' + (y + pm.h - 2) + '" text-anchor="middle" class="dg-title">' + escapeXml(pm.p.label) + '</text>';
+        bounds.expand(pm.cx - pm.w / 2, ay, pm.cx + pm.w / 2, y + pm.h);
       } else {
-        headersSvg += '<text x="' + pm.cx + '" y="' + Math.round(y + pm.h / 2 + 5) + '" text-anchor="middle" class="dg-title">' + escapeXml(pm.p.label) + '</text>';
+        headersSvg += '<rect x="' + x + '" y="' + y + '" width="' + pm.w + '" height="' + pm.h + '" rx="6" class="dg-box"/>';
+        if (pm.p.sub) {
+          headersSvg += '<text x="' + pm.cx + '" y="' + (y + 22) + '" text-anchor="middle" class="dg-title">' + escapeXml(pm.p.label) + '</text>';
+          headersSvg += '<text x="' + pm.cx + '" y="' + (y + 40) + '" text-anchor="middle" class="dg-sub">' + escapeXml(pm.p.sub) + '</text>';
+        } else {
+          headersSvg += '<text x="' + pm.cx + '" y="' + Math.round(y + pm.h / 2 + 5) + '" text-anchor="middle" class="dg-title">' + escapeXml(pm.p.label) + '</text>';
+        }
       }
       headersSvg += '</g>';
 
-      // Compact bottom participant pill
-      const footW = Math.min(pm.w, Math.max(76, measureText(pm.p.label, 11.5, false, true) + 22));
-      const fx = Math.round(pm.cx - footW / 2);
-      headersSvg += '<g class="dg-node dg-tone-' + pm.p.tone + '">';
-      headersSvg += '<rect x="' + fx + '" y="' + lifelineEndY + '" width="' + footW + '" height="24" rx="5" class="dg-box dg-seq-foot"/>';
-      headersSvg += '<text x="' + pm.cx + '" y="' + (lifelineEndY + 16) + '" text-anchor="middle" class="dg-sub">' + escapeXml(pm.p.label) + '</text>';
-      headersSvg += '</g>';
+      if (endY === lifelineEndY) {
+        const footW = Math.min(pm.w, Math.max(76, measureText(pm.p.label, 11.5, false, true) + 22));
+        const fx = Math.round(pm.cx - footW / 2);
+        headersSvg += '<g class="dg-node dg-tone-' + pm.p.tone + '">';
+        headersSvg += '<rect x="' + fx + '" y="' + lifelineEndY + '" width="' + footW + '" height="24" rx="5" class="dg-box dg-seq-foot"/>';
+        headersSvg += '<text x="' + pm.cx + '" y="' + (lifelineEndY + 16) + '" text-anchor="middle" class="dg-sub">' + escapeXml(pm.p.label) + '</text>';
+        headersSvg += '</g>';
+      }
     });
+
+    // Combined fragments (alt, opt, loop, par, break, critical)
+    if (frags.length && pMetrics.length) {
+      const leftX = pMetrics[0].cx - Math.round(pMetrics[0].w / 2) - 12;
+      const rightX = pMetrics[pMetrics.length - 1].cx + Math.round(pMetrics[pMetrics.length - 1].w / 2) + 12;
+      frags.forEach(function (f, fi) {
+        const si = Math.max(0, Math.min(msgs.length - 1, f.startIdx));
+        const ei = Math.max(si, Math.min(msgs.length - 1, f.endIdx));
+        if (msgY[si] == null) return;
+        const inset = (fi % 3) * 6;
+        const fx = leftX + inset;
+        const fw = Math.max(120, rightX - leftX - inset * 2);
+        const fy = msgY[si] - 32;
+        const fy2 = (msgY[ei] != null ? msgY[ei] : msgY[si]) + 28;
+        const fh = Math.max(48, fy2 - fy);
+        const tagW = Math.max(44, measureText(f.kind, 11, true, true) + 18);
+        const tagH = 20;
+        fragmentsSvg += '<g class="dg-seq-frag">';
+        fragmentsSvg += '<rect x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '" rx="4" class="dg-seq-frag-box"/>';
+        fragmentsSvg += '<path d="M ' + fx + ' ' + fy + ' H ' + (fx + tagW) + ' V ' + (fy + tagH - 6) + ' L ' + (fx + tagW - 6) + ' ' + (fy + tagH) + ' H ' + fx + ' Z" class="dg-seq-frag-tab"/>';
+        fragmentsSvg += '<text x="' + (fx + 8) + '" y="' + (fy + 14) + '" text-anchor="start" class="dg-seq-frag-op">' + escapeXml(f.kind) + '</text>';
+        if (f.guard) {
+          fragmentsSvg += '<text x="' + (fx + tagW + 10) + '" y="' + (fy + 14) + '" text-anchor="start" class="dg-seq-frag-guard">' + escapeXml(f.guard) + '</text>';
+        }
+        (f.sections || []).forEach(function (sec) {
+          const sy = (msgY[sec.idx] != null ? msgY[sec.idx] : fy2) - 24;
+          fragmentsSvg += '<line x1="' + fx + '" y1="' + sy + '" x2="' + (fx + fw) + '" y2="' + sy + '" class="dg-seq-frag-div"/>';
+          if (sec.guard) {
+            fragmentsSvg += '<text x="' + (fx + 10) + '" y="' + (sy + 14) + '" text-anchor="start" class="dg-seq-frag-guard">' + escapeXml(sec.guard) + '</text>';
+          }
+        });
+        fragmentsSvg += '</g>';
+        bounds.expand(fx - 4, fy - 4, fx + fw + 4, fy + fh + 4);
+      });
+    }
 
     // Activation bars
     activations.forEach(function (act) {
@@ -2556,6 +3259,22 @@
 
     // Messages
     msgs.forEach(function (m, idx) {
+      if (m.kind === 'ref') {
+        const y = msgY[idx];
+        const rx1 = pMetrics[0].cx - Math.round(pMetrics[0].w / 2) + 8;
+        const rx2 = pMetrics[pMetrics.length - 1].cx + Math.round(pMetrics[pMetrics.length - 1].w / 2) - 8;
+        const rw = Math.max(140, rx2 - rx1);
+        const rh = 38;
+        const ry = y - 16;
+        fragmentsSvg += '<g class="dg-seq-frag dg-seq-ref">';
+        fragmentsSvg += '<rect x="' + rx1 + '" y="' + ry + '" width="' + rw + '" height="' + rh + '" rx="4" class="dg-box"/>';
+        fragmentsSvg += '<path d="M ' + rx1 + ' ' + ry + ' H ' + (rx1 + 38) + ' V ' + (ry + 14) + ' L ' + (rx1 + 32) + ' ' + (ry + 20) + ' H ' + rx1 + ' Z" class="dg-seq-frag-tab"/>';
+        fragmentsSvg += '<text x="' + (rx1 + 8) + '" y="' + (ry + 14) + '" text-anchor="start" class="dg-seq-frag-op">ref</text>';
+        fragmentsSvg += '<text x="' + Math.round(rx1 + rw / 2) + '" y="' + (ry + 24) + '" text-anchor="middle" class="dg-title">' + escapeXml(m.label) + '</text>';
+        fragmentsSvg += '</g>';
+        bounds.expand(rx1, ry, rx1 + rw, ry + rh);
+        return;
+      }
       const i1 = pIdxById[m.from];
       const i2 = pIdxById[m.to];
       if (i1 == null || i2 == null) return;
@@ -2634,6 +3353,7 @@
     const inner =
       makeDefs(uid) +
       '<g class="dg-seq-lifelines">' + lifelinesSvg + '</g>' +
+      '<g class="dg-seq-fragments">' + fragmentsSvg + '</g>' +
       '<g class="dg-seq-activations">' + activationsSvg + '</g>' +
       '<g class="edges dg-edges">' + arrowsSvg + '</g>' +
       '<g class="nodes dg-nodes">' + headersSvg + '</g>' +
@@ -2919,19 +3639,24 @@
       const dstCx = Math.round(dst.x + dst.w / 2);
       const dstCy = Math.round(dst.y + dst.h / 2);
 
-      const dashed = (r.kind === 'implements' || r.kind === 'uses') ? ' stroke-dasharray="5 4"' : '';
+      const dashed = (r.kind === 'implements' || r.kind === 'uses' || r.kind === 'assoc') ? ' stroke-dasharray="5 4"' : '';
       let markers = '';
       if (r.kind === 'extends' || r.kind === 'implements') {
         markers = ' marker-end="url(#' + uid + '-triangle-hollow)"';
       } else if (r.kind === 'composition') {
-        markers = ' marker-start="url(#' + uid + '-diamond-filled)" marker-end="url(#' + uid + '-arrow-open)"';
+        markers = ' marker-start="url(#' + uid + '-diamond-filled)"';
       } else if (r.kind === 'aggregation') {
-        markers = ' marker-start="url(#' + uid + '-diamond-hollow)" marker-end="url(#' + uid + '-arrow-open)"';
-      } else {
+        markers = ' marker-start="url(#' + uid + '-diamond-hollow)"';
+      } else if (r.kind === 'uses' || r.kind === 'navigable') {
         markers = ' marker-end="url(#' + uid + '-arrow-open)"';
+      } else if (r.kind === 'assoc') {
+        markers = '';
+      } else {
+        markers = '';
       }
 
-      const pillText = [r.label, r.multiplicity].filter(Boolean).join(' ');
+      const cardJoined = (r.fromCard || r.toCard) ? ((r.fromCard || '') + (r.fromCard && r.toCard ? ' · ' : '') + (r.toCard || '')) : r.multiplicity;
+      const pillText = [r.label, cardJoined].filter(Boolean).join(' ');
       let d = '';
       let pillX = 0;
       let pillY = 0;
@@ -3038,7 +3763,21 @@
       const cx = Math.round(x + w / 2);
       bounds.expand(x, y, x + w, y + h);
 
-      nodesSvg += '<g class="dg-node dg-uml-class dg-tone-' + c.tone + '">';
+      nodesSvg += '<g class="dg-node dg-uml-class dg-tone-' + c.tone + (c.instance ? ' is-instance' : '') + (c.abstract ? ' is-abstract' : '') + '">';
+      if (c.isNote) {
+        const fold = 12;
+        nodesSvg += '<path d="M ' + x + ' ' + y + ' L ' + (x + w - fold) + ' ' + y + ' L ' + (x + w) + ' ' + (y + fold) + ' L ' + (x + w) + ' ' + (y + h) + ' L ' + x + ' ' + (y + h) + ' Z" class="dg-seq-note-box"/>';
+        nodesSvg += '<path d="M ' + (x + w - fold) + ' ' + y + ' L ' + (x + w - fold) + ' ' + (y + fold) + ' L ' + (x + w) + ' ' + (y + fold) + '" class="dg-divider" fill="none"/>';
+        let ny = y + 20;
+        nodesSvg += '<text x="' + (x + d.padX) + '" y="' + ny + '" text-anchor="start" class="dg-seq-note-text" font-weight="600">' + escapeXml(c.name) + '</text>';
+        ny += 18;
+        c.fields.forEach(function (fld) {
+          nodesSvg += '<text x="' + (x + d.padX) + '" y="' + ny + '" text-anchor="start" class="dg-seq-note-text">' + escapeXml(fld) + '</text>';
+          ny += d.rowH;
+        });
+        nodesSvg += '</g>';
+        return;
+      }
       nodesSvg += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" class="dg-box"/>';
       // Header tinted band
       nodesSvg += '<path d="M ' + x + ' ' + (y + 6) + ' Q ' + x + ' ' + y + ' ' + (x + 6) + ' ' + y + ' L ' + (x + w - 6) + ' ' + y + ' Q ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + 6) + ' L ' + (x + w) + ' ' + (y + d.headH) + ' L ' + x + ' ' + (y + d.headH) + ' Z" class="dg-uml-head"/>';
@@ -3050,14 +3789,18 @@
       } else {
         ty += 7;
       }
-      nodesSvg += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" class="dg-title">' + escapeXml(c.name) + '</text>';
+      const titleDeco = c.instance ? ' text-decoration="underline"' : '';
+      const titleStyle = c.abstract ? ' font-style="italic"' : '';
+      nodesSvg += '<text x="' + cx + '" y="' + ty + '" text-anchor="middle" class="dg-title"' + titleDeco + titleStyle + '>' + escapeXml(c.name) + '</text>';
 
       let curY = y + d.headH;
       if (c.fields.length) {
         nodesSvg += '<line x1="' + x + '" y1="' + curY + '" x2="' + (x + w) + '" y2="' + curY + '" class="dg-divider"/>';
         let fy = curY + 21;
         c.fields.forEach(function (fld) {
-          nodesSvg += '<text x="' + (x + d.padX) + '" y="' + fy + '" text-anchor="start" class="dg-item">' + escapeXml(fld) + '</text>';
+          const isStatic = /\{static\}/i.test(fld);
+          const clean = fld.replace(/\s*\{static\}\s*/gi, '').trim();
+          nodesSvg += '<text x="' + (x + d.padX) + '" y="' + fy + '" text-anchor="start" class="dg-item"' + (isStatic ? ' text-decoration="underline"' : '') + '>' + escapeXml(clean) + '</text>';
           fy += d.rowH;
         });
         curY += d.fieldsH;
@@ -3066,7 +3809,10 @@
         nodesSvg += '<line x1="' + x + '" y1="' + curY + '" x2="' + (x + w) + '" y2="' + curY + '" class="dg-divider"/>';
         let my = curY + 21;
         c.methods.forEach(function (meth) {
-          nodesSvg += '<text x="' + (x + d.padX) + '" y="' + my + '" text-anchor="start" class="dg-item">' + escapeXml(meth) + '</text>';
+          const isStatic = /\{static\}/i.test(meth);
+          const isAbstract = /\{abstract\}/i.test(meth);
+          const clean = meth.replace(/\s*\{(?:static|abstract)\}\s*/gi, '').trim();
+          nodesSvg += '<text x="' + (x + d.padX) + '" y="' + my + '" text-anchor="start" class="dg-item"' + (isStatic ? ' text-decoration="underline"' : '') + (isAbstract ? ' font-style="italic"' : '') + '>' + escapeXml(clean) + '</text>';
           my += d.rowH;
         });
       }
@@ -3332,20 +4078,26 @@
       dir: spec.dir || 'LR',
       title: spec.title,
       nodes: states.map(function (s) {
+        const shape = s.kind === 'decision' ? 'diamond' : (s.kind === 'history' || s.kind === 'junction' ? 'circle' : 'pill');
+        const items = Array.isArray(s.internals) ? s.internals : [];
         return {
           id: s.id,
-          label: s.label,
+          label: s.kind === 'history' ? (s.label || 'H') : s.label,
           sub: s.sub ? [s.sub] : [],
-          items: [],
+          items: items,
           note: '',
           tone: s.tone,
-          shape: 'pill',
+          shape: shape,
           pos: null,
           _initial: s.initial,
-          _final: s.final
+          _final: s.final,
+          _kind: s.kind || 'state'
         };
       }),
-      edges: regularEdges
+      edges: regularEdges,
+      groups: (Array.isArray(spec.groups) ? spec.groups : []).map(function (g) {
+        return { id: g.id, label: g.label, nodes: g.states || [], tone: g.tone || 'muted' };
+      })
     };
 
     const layout = layoutFlow(flowSpec);
@@ -3418,12 +4170,545 @@
       }
     });
 
+    // Render composite super-state groups if present
+    let groupsSvg = '';
+    (flowSpec.groups || []).forEach(function (g) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      (g.nodes || []).forEach(function (nid) {
+        const info = layout.byId[nid];
+        if (!info) return;
+        minX = Math.min(minX, info.x);
+        minY = Math.min(minY, info.y);
+        maxX = Math.max(maxX, info.x + info.w);
+        maxY = Math.max(maxY, info.y + info.h);
+      });
+      if (!isFinite(minX)) return;
+      const pad = 20;
+      const topPad = g.label ? 36 : 20;
+      const gx = minX - pad;
+      const gy = minY - topPad;
+      const gw = (maxX - minX) + pad * 2;
+      const gh = (maxY - minY) + topPad + pad;
+      groupsSvg += '<g class="dg-group dg-tone-' + normalizeTone(g.tone) + '">';
+      groupsSvg += '<rect x="' + gx + '" y="' + gy + '" width="' + gw + '" height="' + gh + '" rx="10" class="dg-group-box"/>';
+      if (g.label) {
+        groupsSvg += '<text x="' + (gx + 12) + '" y="' + (gy + 20) + '" text-anchor="start" class="dg-uml-stereo">' + escapeXml(g.label) + '</text>';
+      }
+      groupsSvg += '</g>';
+      bounds.expand(gx, gy, gx + gw, gy + gh);
+    });
+
     const inner =
       makeDefs(uid) +
+      '<g class="groups dg-groups">' + groupsSvg + '</g>' +
       '<g class="edges dg-edges">' + edgePaths.join('') + '</g>' +
       '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
       '<g class="labels dg-labels">' + labelPills.join('') + '</g>';
     return wrapSvg(inner, bounds, 24, spec.title || 'Diagramme d\'états');
+  }
+
+  /* ------------------------------------------------------------------------
+     9b. UML Use Case Diagram Renderer (`type: usecase`)
+     ------------------------------------------------------------------------ */
+
+  function renderUseCaseDiagram(spec, uid) {
+    const actors = spec.actors || [];
+    const usecases = spec.usecases || [];
+    const rels = spec.relations || [];
+    if (!usecases.length && !actors.length) return '';
+
+    const bounds = createBounds();
+    const leftActors = actors.filter(function (a) { return a.role !== 'secondary'; });
+    const rightActors = actors.filter(function (a) { return a.role === 'secondary'; });
+
+    const ucCols = usecases.length >= 6 ? 2 : 1;
+    const ucMetrics = usecases.map(function (u) {
+      const tw = measureText(u.label, 12.5, false, true);
+      const rx = Math.max(66, Math.min(138, Math.ceil(tw / 2 + 24)));
+      const ry = 24;
+      return { u: u, rx: rx, ry: ry, cx: 0, cy: 0 };
+    });
+
+    const colMaxRx = [0, 0];
+    const perCol = Math.ceil(ucMetrics.length / ucCols);
+    ucMetrics.forEach(function (um, i) {
+      const col = ucCols === 2 && i >= perCol ? 1 : 0;
+      um.col = col;
+      if (um.rx > colMaxRx[col]) colMaxRx[col] = um.rx;
+    });
+
+    const colGapX = 96;
+    const rowGapY = 66;
+    const sysPadX = 36;
+    const sysTop = 44;
+    const sysPadBot = 28;
+    const leftActorX = leftActors.length ? 64 : 0;
+    const sysX = leftActors.length ? 185 : 24;
+    const sysW = ucCols === 2
+      ? (sysPadX * 2 + colMaxRx[0] * 2 + colGapX + colMaxRx[1] * 2)
+      : (sysPadX * 2 + Math.max(150, colMaxRx[0] * 2));
+    const maxRows = Math.max(1, perCol);
+    const sysH = sysTop + maxRows * rowGapY + sysPadBot;
+
+    const colCurRow = [0, 0];
+    const posById = Object.create(null);
+    ucMetrics.forEach(function (um) {
+      const c = um.col;
+      const r = colCurRow[c]++;
+      um.cx = c === 0
+        ? (sysX + sysPadX + colMaxRx[0])
+        : (sysX + sysPadX + colMaxRx[0] * 2 + colGapX + colMaxRx[1]);
+      um.cy = sysTop + 34 + r * rowGapY;
+      posById[um.u.id] = { x: um.cx, y: um.cy, rx: um.rx, ry: um.ry, kind: 'uc' };
+    });
+
+    const rightActorX = sysX + sysW + 115;
+    function placeActors(list, ax) {
+      const n = list.length;
+      if (!n) return;
+      const step = Math.max(84, Math.floor((sysH - 40) / Math.max(1, n)));
+      const startY = Math.round(sysTop + (sysH - sysTop - (n - 1) * step) / 2);
+      list.forEach(function (a, i) {
+        posById[a.id] = { x: ax, y: startY + i * step, rx: 32, ry: 30, kind: 'actor', actor: a };
+      });
+    }
+    placeActors(leftActors, leftActorX);
+    placeActors(rightActors, rightActorX);
+
+    // System boundary box
+    let sysSvg = '<g class="dg-uc-system">';
+    sysSvg += '<rect x="' + sysX + '" y="10" width="' + sysW + '" height="' + sysH + '" rx="8" class="dg-group-box"/>';
+    sysSvg += '<text x="' + Math.round(sysX + sysW / 2) + '" y="32" text-anchor="middle" class="dg-title">' + escapeXml(spec.system || spec.title || 'Système') + '</text>';
+    sysSvg += '</g>';
+    bounds.expand(sysX, 10, sysX + sysW, 10 + sysH);
+
+    // Relations
+    let edgesSvg = '';
+    let labelsSvg = '';
+    rels.forEach(function (r, idx) {
+      const a = posById[r.from];
+      const b = posById[r.to];
+      if (!a || !b) return;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const ux = dx / dist;
+      const uy = dy / dist;
+
+      const x1 = Math.round(a.x + ux * (a.kind === 'uc' ? a.rx : 26));
+      const y1 = Math.round(a.y + uy * (a.kind === 'uc' ? a.ry : 22));
+      const x2 = Math.round(b.x - ux * (b.kind === 'uc' ? b.rx + 2 : 28));
+      const y2 = Math.round(b.y - uy * (b.kind === 'uc' ? b.ry + 2 : 24));
+
+      const isDashed = r.kind === 'include' || r.kind === 'extend' || r.kind === 'dependency';
+      const dashAttr = isDashed ? ' stroke-dasharray="5 4"' : '';
+      let marker = '';
+      if (r.kind === 'generalization') marker = ' marker-end="url(#' + uid + '-triangle-hollow)"';
+      else if (isDashed) marker = ' marker-end="url(#' + uid + '-arrow-open)"';
+
+      // Slight curve when connecting two usecases in the same column
+      let d;
+      let px = Math.round((x1 + x2) / 2);
+      let py = Math.round((y1 + y2) / 2);
+      if (a.kind === 'uc' && b.kind === 'uc' && Math.abs(a.x - b.x) < 10 && Math.abs(a.y - b.y) > rowGapY + 10) {
+        const bend = a.x + a.rx + 32 + (idx % 3) * 14;
+        d = 'M ' + (a.x + a.rx) + ' ' + a.y + ' Q ' + bend + ' ' + py + ' ' + (b.x + b.rx + 2) + ' ' + b.y;
+        px = bend - 8;
+      } else {
+        d = 'M ' + x1 + ' ' + y1 + ' L ' + x2 + ' ' + y2;
+      }
+      edgesSvg += '<path d="' + d + '" class="dg-edge"' + dashAttr + marker + '/>';
+      bounds.expand(Math.min(x1, x2, px) - 10, Math.min(y1, y2, py) - 10, Math.max(x1, x2, px) + 10, Math.max(y1, y2, py) + 10);
+
+      let lbl = r.label || '';
+      if (!lbl && (r.kind === 'include' || r.kind === 'extend')) lbl = '«' + r.kind + '»';
+      if (lbl) {
+        labelsSvg += renderPill(px, py, lbl, bounds);
+      }
+    });
+
+    // Use case ovals
+    let nodesSvg = '';
+    ucMetrics.forEach(function (um) {
+      nodesSvg += '<g class="dg-node dg-uc-oval dg-tone-' + um.u.tone + '">';
+      nodesSvg += '<ellipse cx="' + um.cx + '" cy="' + um.cy + '" rx="' + um.rx + '" ry="' + um.ry + '" class="dg-box"/>';
+      nodesSvg += '<text x="' + um.cx + '" y="' + (um.cy + 4) + '" text-anchor="middle" class="dg-title">' + escapeXml(um.u.label) + '</text>';
+      nodesSvg += '</g>';
+      bounds.expand(um.cx - um.rx, um.cy - um.ry, um.cx + um.rx, um.cy + um.ry);
+    });
+
+    // Actors (stickman or «actor» box for non-human systems)
+    actors.forEach(function (a) {
+      const p = posById[a.id];
+      if (!p) return;
+      const lw = measureText(a.label, 12, false, true);
+      nodesSvg += '<g class="dg-node dg-uc-actor dg-tone-' + a.tone + '">';
+      if (a.nonHuman) {
+        const bw = Math.max(96, lw + 22);
+        const bh = 42;
+        const bx = Math.round(p.x - bw / 2);
+        const by = Math.round(p.y - bh / 2);
+        nodesSvg += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="4" class="dg-box"/>';
+        nodesSvg += '<text x="' + p.x + '" y="' + (by + 16) + '" text-anchor="middle" class="dg-uml-stereo">«actor»</text>';
+        nodesSvg += '<text x="' + p.x + '" y="' + (by + 33) + '" text-anchor="middle" class="dg-title">' + escapeXml(a.label) + '</text>';
+        bounds.expand(bx, by, bx + bw, by + bh);
+      } else {
+        const ay = p.y - 24;
+        nodesSvg += '<circle cx="' + p.x + '" cy="' + (ay + 8) + '" r="7" class="dg-box"/>';
+        nodesSvg += '<line x1="' + p.x + '" y1="' + (ay + 15) + '" x2="' + p.x + '" y2="' + (ay + 33) + '" class="dg-edge"/>';
+        nodesSvg += '<line x1="' + (p.x - 12) + '" y1="' + (ay + 22) + '" x2="' + (p.x + 12) + '" y2="' + (ay + 22) + '" class="dg-edge"/>';
+        nodesSvg += '<line x1="' + p.x + '" y1="' + (ay + 33) + '" x2="' + (p.x - 9) + '" y2="' + (ay + 45) + '" class="dg-edge"/>';
+        nodesSvg += '<line x1="' + p.x + '" y1="' + (ay + 33) + '" x2="' + (p.x + 9) + '" y2="' + (ay + 45) + '" class="dg-edge"/>';
+        nodesSvg += '<text x="' + p.x + '" y="' + (ay + 61) + '" text-anchor="middle" class="dg-title">' + escapeXml(a.label) + '</text>';
+        bounds.expand(p.x - Math.max(24, lw / 2 + 6), ay, p.x + Math.max(24, lw / 2 + 6), ay + 66);
+      }
+      nodesSvg += '</g>';
+    });
+
+    const inner =
+      makeDefs(uid) +
+      '<g class="groups dg-groups">' + sysSvg + '</g>' +
+      '<g class="edges dg-edges">' + edgesSvg + '</g>' +
+      '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
+      '<g class="labels dg-labels">' + labelsSvg + '</g>';
+    return wrapSvg(inner, bounds, 24, spec.title || 'Diagramme de cas d\'utilisation');
+  }
+
+  /* ------------------------------------------------------------------------
+     9c. UML Package Diagram Renderer (`type: package`)
+     ------------------------------------------------------------------------ */
+
+  function renderPackageDiagram(spec, uid) {
+    const pkgs = spec.packages || [];
+    const deps = spec.dependencies || [];
+    if (!pkgs.length) return '';
+
+    const bounds = createBounds();
+    const tabH = 22;
+    const rowH = 18;
+    const padX = 16;
+
+    const metrics = pkgs.map(function (p) {
+      const labelW = measureText(p.label, 12.5, false, true);
+      let maxW = Math.max(120, labelW + 24);
+      (p.items || []).forEach(function (it) {
+        const w = measureText(it, 11.5, true, false);
+        if (w + padX * 2 > maxW) maxW = w + padX * 2;
+      });
+      const tabW = Math.min(maxW - 14, Math.max(68, labelW + 20));
+      const bodyH = Math.max(46, 16 + (p.items || []).length * rowH + 10);
+      return { p: p, w: Math.ceil(maxW), h: tabH + bodyH, tabW: Math.ceil(tabW), bodyH: bodyH, x: 0, y: 0 };
+    });
+
+    const byId = Object.create(null);
+    const cols = Math.min(3, Math.max(1, metrics.length <= 3 ? metrics.length : Math.ceil(metrics.length / 2)));
+    const gapX = 92;
+    const gapY = 66;
+    const colW = [];
+    const rowHeights = [];
+    metrics.forEach(function (m, i) {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      m.col = c;
+      m.row = r;
+      colW[c] = Math.max(colW[c] || 0, m.w);
+      rowHeights[r] = Math.max(rowHeights[r] || 0, m.h);
+    });
+    const colX = [];
+    let cx = 0;
+    for (let c = 0; c < cols; c++) { colX[c] = cx; cx += colW[c] + gapX; }
+    const rowY = [];
+    let cy = 0;
+    for (let r = 0; r < rowHeights.length; r++) { rowY[r] = cy; cy += rowHeights[r] + gapY; }
+
+    metrics.forEach(function (m) {
+      m.x = colX[m.col] + Math.round((colW[m.col] - m.w) / 2);
+      m.y = rowY[m.row];
+      byId[m.p.id] = m;
+    });
+
+    let edgesSvg = '';
+    let labelsSvg = '';
+    deps.forEach(function (d) {
+      const a = byId[d.from];
+      const b = byId[d.to];
+      if (!a || !b) return;
+      const ax = a.x + a.w / 2;
+      const ay = a.y + tabH + a.bodyH / 2;
+      const bx = b.x + b.w / 2;
+      const by = b.y + tabH + b.bodyH / 2;
+      let x1, y1, x2, y2;
+      if (Math.abs(bx - ax) >= Math.abs(by - ay)) {
+        const right = bx >= ax;
+        x1 = right ? a.x + a.w : a.x;
+        y1 = Math.round(ay);
+        x2 = right ? b.x - 2 : b.x + b.w + 2;
+        y2 = Math.round(by);
+      } else {
+        const down = by >= ay;
+        x1 = Math.round(ax);
+        y1 = down ? a.y + a.h : a.y + tabH;
+        x2 = Math.round(bx);
+        y2 = down ? b.y + tabH - 2 : b.y + b.h + 2;
+      }
+      const mx = Math.round((x1 + x2) / 2);
+      const my = Math.round((y1 + y2) / 2);
+      edgesSvg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="dg-edge" stroke-dasharray="5 4" marker-end="url(#' + uid + '-arrow-open)"/>';
+      bounds.expand(Math.min(x1, x2) - 8, Math.min(y1, y2) - 8, Math.max(x1, x2) + 8, Math.max(y1, y2) + 8);
+      if (d.label) {
+        labelsSvg += renderPill(mx, my, d.label, bounds);
+      }
+    });
+
+    let nodesSvg = '';
+    metrics.forEach(function (m) {
+      const x = m.x;
+      const y = m.y;
+      bounds.expand(x, y, x + m.w, y + m.h);
+      nodesSvg += '<g class="dg-node dg-pkg dg-tone-' + m.p.tone + '">';
+      // Top-left folder tab
+      nodesSvg += '<path d="M ' + x + ' ' + (y + tabH) + ' L ' + x + ' ' + (y + 4) + ' Q ' + x + ' ' + y + ' ' + (x + 4) + ' ' + y + ' L ' + (x + m.tabW - 4) + ' ' + y + ' Q ' + (x + m.tabW) + ' ' + y + ' ' + (x + m.tabW) + ' ' + (y + 4) + ' L ' + (x + m.tabW) + ' ' + (y + tabH) + ' Z" class="dg-uml-head dg-box"/>';
+      // Main package body
+      nodesSvg += '<rect x="' + x + '" y="' + (y + tabH) + '" width="' + m.w + '" height="' + m.bodyH + '" rx="4" class="dg-box"/>';
+      nodesSvg += '<text x="' + (x + 10) + '" y="' + (y + 15) + '" text-anchor="start" class="dg-title">' + escapeXml(m.p.label) + '</text>';
+      let iy = y + tabH + 22;
+      (m.p.items || []).forEach(function (it) {
+        nodesSvg += '<text x="' + (x + padX) + '" y="' + iy + '" text-anchor="start" class="dg-item">' + escapeXml(it) + '</text>';
+        iy += rowH;
+      });
+      nodesSvg += '</g>';
+    });
+
+    const inner =
+      makeDefs(uid) +
+      '<g class="edges dg-edges">' + edgesSvg + '</g>' +
+      '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
+      '<g class="labels dg-labels">' + labelsSvg + '</g>';
+    return wrapSvg(inner, bounds, 24, spec.title || 'Diagramme de packages');
+  }
+
+  /* ------------------------------------------------------------------------
+     9d. UML Activity Diagram Renderer (`type: activity`)
+     ------------------------------------------------------------------------ */
+
+  function renderActivityDiagram(spec, uid) {
+    const nodes = spec.nodes || [];
+    const edges = spec.edges || [];
+    const lanes = spec.lanes || [];
+    if (!nodes.length) return '';
+
+    const bounds = createBounds();
+    const byId = Object.create(null);
+
+    // Measure each node by kind
+    nodes.forEach(function (n, idx) {
+      let w = 136, h = 38;
+      if (n.kind === 'start' || n.kind === 'end' || n.kind === 'flowend') { w = 24; h = 24; }
+      else if (n.kind === 'fork' || n.kind === 'join') { w = 110; h = 8; }
+      else if (n.kind === 'decision' || n.kind === 'merge') {
+        const lw = n.label ? measureText(n.label, 11.5, false, true) : 0;
+        w = n.label ? Math.max(88, Math.min(180, lw + 36)) : 32;
+        h = n.label ? 44 : 32;
+      } else {
+        const lw = measureText(n.label || n.id, 12.5, false, true);
+        const extra = (n.kind === 'buffer' || n.kind === 'datastore') ? 16 : 0;
+        w = Math.max(116, Math.min(230, lw + 32));
+        h = 38 + extra;
+      }
+      byId[n.id] = { node: n, w: w, h: h, layer: 0, order: idx, x: 0, y: 0 };
+    });
+
+    // Topological layers (cycle-safe)
+    const outAdj = Object.create(null);
+    nodes.forEach(function (n) { outAdj[n.id] = []; });
+    edges.forEach(function (e, idx) {
+      if (outAdj[e.from]) outAdj[e.from].push({ to: e.to, idx: idx });
+    });
+    const vis = Object.create(null);
+    const back = Object.create(null);
+    function dfs(id) {
+      vis[id] = 1;
+      (outAdj[id] || []).forEach(function (ed) {
+        if (vis[ed.to] === 1) back[ed.idx] = true;
+        else if (!vis[ed.to]) dfs(ed.to);
+      });
+      vis[id] = 2;
+    }
+    nodes.forEach(function (n) { if (!vis[n.id]) dfs(n.id); });
+    for (let iter = 0; iter < nodes.length; iter++) {
+      let changed = false;
+      edges.forEach(function (e, idx) {
+        if (back[idx]) return;
+        const a = byId[e.from];
+        const b = byId[e.to];
+        if (a && b && b.layer < a.layer + 1) { b.layer = a.layer + 1; changed = true; }
+      });
+      if (!changed) break;
+    }
+
+    let lanesSvg = '';
+    const rowGap = 52;
+    if (lanes.length) {
+      const laneIdx = Object.create(null);
+      lanes.forEach(function (l, i) { laneIdx[l.id] = i; });
+      const laneW = lanes.map(function (l) { return Math.max(190, measureText(l.label, 12.5, false, true) + 36); });
+      nodes.forEach(function (n) {
+        const info = byId[n.id];
+        const li = laneIdx[n.lane] != null ? laneIdx[n.lane] : 0;
+        info.laneIdx = li;
+        if (info.w + 40 > laneW[li]) laneW[li] = info.w + 40;
+      });
+      const laneX = [];
+      let lx = 0;
+      laneW.forEach(function (w) { laneX.push(lx); lx += w; });
+      const layerH = [];
+      nodes.forEach(function (n) {
+        const info = byId[n.id];
+        layerH[info.layer] = Math.max(layerH[info.layer] || 0, info.h);
+      });
+      const layerY = [];
+      let ly = 44;
+      for (let l = 0; l < layerH.length; l++) {
+        layerY[l] = ly;
+        ly += (layerH[l] || 36) + rowGap;
+      }
+      const totalH = Math.max(160, ly + 12);
+      // Offset multiple nodes sharing same (lane, layer)
+      const cellMap = Object.create(null);
+      nodes.forEach(function (n) {
+        const info = byId[n.id];
+        const key = info.laneIdx + ':' + info.layer;
+        const slot = cellMap[key] || 0;
+        cellMap[key] = slot + 1;
+        info.x = laneX[info.laneIdx] + Math.round((laneW[info.laneIdx] - info.w) / 2);
+        info.y = layerY[info.layer] + slot * (info.h + 16);
+      });
+      lanes.forEach(function (l, i) {
+        lanesSvg += '<rect x="' + laneX[i] + '" y="0" width="' + laneW[i] + '" height="' + totalH + '" class="dg-act-lane"/>';
+        lanesSvg += '<rect x="' + laneX[i] + '" y="0" width="' + laneW[i] + '" height="30" class="dg-uml-head dg-act-lane-head"/>';
+        lanesSvg += '<text x="' + Math.round(laneX[i] + laneW[i] / 2) + '" y="19" text-anchor="middle" class="dg-title">' + escapeXml(l.label) + '</text>';
+        bounds.expand(laneX[i], 0, laneX[i] + laneW[i], totalH);
+      });
+    } else {
+      const layers = [];
+      nodes.forEach(function (n) {
+        const info = byId[n.id];
+        if (!layers[info.layer]) layers[info.layer] = [];
+        layers[info.layer].push(info);
+      });
+      const colGap = 44;
+      const layerW = layers.map(function (grp) {
+        return grp.reduce(function (s, info, i) { return s + info.w + (i ? colGap : 0); }, 0);
+      });
+      const maxW = layerW.reduce(function (m, v) { return Math.max(m, v); }, 0);
+      let y = 12;
+      layers.forEach(function (grp, l) {
+        let x = Math.round((maxW - layerW[l]) / 2);
+        const maxH = grp.reduce(function (m, info) { return Math.max(m, info.h); }, 0);
+        grp.forEach(function (info) {
+          info.x = x;
+          info.y = y + Math.round((maxH - info.h) / 2);
+          x += info.w + colGap;
+        });
+        y += maxH + rowGap;
+      });
+    }
+
+    // Draw edges
+    let edgesSvg = '';
+    let labelsSvg = '';
+    edges.forEach(function (e) {
+      const a = byId[e.from];
+      const b = byId[e.to];
+      if (!a || !b) return;
+      const ax = Math.round(a.x + a.w / 2);
+      const ay = Math.round(a.y + a.h / 2);
+      const bx = Math.round(b.x + b.w / 2);
+      const by = Math.round(b.y + b.h / 2);
+      let x1, y1, x2, y2, d, px, py;
+      if (by > ay + 8) {
+        x1 = ax; y1 = a.y + a.h;
+        x2 = bx; y2 = b.y - 2;
+        const midY = Math.round((y1 + y2) / 2);
+        d = 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + midY + ', ' + x2 + ' ' + midY + ', ' + x2 + ' ' + y2;
+        px = Math.round((x1 + x2) / 2);
+        py = midY;
+      } else if (by < ay - 8) {
+        // Loop-back edge routed cleanly on the right side
+        const gx = Math.max(a.x + a.w, b.x + b.w) + 34;
+        x1 = a.x + a.w; y1 = ay;
+        x2 = b.x + b.w + 2; y2 = by;
+        d = 'M ' + x1 + ' ' + y1 + ' C ' + gx + ' ' + y1 + ', ' + gx + ' ' + y2 + ', ' + x2 + ' ' + y2;
+        px = gx - 4;
+        py = Math.round((y1 + y2) / 2);
+        bounds.expand(gx + 8, Math.min(y1, y2), gx + 12, Math.max(y1, y2));
+      } else {
+        const right = bx >= ax;
+        x1 = right ? a.x + a.w : a.x;
+        y1 = ay;
+        x2 = right ? b.x - 2 : b.x + b.w + 2;
+        y2 = by;
+        d = 'M ' + x1 + ' ' + y1 + ' L ' + x2 + ' ' + y2;
+        px = Math.round((x1 + x2) / 2);
+        py = Math.round((y1 + y2) / 2) - 10;
+      }
+      const cls = e.exception ? 'dg-edge dg-act-exc' : 'dg-edge';
+      const dash = (e.dashed || e.exception) ? ' stroke-dasharray="4 3"' : '';
+      edgesSvg += '<path d="' + d + '" class="' + cls + '"' + dash + ' marker-end="url(#' + uid + '-arrow)"/>';
+      bounds.expand(Math.min(x1, x2) - 8, Math.min(y1, y2) - 8, Math.max(x1, x2) + 8, Math.max(y1, y2) + 8);
+      if (e.label) {
+        labelsSvg += renderPill(px, py, e.label, bounds);
+      }
+    });
+
+    // Draw nodes
+    let nodesSvg = '';
+    nodes.forEach(function (n) {
+      const info = byId[n.id];
+      const cx = Math.round(info.x + info.w / 2);
+      const cy = Math.round(info.y + info.h / 2);
+      bounds.expand(info.x, info.y, info.x + info.w, info.y + info.h);
+
+      nodesSvg += '<g class="dg-node dg-tone-' + n.tone + '">';
+      if (n.kind === 'start') {
+        nodesSvg += '<circle cx="' + cx + '" cy="' + cy + '" r="8" class="dg-state-init"/>';
+      } else if (n.kind === 'end') {
+        nodesSvg += '<circle cx="' + cx + '" cy="' + cy + '" r="10" class="dg-box"/>';
+        nodesSvg += '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" class="dg-state-init"/>';
+      } else if (n.kind === 'flowend') {
+        nodesSvg += '<circle cx="' + cx + '" cy="' + cy + '" r="9" class="dg-box"/>';
+        nodesSvg += '<path d="M ' + (cx - 6) + ' ' + (cy - 6) + ' L ' + (cx + 6) + ' ' + (cy + 6) + ' M ' + (cx + 6) + ' ' + (cy - 6) + ' L ' + (cx - 6) + ' ' + (cy + 6) + '" class="dg-edge"/>';
+      } else if (n.kind === 'fork' || n.kind === 'join') {
+        nodesSvg += '<rect x="' + info.x + '" y="' + info.y + '" width="' + info.w + '" height="' + info.h + '" rx="2" class="dg-act-bar"/>';
+      } else if (n.kind === 'decision' || n.kind === 'merge') {
+        const pts = cx + ',' + info.y + ' ' + (info.x + info.w) + ',' + cy + ' ' + cx + ',' + (info.y + info.h) + ' ' + info.x + ',' + cy;
+        nodesSvg += '<polygon points="' + pts + '" class="dg-box"/>';
+        if (n.label) {
+          nodesSvg += '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" class="dg-sub">' + escapeXml(n.label) + '</text>';
+        }
+      } else if (n.kind === 'object' || n.kind === 'buffer' || n.kind === 'datastore') {
+        nodesSvg += '<rect x="' + info.x + '" y="' + info.y + '" width="' + info.w + '" height="' + info.h + '" rx="2" class="dg-box"/>';
+        if (n.kind === 'buffer' || n.kind === 'datastore') {
+          const st = n.kind === 'buffer' ? '«centralBuffer»' : '«data store»';
+          nodesSvg += '<text x="' + cx + '" y="' + (info.y + 16) + '" text-anchor="middle" class="dg-uml-stereo">' + st + '</text>';
+          nodesSvg += '<text x="' + cx + '" y="' + (info.y + 36) + '" text-anchor="middle" class="dg-title">' + escapeXml(n.label) + '</text>';
+        } else {
+          nodesSvg += '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" class="dg-title">' + escapeXml(n.label) + '</text>';
+        }
+      } else {
+        nodesSvg += '<rect x="' + info.x + '" y="' + info.y + '" width="' + info.w + '" height="' + info.h + '" rx="14" class="dg-box"/>';
+        nodesSvg += '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" class="dg-title">' + escapeXml(n.label) + '</text>';
+      }
+      nodesSvg += '</g>';
+    });
+
+    const inner =
+      makeDefs(uid) +
+      '<g class="groups dg-groups">' + lanesSvg + '</g>' +
+      '<g class="edges dg-edges">' + edgesSvg + '</g>' +
+      '<g class="nodes dg-nodes">' + nodesSvg + '</g>' +
+      '<g class="labels dg-labels">' + labelsSvg + '</g>';
+    return wrapSvg(inner, bounds, 24, spec.title || 'Diagramme d\'activités');
   }
 
   /* ------------------------------------------------------------------------
@@ -3440,6 +4725,9 @@
     if (spec.type === 'class') return renderClassDiagram(spec, uid);
     if (spec.type === 'memory') return renderMemory(spec, uid);
     if (spec.type === 'state') return renderStateDiagram(spec, uid);
+    if (spec.type === 'usecase') return renderUseCaseDiagram(spec, uid);
+    if (spec.type === 'package') return renderPackageDiagram(spec, uid);
+    if (spec.type === 'activity') return renderActivityDiagram(spec, uid);
     return renderFlow(spec, uid);
   }
 
@@ -3571,6 +4859,7 @@
       if (root.matches && (root.matches('.diagram-head') || root.matches('.diagram-modal-head'))) heads.push(root);
       Array.prototype.forEach.call(root.querySelectorAll('.diagram-head, .diagram-modal-head'), function (h) { heads.push(h); });
       heads.forEach(function (head) {
+        if (head.closest && head.closest('[data-diagram-managed]')) return;
         if (head.querySelector('.diagram-tools')) return;
         const anchor = head.querySelector('.diagram-zoom-btn, [data-diagram-modal-close]');
         const holder = document.createElement('span');
@@ -3584,6 +4873,7 @@
       if (root.matches && (root.matches('.diagram-block') || root.matches('.diagram-modal-canvas'))) hosts.push(root);
       Array.prototype.forEach.call(root.querySelectorAll('.diagram-block, .diagram-modal-canvas'), function (el) { hosts.push(el); });
       hosts.forEach(function (host) {
+        if (host.closest && host.closest('[data-diagram-managed]')) return;
         if (host.querySelector(':scope > .diagram-export')) return;
         const holder = document.createElement('div');
         holder.innerHTML = EXPORT_HTML;

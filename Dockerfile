@@ -79,13 +79,16 @@ RUN node -e ' \
 RUN useradd -m appuser
 WORKDIR /app
 
-COPY --chown=appuser:appuser package.json server.js projects.json index.html java.html base-de-donnees.html reviews.html favicon.ico manifest.webmanifest ./
+COPY --chown=appuser:appuser package.json server.js projects.json index.html java.html base-de-donnees.html reviews.html gui-sandbox.html favicon.ico manifest.webmanifest coi-sw.js ./
 COPY --chown=appuser:appuser server ./server
 COPY --chown=appuser:appuser css ./css
 COPY --chown=appuser:appuser js ./js
 COPY --chown=appuser:appuser data ./data
 COPY --chown=appuser:appuser assets ./assets
 COPY --chown=appuser:appuser vendor ./vendor
+
+# Moteur MySQL WebAssembly (exécuté dans le navigateur, non versionné)
+RUN node server/fetch-mysql-wasm.js
 
 RUN mkdir -p /app/.data /home/appuser/.cache && \
     chown -R appuser:appuser /app/.data /home/appuser/.cache /opt/jdtls

@@ -190,6 +190,98 @@ Programmation Orientee Objet
       },
       stdin: '',
       expected: ''
+    },
+    swing: {
+      projectName: 'gestion-universitaire-swing',
+      title: 'Projet GUI Swing · JFrame & JTable',
+      folders: ['src'],
+      order: ['src/Main.java'],
+      files: {
+        'src/Main.java':
+`import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+
+public class Main {
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
+            } catch (Exception ignored) {}
+
+            JFrame frame = new JFrame("Gestion Universitaire — FS Tétouan");
+            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            frame.setSize(680, 420);
+            frame.setLayout(new BorderLayout(8, 8));
+
+            // Formulaire (GridLayout)
+            JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));
+            form.setBorder(BorderFactory.createEmptyBorder(10, 10, 6, 10));
+            JTextField txtNom = new JTextField();
+            JTextField txtSpec = new JTextField();
+            JComboBox<String> cbDep = new JComboBox<>(new String[]{"Informatique", "Mathématiques", "Physique"});
+            form.add(new JLabel("Nom du professeur :"));
+            form.add(txtNom);
+            form.add(new JLabel("Spécialité :"));
+            form.add(txtSpec);
+            form.add(new JLabel("Département :"));
+            form.add(cbDep);
+
+            // Boutons (FlowLayout)
+            JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+            JButton btnAdd = new JButton("Ajouter");
+            JButton btnDel = new JButton("Supprimer sélection");
+            actions.add(btnAdd);
+            actions.add(btnDel);
+
+            JPanel north = new JPanel(new BorderLayout());
+            north.add(form, BorderLayout.CENTER);
+            north.add(actions, BorderLayout.SOUTH);
+
+            // JTable + DefaultTableModel
+            DefaultTableModel model = new DefaultTableModel(new String[]{"ID", "Nom", "Spécialité", "Département"}, 0);
+            model.addRow(new Object[]{1, "Abdoun", "Génie Logiciel", "Informatique"});
+            model.addRow(new Object[]{2, "El Idrissi", "Analyse", "Mathématiques"});
+            JTable table = new JTable(model);
+            final int[] nextId = {3};
+
+            btnAdd.addActionListener(e -> {
+                String nom = txtNom.getText().trim();
+                String spec = txtSpec.getText().trim();
+                if (nom.isEmpty() || spec.isEmpty()) {
+                    JOptionPane.showMessageDialog(frame, "Veuillez renseigner le nom et la spécialité.", "Validation", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                model.addRow(new Object[]{nextId[0]++, nom, spec, cbDep.getSelectedItem()});
+                System.out.println("[Swing] Professeur ajouté : " + nom + " (" + cbDep.getSelectedItem() + ")");
+                txtNom.setText("");
+                txtSpec.setText("");
+            });
+
+            btnDel.addActionListener(e -> {
+                int row = table.getSelectedRow();
+                if (row == -1) {
+                    JOptionPane.showMessageDialog(frame, "Sélectionnez une ligne à supprimer.");
+                    return;
+                }
+                int rep = JOptionPane.showConfirmDialog(frame, "Confirmer la suppression ?", "Confirmation", JOptionPane.YES_NO_OPTION);
+                if (rep == JOptionPane.YES_OPTION) {
+                    System.out.println("[Swing] Ligne supprimée : " + model.getValueAt(row, 1));
+                    model.removeRow(row);
+                }
+            });
+
+            frame.add(north, BorderLayout.NORTH);
+            frame.add(new JScrollPane(table), BorderLayout.CENTER);
+            frame.setLocationRelativeTo(null);
+            frame.setVisible(true);
+        });
+    }
+}
+`
+      },
+      stdin: '',
+      expected: ''
     }
   };
 
@@ -232,11 +324,13 @@ Programmation Orientee Objet
     sidebarCollapsed: true,
     sidebarFilter: 'all',
     workspaceMode: 'split',
-    explorerOpen: false,
-    explorerWidth: null,
-    consoleHeight: 200,
-    consoleCollapsed: true,
+    explorerOpen: true,
+    explorerWidth: 215,
+    consoleHeight: 250,
+    consoleCollapsed: false,
+    consoleTab: 'console', // 'console' | 'terminal' | 'problems' | 'uml' | 'history'
     stdinOpen: false,
+    cliArgs: '',
     openChapters: {},
     courseWidth: null,
     revisionMode: false,
@@ -320,11 +414,13 @@ Programmation Orientee Objet
     if (typeof g.codeColor === 'boolean') st.codeColor = g.codeColor;
     else if (typeof s.codeColor === 'boolean') st.codeColor = s.codeColor;
     st.codeColor = typeof s.codeColor === 'boolean' ? s.codeColor : true;
-    st.explorerOpen = typeof s.explorerOpen === 'boolean' ? s.explorerOpen : false;
-    st.explorerWidth = (typeof s.explorerWidth === 'number' && s.explorerWidth >= 176 && s.explorerWidth <= 340) ? Math.round(s.explorerWidth) : null;
-    st.consoleHeight = (typeof s.consoleHeight === 'number' && s.consoleHeight >= 110 && s.consoleHeight <= 520) ? s.consoleHeight : 200;
-    st.consoleCollapsed = typeof s.consoleCollapsed === 'boolean' ? s.consoleCollapsed : true;
+    st.explorerOpen = typeof s.explorerOpen === 'boolean' ? s.explorerOpen : true;
+    st.explorerWidth = (typeof s.explorerWidth === 'number' && s.explorerWidth >= 176 && s.explorerWidth <= 340) ? Math.round(s.explorerWidth) : 215;
+    st.consoleHeight = (typeof s.consoleHeight === 'number' && s.consoleHeight >= 110 && s.consoleHeight <= 520) ? s.consoleHeight : 250;
+    st.consoleCollapsed = typeof s.consoleCollapsed === 'boolean' ? s.consoleCollapsed : false;
+    st.consoleTab = ['console', 'terminal', 'problems', 'uml', 'history'].indexOf(s.consoleTab) !== -1 ? s.consoleTab : 'console';
     st.stdinOpen = !!s.stdinOpen;
+    st.cliArgs = typeof s.cliArgs === 'string' ? s.cliArgs : '';
     st.openChapters = (s.openChapters && typeof s.openChapters === 'object') ? s.openChapters : {};
     st.courseWidth = (typeof s.courseWidth === 'number' && s.courseWidth >= 0.25 && s.courseWidth <= 0.75) ? s.courseWidth : null;
     st.revisionMode = !!s.revisionMode;
@@ -440,7 +536,9 @@ Programmation Orientee Objet
       explorerWidth: st.explorerWidth,
       consoleHeight: st.consoleHeight,
       consoleCollapsed: st.consoleCollapsed,
+      consoleTab: st.consoleTab,
       stdinOpen: st.stdinOpen,
+      cliArgs: st.cliArgs,
       openChapters: st.openChapters,
       courseWidth: st.courseWidth,
       revisionMode: st.revisionMode,

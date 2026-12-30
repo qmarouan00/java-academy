@@ -13,7 +13,7 @@
 
 const { sendJson, readBody } = require('./http');
 const { getClientIp, isRateLimitEnforced, consume } = require('./rate-limit');
-const { isBlocked, isTokenRevoked, trackUser } = require('./admin-store');
+const { isBlocked, isTokenRevoked, trackUser, recordAuthEvent } = require('./admin-store');
 
 const MAX_BODY = 16 * 1024;
 const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -178,9 +178,12 @@ async function handleRequestOtp(req, res) {
 
   if (!result.ok) {
     const msg = (result.data && (result.data.msg || result.data.error_description || result.data.error)) || 'Impossible d’envoyer le code.';
-    return sendJson(res, result.status >= 400 && result.status < 500 ? result.status : 502, { error: String(msg) });
+    const st = result.status >= 400 && result.status < 500 ? result.status : 502;
+    recordAuthEvent({ event: 'otp_request', email: email, ok: false, status: st, reason: String(msg) }, req);
+    return sendJson(res, st, { error: String(msg) });
   }
 
+  recordAuthEvent({ event: 'otp_request', email: email, ok: true, status: 200 }, req);
   return sendJson(res, 200, { ok: true, email: email });
 }
 
@@ -224,6 +227,7 @@ async function handleVerifyOtp(req, res) {
 
   if (!result.ok || !result.data || !result.data.access_token) {
     const msg = (result.data && (result.data.msg || result.data.error_description || result.data.error)) || 'Code incorrect ou expiré.';
+    recordAuthEvent({ event: 'otp_verify', email: email, ok: false, status: 401, reason: String(msg) }, req);
     return sendJson(res, 401, { error: String(msg) });
   }
 
@@ -234,6 +238,7 @@ async function handleVerifyOtp(req, res) {
   tokenCache.set(result.data.access_token, { user: user, expiresAt: Date.now() + TOKEN_CACHE_TTL_MS });
   req._userEmail = user.email;
   trackUser({ email: user.email, type: 'verified', ip: getClientIp(req), incRequest: true });
+  recordAuthEvent({ event: 'otp_verify', email: user.email, ok: true, status: 200 }, req);
 
   return sendJson(res, 200, {
     ok: true,
@@ -269,9 +274,11 @@ async function handleRefresh(req, res) {
     email: String((result.data.user && result.data.user.email) || '')
   };
   if (isTokenRevoked(user.email, getJwtIssuedAtMs(result.data.access_token))) {
+    recordAuthEvent({ event: 'otp_refresh', email: user.email, ok: false, status: 401, reason: 'revoked' }, req);
     return sendJson(res, 401, { error: 'Session révoquée par l’administrateur. Veuillez vous reconnecter.' });
   }
   tokenCache.set(result.data.access_token, { user: user, expiresAt: Date.now() + TOKEN_CACHE_TTL_MS });
+  recordAuthEvent({ event: 'otp_refresh', email: user.email, ok: true, status: 200 }, req);
 
   return sendJson(res, 200, {
     ok: true,

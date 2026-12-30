@@ -30,6 +30,15 @@
       "status": "active"
     },
     {
+      "id": "coo-uml",
+      "title": "COO en UML (M353)",
+      "subtitle": "Cas d'utilisation, packages, classes, objets, séquence, états-transitions et activités",
+      "meta": "6 chapitres · 4 TD · 5 TP · Atelier UML",
+      "entry": "coo-uml.html",
+      "folder": ".",
+      "status": "active"
+    },
+    {
       "id": "rust-academy",
       "title": "Rust",
       "subtitle": "Programmation système, ownership et concurrence",

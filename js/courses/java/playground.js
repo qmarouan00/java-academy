@@ -674,6 +674,12 @@
     JA.renderTabs();
     JA.applyActiveTabToView();
     JA.renderOutputPlaceholder();
+    if (JA.setJavacDiagnostics) JA.setJavacDiagnostics([]);
+    if (JA.runtime.umlView) {
+      JA.runtime.umlView.resetLayout();
+      if (JA.state.consoleTab === 'uml') JA.runtime.umlView.render(true);
+    }
+    if (JA.runtime.javaTerminal) JA.runtime.javaTerminal.updatePrompt();
     JA.saveState();
   }
 
@@ -1139,13 +1145,29 @@
   }
   JA.setConsoleCollapsed = setConsoleCollapsed;
 
-  JA.setConsoleCollapsed = setConsoleCollapsed;
+  let argsOpen = false;
+  function setArgsOpen(open) {
+    argsOpen = Boolean(open);
+    const panel = JA.$('#args-panel');
+    const btn = JA.$('#btn-toggle-args');
+    if (panel) panel.hidden = !argsOpen || JA.state.consoleTab !== 'console';
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(argsOpen));
+      btn.classList.toggle('is-active', argsOpen);
+    }
+    if (argsOpen && JA.state.consoleCollapsed) setConsoleCollapsed(false);
+  }
+
+  function updateArgsIndicator() {
+    const dot = JA.$('#args-indicator');
+    if (dot) dot.hidden = !String(JA.state.cliArgs || '').trim();
+  }
 
   function setStdinOpen(open) {
     JA.state.stdinOpen = !!open;
     const panel = JA.$('#stdin-panel');
     const btn = JA.$('#btn-toggle-stdin');
-    if (panel) panel.hidden = !JA.state.stdinOpen;
+    if (panel) panel.hidden = !JA.state.stdinOpen || JA.state.consoleTab !== 'console';
     if (btn) {
       btn.setAttribute('aria-expanded', String(JA.state.stdinOpen));
       btn.classList.toggle('is-active', JA.state.stdinOpen);
@@ -1153,6 +1175,278 @@
     if (JA.state.stdinOpen && JA.state.consoleCollapsed) setConsoleCollapsed(false);
     JA.saveSoon();
   }
+
+  /* ------------------ Onglets inférieurs IDE + Problèmes + Historique ------ */
+  const RUN_HIST_KEY = 'java-academy:run-history:v1';
+  let javacDiagnostics = [];
+  let runHistory = (function () {
+    try {
+      const raw = JA.auth && JA.auth.readScoped ? JA.auth.readScoped(localStorage, RUN_HIST_KEY) : localStorage.getItem(RUN_HIST_KEY);
+      const parsed = JSON.parse(raw || '[]');
+      return Array.isArray(parsed) ? parsed.slice(-40) : [];
+    } catch (_e) { return []; }
+  })();
+
+  function saveRunHistory() {
+    try {
+      const payload = JSON.stringify(runHistory.slice(-40));
+      if (JA.auth && JA.auth.writeScoped) JA.auth.writeScoped(localStorage, RUN_HIST_KEY, payload);
+      else localStorage.setItem(RUN_HIST_KEY, payload);
+    } catch (_e) { /* quota */ }
+  }
+
+  JA.jumpToFileLocation = function (rawFile, line, col) {
+    const order = JA.state.filesOrder || [];
+    const clean = String(rawFile || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    let target = order.indexOf(clean) !== -1 ? clean : null;
+    if (!target) {
+      const base = clean.split('/').pop();
+      target = order.find(function (p) { return p === clean || p.endsWith('/' + clean) || p.split('/').pop() === base; }) || null;
+    }
+    if (!target) {
+      JA.toast('Fichier introuvable dans le projet : ' + clean);
+      return;
+    }
+    JA.openFile(target);
+    if (JA.runtime.editor && JA.runtime.editor.revealPosition) {
+      setTimeout(function () { JA.runtime.editor.revealPosition(line || 1, col || 1); }, 30);
+    }
+  };
+
+  JA.formatActiveJavaFile = async function () {
+    JA.syncEditorToState();
+    const active = JA.state.activeTab;
+    if (!active || !active.endsWith('.java')) {
+      JA.toast('Le formatage automatique s’applique aux fichiers .java.');
+      return;
+    }
+    if (JA.track) JA.track('java.formatter', 'format');
+    let engine = 'lexer';
+    if (JA.runtime.editor && JA.runtime.editor.formatDocument) {
+      const res = await JA.runtime.editor.formatDocument();
+      engine = (res && res.engine) || 'lexer';
+      JA.syncEditorToState();
+    } else if (JA.formatJavaCode) {
+      const formatted = JA.formatJavaCode(JA.state.codeByFile[active] || '');
+      JA.state.codeByFile[active] = formatted;
+      if (JA.runtime.editor) JA.runtime.editor.setValue(formatted, active);
+    }
+    JA.updateEditorMeta();
+    JA.renderTabs();
+    JA.renderFileTree();
+    JA.saveState();
+    JA.toast(engine === 'jdtls' ? 'Code Java formaté (Eclipse JDT).' : 'Code Java formaté.', 1400);
+  };
+
+  JA.setJavacDiagnostics = function (list) {
+    javacDiagnostics = Array.isArray(list) ? list : [];
+    if (JA.runtime.editor && JA.runtime.editor.setCompileDiagnostics) {
+      JA.runtime.editor.setCompileDiagnostics(javacDiagnostics);
+    }
+    JA.renderProblemsPanel();
+  };
+
+  JA.renderProblemsPanel = function () {
+    const lspDiags = (JA.runtime.editor && JA.runtime.editor.getAllLspDiagnostics)
+      ? JA.runtime.editor.getAllLspDiagnostics()
+      : [];
+    // Fusionner jdtls + javac sans doublon exact (fichier + ligne + message)
+    const seen = new Set();
+    const combined = [];
+    javacDiagnostics.concat(lspDiags).forEach(function (d) {
+      const k = d.filePath + ':' + d.line + ':' + d.message;
+      if (seen.has(k)) return;
+      seen.add(k);
+      combined.push(d);
+    });
+
+    const badge = JA.$('#problems-badge');
+    if (badge) {
+      const errCount = combined.filter(function (d) { return d.severity === 1; }).length;
+      badge.hidden = combined.length === 0;
+      badge.textContent = String(combined.length);
+      badge.classList.toggle('is-warn', errCount === 0 && combined.length > 0);
+    }
+
+    const panel = JA.$('#java-problems');
+    if (!panel) return;
+    if (!combined.length) {
+      panel.innerHTML = '<div class="output-empty"><span>Aucun problème détecté (LSP + javac).</span></div>';
+      return;
+    }
+
+    const byFile = new Map();
+    combined.forEach(function (d) {
+      const fp = d.filePath || 'Main.java';
+      if (!byFile.has(fp)) byFile.set(fp, []);
+      byFile.get(fp).push(d);
+    });
+
+    panel.innerHTML = Array.from(byFile.entries()).map(function (entry) {
+      const fp = entry[0];
+      const items = entry[1].sort(function (a, b) { return (a.line - b.line) || (a.column - b.column); });
+      return '<div class="jprob-group">' +
+        '<div class="jprob-file-head"><span>' + esc(fp) + '</span><span>' + items.length + '</span></div>' +
+        items.map(function (d) {
+          const isErr = d.severity === 1;
+          return '<button type="button" class="jprob-row" data-jump-file="' + esc(fp) + '" data-jump-line="' + d.line + '" data-jump-col="' + (d.column || 1) + '">' +
+            '<span class="jprob-sev ' + (isErr ? 'is-err' : 'is-warn') + '">' + (isErr ? 'ERR' : 'WARN') + '</span>' +
+            '<span class="jprob-pos">L' + d.line + ':' + (d.column || 1) + '</span>' +
+            '<span class="jprob-msg">' + esc(d.message) + '</span>' +
+            '<span class="jprob-src">' + esc(d.source || 'javac') + '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>';
+    }).join('');
+  };
+
+  JA.recordRunHistory = function (result, source) {
+    if (!result) return;
+    const ok = result.exitCode === 0 && !result.timedOut;
+    const preview = String(result.stdout || result.stderr || result.compileOutput || '').trim().slice(0, 260);
+    runHistory.push({
+      at: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      mainClass: result.mainClass || JA.state.mainClass || 'Main',
+      args: Array.isArray(result.args) ? result.args.slice() : [],
+      compileOnly: Boolean(result.compileOnly),
+      provider: JA.providerDisplayText(result),
+      source: source || 'editor',
+      ok: ok,
+      exitCode: result.exitCode,
+      timeMs: result.timeMs,
+      preview: preview,
+      resultSnapshot: {
+        provider: result.provider,
+        runner: result.runner,
+        mainClass: result.mainClass,
+        compileOnly: result.compileOnly,
+        compiledClasses: result.compiledClasses,
+        args: result.args,
+        stdout: String(result.stdout || '').slice(0, 6000),
+        stderr: String(result.stderr || '').slice(0, 4000),
+        compileOutput: String(result.compileOutput || '').slice(0, 4000),
+        exitCode: result.exitCode,
+        timedOut: result.timedOut,
+        timeMs: result.timeMs
+      }
+    });
+    if (runHistory.length > 40) runHistory = runHistory.slice(-40);
+    saveRunHistory();
+    if (JA.state.consoleTab === 'history') renderRunHistoryPanel();
+  };
+
+  function renderRunHistoryPanel() {
+    const panel = JA.$('#java-history');
+    if (!panel) return;
+    if (!runHistory.length) {
+      panel.innerHTML = '<div class="output-empty"><span>Aucune exécution enregistrée pour le moment.</span></div>';
+      return;
+    }
+    const rev = runHistory.slice().reverse();
+    panel.innerHTML = rev.map(function (h, i) {
+      const origIdx = runHistory.length - 1 - i;
+      const title = (h.compileOnly ? 'javac ' : 'java ') + h.mainClass + (h.args && h.args.length ? (' ' + h.args.join(' ')) : '');
+      const statusText = h.ok ? (h.compileOnly ? 'Compilation OK' : 'Exit 0') : ('Erreur' + (h.exitCode != null ? ' (' + h.exitCode + ')' : ''));
+      return '<div class="jhist-item' + (h.ok ? '' : ' is-err') + '">' +
+        '<div class="jhist-main">' +
+          '<div class="jhist-title">' + esc(title) + '</div>' +
+          (h.preview ? '<pre class="jhist-preview">' + esc(h.preview) + '</pre>' : '') +
+          '<div class="jhist-meta">' +
+            '<span class="jhist-pill ' + (h.ok ? 'is-ok' : 'is-err') + '">' + esc(statusText) + '</span>' +
+            '<span class="jhist-pill">' + esc(h.provider) + '</span>' +
+            '<span>' + esc(h.source === 'terminal' ? 'Terminal' : 'Éditeur') + '</span>' +
+            (h.timeMs != null ? '<span>' + esc(JA.formatTime(h.timeMs)) + '</span>' : '') +
+            '<span>' + esc(h.at) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="jhist-actions">' +
+          '<button type="button" class="mini-btn" data-jhist-view="' + origIdx + '">Voir</button>' +
+          '<button type="button" class="mini-btn" data-jhist-rerun="' + origIdx + '">Relancer</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function switchConsoleTab(tabId) {
+    const valid = ['console', 'gui', 'terminal', 'problems', 'uml', 'history'].indexOf(tabId) !== -1 ? tabId : 'console';
+    JA.state.consoleTab = valid;
+    if (JA.state.consoleCollapsed) setConsoleCollapsed(false);
+    if (valid !== 'uml' && JA.runtime.umlView && JA.runtime.umlView.isExpanded()) {
+      JA.runtime.umlView.setExpanded(false);
+    }
+    if (valid !== 'gui' && JA.guiRunner && JA.guiRunner.isExpanded()) {
+      JA.guiRunner.setExpanded(false);
+    }
+
+    JA.$$('[data-console-tab]').forEach(function (btn) {
+      const on = btn.dataset.consoleTab === valid;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+
+    const panels = {
+      console: '#output-area',
+      gui: '#java-gui',
+      terminal: '#java-terminal',
+      problems: '#java-problems',
+      uml: '#java-uml',
+      history: '#java-history'
+    };
+    Object.keys(panels).forEach(function (k) {
+      const el = JA.$(panels[k]);
+      if (el) el.hidden = k !== valid;
+    });
+
+    const argsPanel = JA.$('#args-panel');
+    if (argsPanel) argsPanel.hidden = valid !== 'console' || !argsOpen;
+    const stdinPanel = JA.$('#stdin-panel');
+    if (stdinPanel) stdinPanel.hidden = valid !== 'console' || !JA.state.stdinOpen;
+
+    const cTools = JA.$('#console-tools-group');
+    if (cTools) cTools.hidden = valid !== 'console';
+    const gTools = JA.$('#gui-tools');
+    if (gTools) gTools.hidden = valid !== 'gui';
+    const tTools = JA.$('#jterm-tools');
+    if (tTools) tTools.hidden = valid !== 'terminal';
+    const uTools = JA.$('#uml-tools');
+    if (uTools) uTools.hidden = valid !== 'uml';
+    const hTools = JA.$('#jhist-tools');
+    if (hTools) hTools.hidden = valid !== 'history';
+    const timing = JA.$('#console-timing');
+    if (timing) timing.hidden = valid !== 'console';
+
+    if (valid === 'problems') {
+      JA.renderProblemsPanel();
+      if (JA.track) JA.track('java.problems', 'open');
+    }
+    if (valid === 'history') renderRunHistoryPanel();
+    if (valid === 'uml' && JA.runtime.umlView) {
+      JA.runtime.umlView.render(false);
+      if (JA.track) JA.track('java.uml', 'open');
+    }
+    if (valid === 'terminal' && JA.runtime.javaTerminal) {
+      JA.runtime.javaTerminal.updatePrompt();
+      JA.runtime.javaTerminal.focus();
+    }
+    JA.saveSoon();
+  }
+  JA.switchConsoleTab = switchConsoleTab;
+
+  function toggleTerminal() {
+    if (JA.state.workspaceMode === 'course' && JA.setWorkspaceMode) {
+      JA.setWorkspaceMode('split');
+    }
+    const isTerminalOpen = !JA.state.consoleCollapsed && JA.state.consoleTab === 'terminal';
+    if (isTerminalOpen) {
+      setConsoleCollapsed(true);
+      if (JA.runtime.editor && JA.runtime.editor.focus) JA.runtime.editor.focus();
+    } else {
+      switchConsoleTab('terminal');
+      const inp = JA.$('#jterm-input');
+      if (inp) inp.focus();
+    }
+  }
+  JA.toggleTerminal = toggleTerminal;
 
   function updateStdinIndicator() {
     const dot = JA.$('#stdin-indicator');
@@ -1189,6 +1483,7 @@
       if (!d) return;
       const nextH = JA.clamp(Math.round(d.startH + (d.startY - event.clientY)), 110, d.maxH);
       JA.state.consoleHeight = nextH;
+      consoleView.style.flex = '';
       consoleView.style.height = nextH + 'px';
       if (JA.runtime.editor) JA.runtime.editor.layout();
     });
@@ -1268,13 +1563,13 @@
 
   JA.renderResult = function (result, info) {
     info = info || {};
-    setConsoleCollapsed(false);
+    if (!info.keepTab) setConsoleCollapsed(false);
     const el = JA.$('#output-area');
     if (!el) return;
 
     const compileFailed = !!(result.compileOutput && result.exitCode !== 0 && !result.timedOut && !result.stdout && !result.stderr);
     let badgeClass = 'ok';
-    let badgeText = 'Exécution réussie';
+    let badgeText = result.compileOnly ? 'Compilation réussie' : 'Exécution réussie';
 
     if (result.timedOut) {
       badgeClass = 'err';
@@ -1284,7 +1579,7 @@
       badgeText = 'Erreur de compilation';
     } else if (result.exitCode === 0) {
       badgeClass = 'ok';
-      badgeText = 'Exécution réussie';
+      badgeText = result.compileOnly ? 'Compilation réussie (javac)' : 'Exécution réussie';
     } else if (result.exitCode == null) {
       badgeClass = 'warn';
       badgeText = 'Interrompu' + (result.signal ? ' (' + result.signal + ')' : '');
@@ -1297,9 +1592,14 @@
     const timingEl = JA.$('#console-timing');
     if (timingEl) timingEl.textContent = timeText ? timeText : '';
 
+    const linkify = JA.linkifyJavaRefs || esc;
+
     let html = '<div class="run-status">';
     html += '<span class="run-badge ' + badgeClass + '">' + esc(badgeText) + '</span>';
     if (result.mainClass) html += '<span class="run-meta">' + esc(result.mainClass) + '</span>';
+    if (Array.isArray(result.args) && result.args.length) {
+      html += '<span class="run-meta">args: ' + esc(result.args.join(' ')) + '</span>';
+    }
     html += '<span class="run-meta">' + esc(JA.providerDisplayText(result)) + '</span>';
     if (timeText) html += '<span class="run-meta">' + esc(timeText) + '</span>';
     if (info.expectedMatch === true) html += '<span class="run-badge ok">Conforme à l’attendu</span>';
@@ -1308,10 +1608,14 @@
 
     const parts = [];
 
+    if (result.compileOnly && result.exitCode === 0 && Array.isArray(result.compiledClasses) && result.compiledClasses.length) {
+      html += '<div class="output-hint">Classes compilées (.class) : <code>' + esc(result.compiledClasses.join(', ')) + '</code></div>';
+    }
+
     if (result.compileOutput) {
       const cls = compileFailed ? 'err' : 'warn';
-      const lbl = compileFailed ? 'Erreur de compilation' : 'Avertissements';
-      html += '<div class="output-section"><div class="output-section-label ' + cls + '">' + lbl + '</div><pre class="output-pre compile">' + esc(result.compileOutput) + '</pre></div>';
+      const lbl = compileFailed ? 'Erreur de compilation (cliquez sur un fichier:ligne pour y aller)' : 'Avertissements';
+      html += '<div class="output-section"><div class="output-section-label ' + cls + '">' + lbl + '</div><pre class="output-pre compile">' + linkify(result.compileOutput) + '</pre></div>';
       parts.push(result.compileOutput);
     }
 
@@ -1321,11 +1625,11 @@
     }
 
     if (result.stderr) {
-      html += '<div class="output-section"><div class="output-section-label err">Stderr</div><pre class="output-pre stderr">' + esc(result.stderr) + '</pre></div>';
+      html += '<div class="output-section"><div class="output-section-label err">Stderr</div><pre class="output-pre stderr">' + linkify(result.stderr) + '</pre></div>';
       parts.push(result.stderr);
     }
 
-    if (!result.stdout && !result.stderr && !result.compileOutput) {
+    if (!result.stdout && !result.stderr && !result.compileOutput && !result.compileOnly) {
       if (result.timedOut) {
         html += '<div class="output-hint">Le programme a dépassé le temps autorisé.</div>';
       } else if (result.exitCode === 0) {
@@ -1395,6 +1699,12 @@
         JA.updateEditorMeta();
         JA.renderTabs();
         JA.renderFileTree();
+        if (JA.state.consoleTab === 'uml' && JA.runtime.umlView) {
+          clearTimeout(JA.runtime.umlRefreshTimer);
+          JA.runtime.umlRefreshTimer = setTimeout(function () {
+            if (JA.state.consoleTab === 'uml' && JA.runtime.umlView) JA.runtime.umlView.render(false);
+          }, 350);
+        }
         JA.saveSoon();
       },
       onCursor: function (line, col) {
@@ -1560,6 +1870,12 @@
           closeProjectMenu();
         }
       });
+      JA.loadProjectTemplate = function (tpl) {
+        if (tpl) {
+          loadProjectSnapshot(tpl);
+          JA.toast('Modèle chargé : ' + tpl.title);
+        }
+      };
       document.addEventListener('click', function (event) {
         if (!projPopover.hidden && !projPopover.contains(event.target) && !btnProjMenu.contains(event.target)) {
           closeProjectMenu();
@@ -1616,15 +1932,47 @@
       });
     }
 
-    // Bouton explorateur
+    // Bouton explorateur + nouveau fichier rapide + format + compiler
     const btnExplorer = JA.$('#btn-explorer-toggle');
     if (btnExplorer) btnExplorer.addEventListener('click', function () { toggleExplorer(); });
 
-    // Console controls
-    const btnConsoleToggle = JA.$('#btn-console-toggle');
+    const btnAddTab = JA.$('#btn-add-file-tab');
+    if (btnAddTab) {
+      btnAddTab.addEventListener('click', function () {
+        openInlineForm('new-file', JA.state.selectedFolder || 'src', '', 'MaClasse.java');
+      });
+    }
+
+    const btnFormat = JA.$('#btn-format-java');
+    if (btnFormat) btnFormat.addEventListener('click', JA.formatActiveJavaFile);
+
+    const btnCompile = JA.$('#btn-compile');
+    if (btnCompile) btnCompile.addEventListener('click', function () { if (JA.compileCode) JA.compileCode(); });
+
+    // Console tabbed workbench controls
+    const consoleTabs = JA.$('#console-tabs');
+    if (consoleTabs) {
+      consoleTabs.addEventListener('click', function (e) {
+        const tab = e.target.closest('[data-console-tab]');
+        if (tab) switchConsoleTab(tab.dataset.consoleTab);
+      });
+    }
+
     const btnConsoleChevron = JA.$('#btn-console-chevron');
-    if (btnConsoleToggle) btnConsoleToggle.addEventListener('click', function () { setConsoleCollapsed(!JA.state.consoleCollapsed); });
     if (btnConsoleChevron) btnConsoleChevron.addEventListener('click', function () { setConsoleCollapsed(!JA.state.consoleCollapsed); });
+
+    const btnArgs = JA.$('#btn-toggle-args');
+    if (btnArgs) btnArgs.addEventListener('click', function () { setArgsOpen(!argsOpen); });
+
+    const argsInput = JA.$('#cli-args-input');
+    if (argsInput) {
+      argsInput.value = JA.state.cliArgs || '';
+      argsInput.addEventListener('input', function () {
+        JA.state.cliArgs = argsInput.value;
+        updateArgsIndicator();
+        JA.saveSoon();
+      });
+    }
 
     const btnStdin = JA.$('#btn-toggle-stdin');
     if (btnStdin) btnStdin.addEventListener('click', function () { setStdinOpen(!JA.state.stdinOpen); });
@@ -1636,6 +1984,105 @@
         updateStdinIndicator();
         JA.saveSoon();
       });
+    }
+
+    // Liens cliquables File.java:line dans Console & Problèmes
+    const outArea = JA.$('#output-area');
+    if (outArea) {
+      outArea.addEventListener('click', function (e) {
+        const link = e.target.closest('[data-jump-file]');
+        if (link) JA.jumpToFileLocation(link.dataset.jumpFile, Number(link.dataset.jumpLine), Number(link.dataset.jumpCol));
+      });
+    }
+    const probPanel = JA.$('#java-problems');
+    if (probPanel) {
+      probPanel.addEventListener('click', function (e) {
+        const row = e.target.closest('[data-jump-file]');
+        if (row) JA.jumpToFileLocation(row.dataset.jumpFile, Number(row.dataset.jumpLine), Number(row.dataset.jumpCol));
+      });
+    }
+
+    // Historique d'exécution
+    const btnClearHist = JA.$('#btn-jhist-clear');
+    if (btnClearHist) {
+      btnClearHist.addEventListener('click', function () {
+        runHistory = [];
+        saveRunHistory();
+        renderRunHistoryPanel();
+        JA.toast('Historique effacé.', 1200);
+      });
+    }
+    const histPanel = JA.$('#java-history');
+    if (histPanel) {
+      histPanel.addEventListener('click', function (e) {
+        const viewBtn = e.target.closest('[data-jhist-view]');
+        if (viewBtn) {
+          const item = runHistory[Number(viewBtn.dataset.jhistView)];
+          if (item && item.resultSnapshot) {
+            JA.renderResult(item.resultSnapshot, { expectedMatch: null });
+            switchConsoleTab('console');
+          }
+          return;
+        }
+        const rerunBtn = e.target.closest('[data-jhist-rerun]');
+        if (rerunBtn) {
+          const item = runHistory[Number(rerunBtn.dataset.jhistRerun)];
+          if (item && JA.runJavaProject) {
+            JA.runJavaProject({
+              compileOnly: Boolean(item.compileOnly),
+              mainClass: item.mainClass || '',
+              args: item.args || [],
+              fromTerminal: false
+            });
+          }
+        }
+      });
+    }
+
+    // Initialiser le Terminal Java interactif + Diagramme UML live
+    if (typeof JA.createJavaTerminal === 'function') {
+      JA.runtime.javaTerminal = JA.createJavaTerminal({
+        scaffoldFile: scaffoldFileContent,
+        createFolder: function (clean) {
+          ensureFolderRecorded(clean);
+          JA.state.selectedFolder = clean;
+          JA.renderFileTree();
+          JA.saveState();
+        },
+        renameFile: renameProjectFile,
+        deleteFileDirect: function (fp) {
+          const st = JA.state;
+          JA.syncEditorToState();
+          st.filesOrder = st.filesOrder.filter(function (p) { return p !== fp; });
+          st.openTabs = st.openTabs.filter(function (p) { return p !== fp; });
+          delete st.codeByFile[fp];
+          if (st.activeTab === fp) {
+            st.activeTab = st.openTabs[0] || st.filesOrder[0];
+            if (st.activeTab && st.openTabs.indexOf(st.activeTab) === -1) st.openTabs.push(st.activeTab);
+          }
+          JA.renderFileTree();
+          JA.renderTabs();
+          JA.applyActiveTabToView();
+          JA.saveState();
+        },
+        setCliArgs: function (val) {
+          JA.state.cliArgs = String(val || '');
+          if (argsInput) argsInput.value = JA.state.cliArgs;
+          updateArgsIndicator();
+          JA.saveSoon();
+        },
+        setStdin: function (val) {
+          JA.state.stdin = String(val || '');
+          if (stdinEl) stdinEl.value = JA.state.stdin;
+          updateStdinIndicator();
+          JA.saveSoon();
+        }
+      });
+      JA.runtime.javaTerminal.printBanner();
+    }
+
+    if (typeof JA.createJavaUmlView === 'function') {
+      JA.runtime.umlView = JA.createJavaUmlView();
     }
 
     const btnReset = JA.$('#btn-reset');
@@ -1686,13 +2133,18 @@
     initConsoleResizer();
     const startExplorerOpen = window.matchMedia('(max-width: 768px)').matches ? false : JA.state.explorerOpen;
     toggleExplorer(startExplorerOpen);
-    setConsoleCollapsed(JA.state.consoleCollapsed);
+    updateArgsIndicator();
+    setArgsOpen(false);
     setStdinOpen(JA.state.stdinOpen);
     updateStdinIndicator();
+    if (JA.guiRunner && JA.guiRunner.init) JA.guiRunner.init();
+    switchConsoleTab(JA.state.consoleTab || 'console');
+    setConsoleCollapsed(JA.state.consoleCollapsed);
 
     JA.renderFileTree();
     JA.renderTabs();
     JA.applyActiveTabToView();
     JA.renderOutputPlaceholder();
+    JA.renderProblemsPanel();
   };
 })(window.JA = window.JA || {});

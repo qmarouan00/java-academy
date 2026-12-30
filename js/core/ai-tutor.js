@@ -898,7 +898,10 @@
   async function askFromPanel(questionText, overrideContext) {
     if (isBusy) return;
     const q = String(questionText || '').trim() || 'Explique ce passage clairement et brièvement.';
-    const ctx = overrideContext !== undefined ? String(overrideContext || '').trim() : activeContext;
+    const extraCtx = typeof aiConfig.getExtraContext === 'function' ? String(aiConfig.getExtraContext() || '').trim() : '';
+    const baseCtx = overrideContext !== undefined ? String(overrideContext || '').trim() : activeContext;
+    const apiCtx = [baseCtx, extraCtx].filter(Boolean).join('\n\n---\n\n');
+    const ctx = baseCtx;
 
     if (!isOpen) openPanel({ focusInput: false });
     if (!hasKey()) {
@@ -939,7 +942,7 @@
 
     try {
       const answer = await requestAsk({
-        selectedText: ctx,
+        selectedText: apiCtx,
         question: q,
         history: historyForApi,
         trackActive: true,
@@ -1371,6 +1374,7 @@
     open: openPanel,
     close: closePanel,
     toggle: togglePanel,
+    ask: askFromPanel,
     isOpen: function () { return isOpen; },
     isBusy: function () { return isBusy; },
     abortActive: abortActiveRequest,

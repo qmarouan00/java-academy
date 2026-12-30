@@ -1,0 +1,663 @@
+/* ==========================================================================
+   Java Avancé — Studio IDE, Terminal Interactif, Problèmes, UML & Historique
+   Utilise strictement les variables de css/styles.css (28 palettes natifs)
+   avec contraste WCAG AA (>= 4.5:1) et lisibilité >= 11px.
+   ========================================================================== */
+
+.jide-lower [hidden] { display: none !important; }
+.jide-add-tab { flex-shrink: 0; color: var(--text-secondary); }
+.jide-compile-btn { color: var(--green); }
+.jide-compile-btn:hover { background: var(--green-soft); color: var(--green); }
+
+.jide-lower {
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.jide-lower.is-collapsed {
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+}
+.jide-lower.is-collapsed .jide-panel,
+.jide-lower.is-collapsed .jide-args-panel {
+  display: none !important;
+}
+.jide-lower.is-uml-expanded {
+  position: fixed;
+  inset: 16px;
+  z-index: 115;
+  height: auto !important;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-elevated);
+  background: var(--bg);
+}
+
+.jide-tabbar {
+  height: 36px;
+  padding: 0 10px;
+  gap: 8px;
+  background: var(--surface);
+}
+.jide-console-tabs {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.jide-console-tabs::-webkit-scrollbar { display: none; }
+.jide-console-tabs .file-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 9px;
+  font-size: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.jide-console-tabs .file-tab .icon {
+  display: none;
+}
+.jide-console-tabs .file-tab.is-active {
+  color: var(--text);
+}
+.jide-tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.jide-count-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid color-mix(in srgb, var(--red) 38%, var(--border));
+  background: var(--red-soft);
+  color: var(--text);
+}
+.jide-count-badge.is-warn {
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--border));
+  background: var(--amber-soft);
+}
+
+/* ---- Arguments CLI inline ---- */
+.jide-args-panel {
+  align-items: center;
+}
+.jide-args-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.jide-args-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.jide-args-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+/* ---- Panneaux inférieurs communs ---- */
+.jide-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 14px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-prose);
+}
+
+/* ---- Terminal Java Interactif ---- */
+.jide-panel.jide-term-panel {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--code-size, 12.5px);
+  line-height: 1.5;
+}
+.jterm-output {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 14px 6px;
+  cursor: text;
+}
+.jterm-entry { margin-bottom: 6px; }
+.jterm-cmd-line {
+  display: flex;
+  gap: 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.jterm-cmd-prompt {
+  color: var(--accent);
+  font-weight: 600;
+  flex-shrink: 0;
+  user-select: none;
+}
+.jterm-cmd-text { color: var(--text); }
+.jterm-banner {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border);
+}
+.jterm-banner strong { color: var(--text); }
+.jterm-pre {
+  margin: 3px 0 4px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-prose);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.jterm-meta {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  margin: 2px 0;
+}
+.jterm-meta.is-ok { color: var(--green); }
+.jterm-meta.is-warn { color: var(--amber); }
+.jterm-error {
+  color: var(--red);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  margin: 2px 0;
+}
+.jterm-link {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.jterm-link:hover { opacity: 0.82; }
+
+.jterm-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.jterm-prompt {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+  user-select: none;
+  flex-shrink: 0;
+}
+.jterm-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  outline: none;
+  box-shadow: none;
+  caret-color: var(--accent);
+}
+input.jterm-input:focus,
+input.jterm-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.jterm-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.jterm-suggest {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 14px 6px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-elevated);
+  flex-shrink: 0;
+}
+.jterm-suggest-chip {
+  padding: 2px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+.jterm-suggest-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---- Panneau Problèmes (jdtls + javac unifiés) ---- */
+.jide-problems-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.jprob-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+.jprob-file-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.jprob-row {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-prose);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.jprob-row:last-child { border-bottom: 0; }
+.jprob-row:hover { background: var(--surface-hover); }
+.jprob-sev {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+}
+.jprob-sev.is-err { background: var(--red-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--red) 38%, var(--border)); }
+.jprob-sev.is-warn { background: var(--amber-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--amber) 38%, var(--border)); }
+.jprob-pos { color: var(--accent); flex-shrink: 0; font-size: 11.5px; }
+.jprob-msg { flex: 1; min-width: 0; word-break: break-word; }
+.jprob-src { color: var(--text-secondary); font-size: 11px; flex-shrink: 0; }
+
+/* ---- Diagramme UML de Classes Interactif ---- */
+.jide-panel.jide-uml-panel {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.uml-canvas {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  cursor: grab;
+  background-color: var(--bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--text-muted) 28%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  touch-action: none;
+}
+.uml-canvas.is-panning { cursor: grabbing; }
+.uml-canvas.is-empty { display: grid; place-items: center; padding: 24px; cursor: default; }
+.uml-empty-card {
+  max-width: 360px;
+  text-align: center;
+  padding: 18px 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.uml-empty-card strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 6px; }
+.uml-empty-card p { margin: 0; color: var(--text-secondary); font-size: 12px; }
+.uml-viewport { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.uml-stage { position: relative; min-width: 100%; min-height: 100%; }
+.uml-svg { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; overflow: visible; }
+.uml-rel-line { fill: none; stroke: var(--text-secondary); stroke-width: 1.5px; opacity: 0.72; }
+.uml-rel-group.is-extends .uml-rel-line { stroke: var(--accent); opacity: 0.9; }
+.uml-rel-group.is-implements .uml-rel-line { stroke: var(--green); stroke-dasharray: 5 4; opacity: 0.9; }
+.uml-marker-hollow { fill: var(--bg); stroke: currentColor; stroke-width: 1.4px; }
+.uml-marker-open { fill: none; stroke: var(--text-secondary); stroke-width: 1.5px; }
+.uml-rel-group.is-extends { color: var(--accent); }
+.uml-rel-group.is-implements { color: var(--green); }
+
+.uml-card {
+  position: absolute;
+  z-index: 2;
+  width: 248px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  user-select: none;
+}
+.uml-card.is-dragging { z-index: 10; border-color: var(--accent); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22); }
+.uml-card.is-kind-interface { border-color: color-mix(in srgb, var(--green) 50%, var(--border-strong)); }
+.uml-card.is-kind-record { border-color: color-mix(in srgb, var(--accent) 50%, var(--border-strong)); }
+.uml-card.is-kind-abstract { border-color: color-mix(in srgb, var(--amber) 50%, var(--border-strong)); }
+
+.uml-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border);
+  cursor: grab;
+}
+.uml-card.is-dragging .uml-card-head { cursor: grabbing; }
+.uml-card-title-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.uml-stereo {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+.uml-card-name {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uml-card-name:hover { color: var(--accent); text-decoration: underline; }
+.uml-pkg {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.uml-section {
+  padding: 3px 0;
+  border-top: 1px solid var(--border);
+}
+.uml-section:first-of-type { border-top: 0; }
+.uml-row {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.uml-row:hover { background: var(--surface-hover); }
+.uml-vis { color: var(--accent); font-weight: 600; width: 10px; flex-shrink: 0; }
+.uml-member { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uml-member.is-static { text-decoration: underline; }
+.uml-member.is-abstract { font-style: italic; }
+.uml-type { color: var(--text-secondary); font-size: 11px; flex-shrink: 0; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uml-hud-bar {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: inline-flex;
+  gap: 6px;
+  pointer-events: none;
+}
+.uml-zoom-hud {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+/* ---- Historique d'exécution ---- */
+.jide-history-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.jhist-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.jhist-item.is-err { border-color: color-mix(in srgb, var(--red) 35%, var(--border)); }
+.jhist-main { flex: 1; min-width: 0; }
+.jhist-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.jhist-preview {
+  margin: 3px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 3.2em;
+  overflow: hidden;
+}
+.jhist-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.jhist-pill {
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+.jhist-pill.is-ok { background: var(--green-soft); border-color: color-mix(in srgb, var(--green) 35%, var(--border)); }
+.jhist-pill.is-err { background: var(--red-soft); border-color: color-mix(in srgb, var(--red) 35%, var(--border)); }
+.jhist-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+/* ---- GUI WebAssembly (CheerpJ OpenJDK 17) Panel & Fullscreen Stage ---- */
+.jide-gui-panel {
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+.jide-gui-panel[hidden] { display: none !important; }
+
+.jgui-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.jgui-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--bg);
+}
+body.is-resizing-h .jgui-frame,
+body.is-resizing-v .jgui-frame,
+body.is-resizing .jgui-frame {
+  pointer-events: none !important;
+}
+
+.jgui-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  white-space: nowrap;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jgui-status.is-ok {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 45%, var(--border));
+  background: var(--green-soft);
+}
+.jgui-status.is-loading {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+}
+.jgui-status.is-err {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 45%, var(--border));
+  background: var(--red-soft);
+}
+
+.jgui-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: jgui-spin 0.75s linear infinite;
+}
+@keyframes jgui-spin { to { transform: rotate(360deg); } }
+
+.jgui-attribution {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.jgui-attribution a {
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.jgui-empty {
+  height: 100%;
+  min-height: 180px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+.jgui-empty-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+.jgui-empty strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.jgui-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  max-width: 420px;
+  line-height: 1.5;
+}
+.jgui-start-tpl {
+  margin-top: 4px;
+  height: 32px;
+  font-size: 12.5px;
+}
+
+.console-view.is-gui-expanded {
+  position: fixed !important;
+  inset: 16px !important;
+  z-index: 120 !important;
+  width: auto !important;
+  height: auto !important;
+  flex: none !important;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-elevated);
+}
+
+@container studio (max-width: 560px) {
+  .pg-toolbar #btn-format-java { display: none; }
+  .jgui-status { max-width: 96px; }
+}
+@container studio (max-width: 440px) {
+  .pg-toolbar #btn-compile { display: none; }
+  .jgui-status { display: none; }
+}

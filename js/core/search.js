@@ -149,11 +149,23 @@
     resultsEl.innerHTML = html;
   }
 
+  let searchTrackTimer = null;
   function onInput() {
     const q = input.value;
     JA.runtime.searchSelected = -1;
     JA.runtime.searchResults = runSearch(q);
     renderResults(q);
+    if (searchTrackTimer) clearTimeout(searchTrackTimer);
+    const trimmed = String(q || '').trim();
+    if (trimmed.length >= 2 && JA.track) {
+      const hits = JA.runtime.searchResults.length;
+      searchTrackTimer = setTimeout(function () {
+        JA.track('course.search', hits ? 'hit' : 'zero_hits', {
+          ok: hits > 0,
+          meta: trimmed.toLowerCase().slice(0, 60)
+        });
+      }, 900);
+    }
   }
 
   function close(clearInput) {

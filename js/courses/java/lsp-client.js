@@ -270,6 +270,7 @@
               contextSupport: true
             },
             hover: { dynamicRegistration: false, contentFormat: ['markdown', 'plaintext'] },
+            formatting: { dynamicRegistration: false },
             publishDiagnostics: { relatedInformation: true, tagSupport: { valueSet: [1, 2] } },
             codeAction: { dynamicRegistration: false },
             signatureHelp: { dynamicRegistration: false }
@@ -282,6 +283,7 @@
               autobuild: { enabled: true },
               completion: { enabled: true, maxResults: 60 },
               hover: { enabled: true },
+              format: { enabled: true },
               signatureHelp: { enabled: true },
               referencesCodeLens: { enabled: false },
               implementationsCodeLens: { enabled: false },
@@ -597,6 +599,32 @@
       } finally {
         if (this.activeHoverId === req.id) this.activeHoverId = null;
         if (cancelSub && typeof cancelSub.dispose === 'function') cancelSub.dispose();
+      }
+    }
+
+    async formatDocument(filePath, text, options) {
+      if (!this.isReady()) return null;
+      const p = String(filePath || this.activeFile || '');
+      if (!p) return null;
+      await this.ensureDoc(p, text);
+      if (typeof text === 'string') {
+        this.didChange(p, text);
+      }
+      const opts = options || {};
+      try {
+        const res = await this.sendRequest('textDocument/formatting', {
+          textDocument: { uri: uriForPath(p) },
+          options: {
+            tabSize: Number(opts.tabSize) || 4,
+            insertSpaces: opts.insertSpaces !== false,
+            trimTrailingWhitespace: true,
+            insertFinalNewline: true,
+            trimFinalNewlines: true
+          }
+        }, 8000);
+        return Array.isArray(res) ? res : null;
+      } catch (_e) {
+        return null;
       }
     }
 

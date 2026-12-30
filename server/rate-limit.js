@@ -4,12 +4,12 @@
    ========================================================================== */
 'use strict';
 
+const { extractClientIp } = require('./geoip');
+
 const buckets = new Map();
 
 function getClientIp(req) {
-  const fwd = String((req && req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
-  const raw = fwd || (req && req.socket && req.socket.remoteAddress) || 'unknown';
-  return raw.replace(/^::ffff:/, '');
+  return extractClientIp(req);
 }
 
 function isLocalhostIp(ip) {

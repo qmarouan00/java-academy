@@ -779,7 +779,8 @@ class LspSession {
   }
 }
 
-function attachLspBridge(server) {
+function attachLspBridge(server, opts) {
+  const isEnabled = (opts && typeof opts.isEnabled === 'function') ? opts.isEnabled : function () { return true; };
   // Pré-chauffer une instance jdtls unique après detectJava() pour éviter toute contention CPU au boot
   scheduleWarmStandby(3000);
 
@@ -788,6 +789,11 @@ function attachLspBridge(server) {
     try { pathname = new URL(req.url || '/', 'http://localhost').pathname; } catch (_e) { pathname = ''; }
     if (pathname !== LSP_PATH) {
       try { socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); } catch (_e) { /* ignore */ }
+      socket.destroy();
+      return;
+    }
+    if (!isEnabled()) {
+      try { socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n'); } catch (_e) { /* ignore */ }
       socket.destroy();
       return;
     }

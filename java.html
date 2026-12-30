@@ -2,7 +2,7 @@
 <html lang="fr" data-theme="light" data-palette="daylight" data-mono="ibm-plex">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 
   <!-- Primary Meta Tags -->
   <title>Java Avancé · Learn Academy — Cours interactif, Studio IDE &amp; Tuteur IA</title>
@@ -64,6 +64,7 @@
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/java-studio.css">
   <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=2">
   <style>
     @view-transition { navigation: auto; }
@@ -509,6 +510,7 @@
                       <button type="button" class="menu-item" data-template="blank">Projet minimal (src/Main.java)</button>
                       <button type="button" class="menu-item" data-template="poo">Projet POO (models + services)</button>
                       <button type="button" class="menu-item" data-template="io">Projet Fichiers (src + data)</button>
+                      <button type="button" class="menu-item" data-template="swing">Projet GUI Swing (JFrame · WASM)</button>
                       <div class="popover-divider"></div>
                       <button type="button" class="menu-item" id="btn-open-folder">Ouvrir un dossier local…</button>
                       <button type="button" class="menu-item" id="btn-export-project">Exporter le projet (.json)</button>
@@ -548,10 +550,17 @@
                     <svg class="icon ri-svg" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M4 5v14h16V7h-8.414l-2-2H4zm8.414 0H21a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7.414l2 2z"/></svg>
                   </button>
                   <div class="file-tabs" id="file-tabs" role="tablist" aria-label="Fichiers ouverts"></div>
+                  <button id="btn-add-file-tab" class="icon-btn xs jide-add-tab" type="button" title="Nouveau fichier Java" aria-label="Nouveau fichier Java">
+                    <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </button>
                 </div>
 
                 <div class="pg-actions">
                   <select id="main-class-select" class="main-class-select" title="Classe principale à exécuter" aria-label="Classe principale" hidden></select>
+
+                  <button id="btn-format-java" class="icon-btn small" type="button" title="Formater le code Java (Alt+Shift+F)" aria-label="Formater le code Java">
+                    <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="16" y2="18"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg>
+                  </button>
 
                   <button id="btn-reset" class="icon-btn small" type="button" title="Restaurer l'exemple initial" aria-label="Restaurer le code initial">
                     <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5.463 4.433A9.961 9.961 0 0 1 12 2c5.523 0 10 4.477 10 10 0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228l-.997-1.795zm13.074 15.134A9.961 9.961 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772l.997 1.795z"/></svg>
@@ -559,6 +568,10 @@
 
                   <button id="btn-editor-fullscreen" class="icon-btn small" type="button" title="Agrandir le studio" aria-label="Agrandir le studio">
                     <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 3v2H4v4H2V3h6zM2 21v-6h2v4h4v2H2zm20 0h-6v-2h4v-4h2v6zm0-12h-2V5h-4V3h6v6z"/></svg>
+                  </button>
+
+                  <button id="btn-compile" class="icon-btn small jide-compile-btn" type="button" title="Compiler uniquement avec javac (Shift+Entrée)" aria-label="Compiler uniquement (javac)">
+                    <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                   </button>
 
                   <button id="btn-run" class="run-btn" type="button" title="Compiler et exécuter (Ctrl+Entrée)">
@@ -590,31 +603,110 @@
               <!-- Horizontal Resizer between Editor & Console -->
               <div id="console-resizer" class="resizer resizer-h" role="separator" aria-orientation="horizontal" title="Glisser pour redimensionner la console (double-clic pour réinitialiser)"></div>
 
-              <!-- Split Bottom Console -->
-              <div id="console-view" class="console-view">
-                <div class="console-toolbar">
-                  <button id="btn-console-toggle" class="console-toggle" type="button" title="Réduire ou agrandir la console">
-                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11 12l-7.071 7.071-1.414-1.414L8.172 12 2.515 6.343 3.929 4.93 11 12zm0 7h10v2H11v-2z"/></svg>
-                    <span>Console</span>
-                    <span id="console-timing" class="console-meta"></span>
-                  </button>
+              <!-- Split Bottom IDE Workbench: Console · Terminal · Problèmes · UML · Historique -->
+              <div id="console-view" class="console-view jide-lower">
+                <div class="console-toolbar jide-tabbar">
+                  <div class="file-tabs jide-console-tabs" id="console-tabs" role="tablist" aria-label="Vues du Studio Java">
+                    <button type="button" class="file-tab is-active" role="tab" id="tab-console" aria-selected="true" aria-controls="output-area" data-console-tab="console">
+                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M11 12l-7.071 7.071-1.414-1.414L8.172 12 2.515 6.343 3.929 4.93 11 12zm0 7h10v2H11v-2z"/></svg>
+                      <span>Console</span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-gui" aria-selected="false" aria-controls="java-gui" data-console-tab="gui">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                      <span>GUI</span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-terminal" aria-selected="false" aria-controls="java-terminal" data-console-tab="terminal">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                      <span>Terminal</span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-problems" aria-selected="false" aria-controls="java-problems" data-console-tab="problems">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                      <span>Problèmes</span>
+                      <span id="problems-badge" class="jide-count-badge" hidden>0</span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-uml" aria-selected="false" aria-controls="java-uml" data-console-tab="uml">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5"/></svg>
+                      <span>UML</span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-history" aria-selected="false" aria-controls="java-history" data-console-tab="history">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                      <span>Historique</span>
+                    </button>
+                  </div>
 
                   <div class="console-tools">
-                    <button id="btn-toggle-stdin" class="mini-btn" type="button" aria-expanded="false" title="Entrée standard (System.in / Scanner)">
-                      <span>stdin</span>
-                      <span id="stdin-indicator" class="stdin-dot" hidden></span>
-                    </button>
-                    <button id="btn-copy-output" class="icon-btn xs" type="button" title="Copier la sortie" aria-label="Copier la sortie">
-                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M7 6V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3v3c0 .552-.45 1-1.007 1H4.007A1.001 1.001 0 0 1 3 21l.003-14c0-.552.45-1 1.007-1H7zM5.003 8L5 20h10V8H5.003zM9 6h8v10h2V4H9v2z"/></svg>
-                    </button>
-                    <button id="btn-clear-output" class="icon-btn xs" type="button" title="Effacer la console" aria-label="Effacer la console">
-                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
-                    </button>
+                    <span id="console-timing" class="console-meta"></span>
+
+                    <div id="console-tools-group" class="jide-tool-group">
+                      <button id="btn-toggle-args" class="mini-btn" type="button" aria-expanded="false" title="Arguments CLI (String[] args)">
+                        <span>args</span>
+                        <span id="args-indicator" class="stdin-dot" hidden></span>
+                      </button>
+                      <button id="btn-toggle-stdin" class="mini-btn" type="button" aria-expanded="false" title="Entrée standard (System.in / Scanner)">
+                        <span>stdin</span>
+                        <span id="stdin-indicator" class="stdin-dot" hidden></span>
+                      </button>
+                      <button id="btn-copy-output" class="icon-btn xs" type="button" title="Copier la sortie" aria-label="Copier la sortie">
+                        <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M7 6V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3v3c0 .552-.45 1-1.007 1H4.007A1.001 1.001 0 0 1 3 21l.003-14c0-.552.45-1 1.007-1H7zM5.003 8L5 20h10V8H5.003zM9 6h8v10h2V4H9v2z"/></svg>
+                      </button>
+                      <button id="btn-clear-output" class="icon-btn xs" type="button" title="Effacer la console" aria-label="Effacer la console">
+                        <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
+                      </button>
+                    </div>
+
+                    <div id="gui-tools" class="jide-tool-group" hidden>
+                      <span id="jgui-status" class="jgui-status">Prêt · OpenJDK 17 WASM</span>
+                      <button id="btn-gui-rerun" class="icon-btn xs" type="button" title="Relancer la fenêtre Swing" aria-label="Relancer la fenêtre Swing">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                      </button>
+                      <button id="btn-gui-stop" class="icon-btn xs" type="button" title="Arrêter la JVM GUI" aria-label="Arrêter la JVM GUI" disabled>
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+                      </button>
+                      <button id="btn-gui-expand" class="icon-btn xs" type="button" title="Agrandir la fenêtre GUI (plein écran)" aria-label="Agrandir la fenêtre GUI" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                      </button>
+                    </div>
+
+                    <div id="jterm-tools" class="jide-tool-group" hidden>
+                      <button id="btn-jterm-clear" class="icon-btn xs" type="button" title="Effacer le terminal (Ctrl+L)" aria-label="Effacer le terminal">
+                        <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
+                      </button>
+                    </div>
+
+                    <div id="uml-tools" class="jide-tool-group" hidden>
+                      <button id="btn-uml-zoom-out" class="icon-btn xs" type="button" title="Dézoomer" aria-label="Dézoomer">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                      </button>
+                      <button id="btn-uml-zoom-in" class="icon-btn xs" type="button" title="Zoomer" aria-label="Zoomer">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                      </button>
+                      <button id="btn-uml-reset" class="icon-btn xs" type="button" title="Ajuster et réorganiser le diagramme UML" aria-label="Ajuster le diagramme UML">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2"/></svg>
+                      </button>
+                      <button id="btn-uml-expand" class="icon-btn xs" type="button" title="Agrandir le diagramme UML (plein écran)" aria-label="Agrandir le diagramme UML" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                      </button>
+                    </div>
+
+                    <div id="jhist-tools" class="jide-tool-group" hidden>
+                      <button id="btn-jhist-clear" class="icon-btn xs" type="button" title="Vider l'historique" aria-label="Vider l'historique">
+                        <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
+                      </button>
+                    </div>
+
                     <button id="btn-back-to-code" class="mini-btn mobile-only-btn" type="button" title="Revenir à l'éditeur">Éditeur</button>
                     <button id="btn-console-chevron" class="icon-btn xs" type="button" aria-label="Réduire ou agrandir la console">
                       <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11.9999 13.1714L16.9497 8.22168L18.3639 9.63589L11.9999 15.9999L5.63599 9.63589L7.0502 8.22168L11.9999 13.1714Z"/></svg>
                     </button>
                   </div>
+                </div>
+
+                <div id="args-panel" class="stdin-panel jide-args-panel" hidden>
+                  <label for="cli-args-input" class="stdin-label">
+                    <span>String[] args</span>
+                    <small>Séparés par espaces</small>
+                  </label>
+                  <input id="cli-args-input" class="jide-args-input" type="text" autocomplete="off" spellcheck="false" placeholder='ex: "Bonjour Java" 42 --verbose' aria-label="Arguments de ligne de commande Java">
                 </div>
 
                 <div id="stdin-panel" class="stdin-panel" hidden>
@@ -625,11 +717,28 @@
                   <textarea id="stdin-input" class="stdin-input" rows="2" spellcheck="false" placeholder="Yassine" aria-label="Entrée standard pour Scanner"></textarea>
                 </div>
 
-                <div id="output-area" class="output-area" aria-live="polite">
+                <div id="output-area" class="output-area" role="tabpanel" aria-labelledby="tab-console" aria-live="polite">
                   <div class="output-empty">
-                    <span>Prêt · <kbd>⌃↵</kbd> Exécuter</span>
+                    <span><kbd>⌃↵</kbd> Exécuter · <kbd>⌃~</kbd> Terminal</span>
                   </div>
                 </div>
+
+                <div id="java-gui" class="jide-panel jide-gui-panel" role="tabpanel" aria-labelledby="tab-gui" hidden>
+                  <div id="java-gui-stage" class="jgui-stage"></div>
+                </div>
+
+                <div id="java-terminal" class="jide-panel jide-term-panel" role="tabpanel" aria-labelledby="tab-terminal" hidden>
+                  <div id="jterm-output" class="jterm-output" role="log" aria-live="polite"></div>
+                  <div class="jterm-input-row">
+                    <span id="jterm-prompt" class="jterm-prompt">java-demo $</span>
+                    <input id="jterm-input" class="jterm-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="javac, java, help…" aria-label="Ligne de commande du terminal Java">
+                  </div>
+                  <div id="jterm-suggest" class="jterm-suggest" hidden></div>
+                </div>
+
+                <div id="java-problems" class="jide-panel jide-problems-panel" role="tabpanel" aria-labelledby="tab-problems" hidden></div>
+                <div id="java-uml" class="jide-panel jide-uml-panel" role="tabpanel" aria-labelledby="tab-uml" hidden></div>
+                <div id="java-history" class="jide-panel jide-history-panel" role="tabpanel" aria-labelledby="tab-history" hidden></div>
               </div>
             </div>
           </div>
@@ -849,6 +958,9 @@
             <div class="shortcut-item"><span>Palette de commandes</span><kbd>Ctrl + K</kbd></div>
             <div class="shortcut-item"><span>Recherche globale</span><kbd>/</kbd></div>
             <div class="shortcut-item"><span>Exécuter le code</span><kbd>Ctrl + ↵</kbd></div>
+            <div class="shortcut-item"><span>Compiler (javac)</span><kbd>Shift + ↵</kbd></div>
+            <div class="shortcut-item"><span>Formater Java</span><kbd>Alt + ⇧ + F</kbd></div>
+            <div class="shortcut-item"><span>Terminal (ouvrir / fermer)</span><kbd>Ctrl + ~</kbd></div>
             <div class="shortcut-item"><span>Tuteur IA</span><kbd>Ctrl + J</kbd></div>
             <div class="shortcut-item"><span>Programme des modules</span><kbd>Ctrl + B</kbd></div>
             <div class="shortcut-item"><span>Explorateur de fichiers</span><kbd>Ctrl + E</kbd></div>
@@ -907,7 +1019,10 @@
   <script src="js/courses/java/editor.js"></script>
   <script src="js/core/course.js"></script>
   <script src="js/core/search.js"></script>
+  <script src="js/courses/java/terminal.js"></script>
+  <script src="js/courses/java/uml-view.js"></script>
   <script src="js/courses/java/playground.js"></script>
+  <script src="js/courses/java/gui-runner.js"></script>
   <script src="js/courses/java/execution.js"></script>
   <script src="js/core/ai-tutor.js"></script>
   <script src="js/core/review-nudge.js"></script>

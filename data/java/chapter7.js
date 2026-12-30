@@ -16,6 +16,10 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 - Le développeur se concentre sur deux axes séparés : la **présentation** (composants graphiques) et le **fond du programme** (les traitements métier et l’accès aux données).
 - Dans le projet fil rouge **Gestion Universitaire** (FS Tétouan), on passe d’une interface textuelle à menus \`switch\` (TD3/TD4) à une interface graphique complète reliée à \`DBFSTetouan\` (TD5).
 
+:::analogie En mots simples : le guichet et l’arrière-boutique
+Pensez à une banque : le **guichet** (l’IHM / GUI) sert uniquement à recevoir le client, lire son formulaire et afficher son reçu. L’**arrière-boutique** (le fond du programme / métier) vérifie le solde et met à jour les comptes. Si vous rénovez le guichet (passer de la console à Swing puis JavaFX), l’arrière-boutique ne change pas d’une ligne.
+:::
+
 ## Pourquoi passer du mode console à une GUI ?
 
 En TD3 et TD4, l’application *Gestion Universitaire* interagit avec l’utilisateur par la console (\`Scanner\` + menu \`switch\`). Ce mode est rapide à prototyper, mais impose un parcours strictement linéaire : l’utilisateur doit saisir des identifiants techniques (ex. \`idDepartement\`) et recommencer la saisie en cas d’erreur.
@@ -49,6 +53,11 @@ Savoir définir une **GUI** et expliquer les deux responsabilités du programmeu
 
 :::astuce Bon réflexe de conception
 Si vous devez remplacer \`System.out.println\` par un \`JLabel\` ou un \`TableView\`, vos méthodes métier ne doivent pas afficher directement à l’écran : elles **retournent des objets ou des listes** que l’interface se charge d’afficher.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7 — *Introduction aux IHM*, slides 1–6 & TD5 (*Gestion Universitaire*).
+- [Oracle Java Tutorials — Trail: Creating a GUI With Swing](https://docs.oracle.com/javase/tutorial/uiswing/)
 :::`,
       examples: [
         {
@@ -123,6 +132,10 @@ public class Main {
 - Les trois acteurs clés sont : la **source** (ex. \`JButton\`), l’**événement** (ex. \`ActionEvent\`) et l’**écouteur** (*listener*, ex. \`ActionListener\`).
 - Les interfaces Java exécutent tous les événements sur un fil d’exécution dédié (**EDT** en Swing, **JavaFX Application Thread** en JavaFX) : il ne faut jamais y exécuter un traitement bloquant.
 
+:::analogie En mots simples : la boîte aux lettres et le facteur unique
+Imaginez un **guichetier unique** (le thread UI / EDT) devant une file d’attente (file FIFO). Chaque clic de souris ou touche clavier dépose un ticket dans la file. Le guichetier traite les tickets **un par un, très vite**. Si un ticket lui demande un calcul de 5 secondes (une requête SQL lente), toute la file se bloque et la fenêtre se fige : c’est pour cela qu’on confie les tâches longues à un collègue en arrière-plan (\`SwingWorker\` ou \`Task\`).
+:::
+
 ## Deux paradigmes de contrôle
 
 \`\`\`diagram
@@ -163,6 +176,11 @@ Si un écouteur de bouton lance une requête MySQL lente ou un \`Thread.sleep()\
 
 :::exam Question classique
 On demande souvent de comparer la **programmation séquentielle** et la **programmation pilotée par une boucle d’événements** : citez l’inversion de contrôle, la file d’événements, le rôle des signaux externes et le trio *Source / Événement / Listener*.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7 — *Programmation événementielle*, slides 7–10.
+- [Oracle — The Event Dispatch Thread (EDT) & Concurrency in Swing](https://docs.oracle.com/javase/tutorial/uiswing/concurrency/dispatch.html)
 :::`,
       examples: [
         {
@@ -231,6 +249,13 @@ public class Main {
 - **Vue (*View*)** : assure la **représentation des données** et fournit les éléments d’interaction (boutons, champs de texte, labels, tableaux).
 - **Contrôleur (*Controller*)** : reçoit les **signaux** (événements utilisateur), orchestre les validations et coordonne les échanges entre la Vue et le Modèle.
 
+:::analogie En mots simples : le restaurant (Salle, Serveur, Cuisine)
+- La **Vue** = la **salle et le menu** (ce que le client voit et touche).
+- Le **Contrôleur** = le **serveur** (prend la commande, vérifie qu’elle est valide et la transmet à la cuisine).
+- Le **Modèle** = la **cuisine et les recettes** (prépare les données et applique les règles métier).
+Le client ne rentre jamais dans la cuisine, et le cuisinier ne sert jamais directement en salle.
+:::
+
 ## Articulation des trois responsabilités
 
 \`\`\`diagram
@@ -271,6 +296,11 @@ Quand l’énoncé demande « *Décrivez comment structurer l’application selo
 
 :::piege Erreur fréquente
 Ne confondez pas **Modèle** (classes métier et données en mémoire) et **Base de données** : la persistance SQL est assurée par le patron complémentaire **DAO** (étudié au Chapitre 9).
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7 — *Patron MVC* & Examen Normale 2026 (Q9, *StoreDB*).
+- [Oracle — Swing Architecture Overview (MVC variant)](https://www.oracle.com/java/technologies/a-swing-architecture.html)
 :::`,
       examples: [
         {
@@ -359,6 +389,11 @@ public class Main {
 - **AWT** (*Abstract Window Toolkit*, Java 1.0, \`java.awt.*\`) utilise les **composants natifs de l’OS** (*heavyweight*) : rapide et look natif, mais pauvre en composants et rendu différent selon Windows, macOS ou Linux.
 - **Swing** (Java 1.2, \`javax.swing.*\`) dessine tous ses composants **en pur Java** (*lightweight*) : apparence uniforme multi-OS, bibliothèque très riche (\`JTable\`, \`JTree\`, \`JSpinner\`, \`JSlider\`) et **Look & Feel** interchangeable (Metal, Nimbus, Motif, Windows).
 - Swing repose sur le socle AWT pour les **Layout Managers** (\`java.awt.BorderLayout\`, \`GridLayout\`, \`FlowLayout\`) et les **événements** (\`java.awt.event.*\`).
+
+:::analogie En mots simples : meubles du commerce vs atelier sur mesure
+- **AWT (*heavyweight*)** demande à Windows/Linux/macOS de fournir ses propres boutons : rapide, mais un bouton n’a pas la même taille ni le même style partout.
+- **Swing (*lightweight*)** dessine chaque composant lui-même en Java 2D : vous obtenez exactement la même interface partout, avec un catalogue beaucoup plus riche (\`JTable\`, \`JSpinner\`, \`JSlider\`).
+:::
 
 ## AWT (Abstract Window Toolkit) : Java 1.0
 
@@ -494,6 +529,13 @@ Look & Feel = Nimbus :
 - **SWT** (*Standard Widget Toolkit*, Eclipse Foundation, \`org.eclipse.swt.*\`) utilise des **composants natifs de l’OS** tout en offrant une API riche et très fluide (utilisée par **Eclipse IDE**), au prix de bibliothèques natives par plateforme.
 - Le choix entre AWT, Swing, JavaFX et SWT dépend de la portabilité voulue, du niveau graphique attendu et des contraintes de déploiement.
 
+:::analogie En mots simples : choisir son outil graphique
+- **AWT** = widgets de base de l’OS (historique, limité).
+- **Swing** = widgets 100 % Java, riches et portables (exécutables directement ici dans le Studio grâce à OpenJDK 17 WebAssembly).
+- **JavaFX** = approche moderne proche du Web (**FXML** + **CSS** + **Bindings**, nécessite un JDK desktop + OpenJFX).
+- **SWT** = widgets natifs haute performance utilisés par Eclipse IDE.
+:::
+
 ## JavaFX : La technologie graphique moderne
 
 Conçu pour remplacer Swing et AWT, **JavaFX** adopte une philosophie proche du développement Web :
@@ -524,6 +566,12 @@ Développé par le consortium **Eclipse Foundation** (\`org.eclipse.swt.*\`), **
 :::exam Question tombée à l’Examen Normale 2026 (Q6)
 *« Citez les principales caractéristiques de JavaFX et SWT ? Comparez leurs avantages dans le développement d’interfaces graphiques modernes ? »*
 Pour obtenir la note maximale : opposez **Scene Graph + FXML + CSS + Binding + portabilité** (JavaFX) à **widgets natifs OS + performances + écosystème Eclipse + dépendances natives** (SWT).
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7 — *Tableau comparatif des 4 API*, slide 18 & Examen Normale 2026 Q6.
+- [OpenJFX — Documentation officielle JavaFX](https://openjfx.io/)
+- [Eclipse Foundation — SWT (Standard Widget Toolkit)](https://eclipse.dev/eclipse/swt/)
 :::`,
       examples: [
         {

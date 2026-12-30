@@ -113,23 +113,39 @@
     }
   }
 
+  function markUserAppearanceCustom() {
+    try {
+      localStorage.setItem('academy:appearance:user-custom', '1');
+      let srvVer = JA.env && JA.env.state && JA.env.state.appearance && JA.env.state.appearance.updatedAt;
+      if (!srvVer) {
+        const cached = JSON.parse(localStorage.getItem('academy:platform-appearance:v1') || 'null');
+        if (cached && cached.updatedAt) srvVer = cached.updatedAt;
+      }
+      if (srvVer) localStorage.setItem('academy:appearance:applied-server-version', String(srvVer));
+    } catch (_e) {}
+  }
+
   function setPalette(paletteId) {
     if (!JA.PALETTES[paletteId]) return;
     JA.state.palette = paletteId;
     JA.state.theme = JA.PALETTES[paletteId].theme;
+    markUserAppearanceCustom();
     applyTheme();
     JA.saveState();
   }
   JA.setPalette = setPalette;
+  JA.applyTheme = applyTheme;
 
   function setMonoFont(monoId) {
     if (!JA.MONO_FONTS[monoId]) return;
     JA.state.monoFont = monoId;
+    markUserAppearanceCustom();
     applyTypography();
     JA.saveState();
     JA.toast('Police code : ' + JA.MONO_FONTS[monoId].label, 1800);
   }
   JA.setMonoFont = setMonoFont;
+  JA.applyTypography = applyTypography;
 
   function setCodeSize(size) {
     const n = Number(size);
@@ -721,6 +737,19 @@
         return;
       }
 
+      // Ctrl + ~ / Ctrl + ` (et Ctrl + ² sur AZERTY) : ouvrir/fermer le terminal (comme VS Code)
+      if (
+        (event.ctrlKey || event.metaKey) && !event.altKey &&
+        (event.code === 'Backquote' || event.key === '`' || event.key === '~' || event.key === '²')
+      ) {
+        if (JA.isSettingsOpen && JA.isSettingsOpen()) return;
+        if (typeof JA.toggleTerminal === 'function') {
+          event.preventDefault();
+          JA.toggleTerminal();
+          return;
+        }
+      }
+
       // Ctrl/Cmd + E : explorateur de projet
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'e' && !typing) {
         event.preventDefault();
@@ -797,6 +826,12 @@
     JA.state.workspaceMode = valid;
     const app = $('#app');
     if (app) app.dataset.workspaceMode = valid;
+    if (valid !== 'studio') {
+      const pane = $('#playground-pane');
+      if (pane && pane.classList.contains('is-maximized')) {
+        pane.classList.remove('is-maximized');
+      }
+    }
     JA.$$('[data-workspace-mode]').forEach(function (btn) {
       const on = btn.dataset.workspaceMode === valid;
       btn.classList.toggle('is-active', on);

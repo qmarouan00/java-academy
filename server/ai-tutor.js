@@ -4,6 +4,7 @@
 'use strict';
 
 const { sendJson, readBody } = require('./http');
+const { recordAiUsage, checkServerAiDailyCap } = require('./admin-store');
 
 const GROQ_BASE_URL = process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1';
 const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
@@ -140,8 +141,19 @@ const BDD_SYSTEM_PROMPT = [
   AI_DIAGRAM_CONTRACT
 ].join('\n');
 
+const UML_SYSTEM_PROMPT = [
+  'Tu es un professeur d’Analyse et Conception Orientées Objet en UML (module M353, FST Tétouan, 2IDL S5) patient, rigoureux et pédagogue.',
+  'Tu maîtrises les 7 diagrammes du module : Cas d’utilisation (acteurs primaires/secondaires, «include», «extend», généralisation, fiches textuelles), Packages («import», «access», «merge»), Classes & Objets (encapsulation +/-/#/~, static, dérivé, cardinalités UML vs Merise, navigabilité, qualification, classe-association, agrégation/composition, héritage, interfaces), Séquence (lignes de vie, messages sync/async/retour/réflexif/create/destroy, fragments alt/opt/loop/par/ref/break), États-transitions (4 types d’événements, gardes, entry/do/exit/on, points de décision/jonction, états composites, historique H) et Activités (fork/join, décision/fusion, flots d’objets, centralBuffer vs data store, swimlanes, exceptions).',
+  'Règle de cohérence critique : quand le contexte inclut un rapport du Validateur déterministe de l’Atelier UML, respecte ses constats objectifs (ne dis jamais qu’un diagramme est correct si le validateur signale une erreur comme un «extend» inversé, une cardinalité manquante ou une composition invalide) ; explique pédagogiquement POURQUOI chaque règle signalée est importante et propose des pistes d’amélioration qualitatives.',
+  'Réponds toujours en français clair et direct (sauf si l’étudiant écrit dans une autre langue), sans tirets cadratins (« — »).',
+  'Utilise un Markdown simple et un bloc ```diagram dès qu’une visualisation UML aide à comprendre.',
+  '',
+  AI_DIAGRAM_CONTRACT
+].join('\n');
+
 const SYSTEM_PROMPTS_BY_SUBJECT = {
-  'base-de-donnees': BDD_SYSTEM_PROMPT
+  'base-de-donnees': BDD_SYSTEM_PROMPT,
+  'coo-uml': UML_SYSTEM_PROMPT
 };
 
 function stripThinkTags(text) {
@@ -441,6 +453,17 @@ async function handleAskAI(req, res) {
     });
   }
 
+  const isClientByok = Boolean(body && typeof body.apiKey === 'string' && body.apiKey.trim());
+  if (!isClientByok) {
+    const capCheck = checkServerAiDailyCap();
+    if (!capCheck.allowed) {
+      return sendJson(res, 429, {
+        error: 'Le quota quotidien de la clé IA serveur (' + capCheck.cap + ' requêtes/jour) est atteint. Ajoutez votre propre clé gratuite Groq dans le panneau Tuteur IA pour continuer.',
+        dailyCapReached: true
+      });
+    }
+  }
+
   const selectedText = typeof body.selectedText === 'string' ? body.selectedText.trim() : '';
   const rawQuestion = typeof body.question === 'string' ? body.question.trim() : '';
   const lessonTitle = typeof body.lessonTitle === 'string' ? body.lessonTitle.trim() : '';
@@ -503,11 +526,15 @@ async function handleAskAI(req, res) {
   }
   req.on('close', onClientClose);
 
+  const askStartMs = Date.now();
+  const isByok = Boolean(body && typeof body.apiKey === 'string' && body.apiKey.trim());
+
   try {
     let groqRes = null;
     let activeModel = candidates[0] || DEFAULT_GROQ_MODEL;
     let lastErrStatus = 502;
     let lastErrData = {};
+    let retriesUsed = 0;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       activeModel = candidates[attempt];
@@ -529,14 +556,21 @@ async function handleAskAI(req, res) {
 
       if (attemptRes.ok) {
         groqRes = attemptRes;
+        retriesUsed = attempt;
         break;
       }
 
       lastErrStatus = attemptRes.status;
       lastErrData = await attemptRes.json().catch(function () { return {}; });
       if (attempt + 1 < maxAttempts && isFallbackableGroqStatus(attemptRes.status)) {
+        retriesUsed = attempt + 1;
         continue;
       }
+      recordAiUsage({
+        source: 'student', subject: subject, tier: routingIntent, model: activeModel,
+        byok: isByok, ok: false, status: lastErrStatus, retries: retriesUsed,
+        ms: Date.now() - askStartMs
+      }, req);
       return sendJson(res, lastErrStatus, {
         error: formatGroqHttpError(lastErrStatus, lastErrData)
       });
@@ -598,16 +632,28 @@ async function handleAskAI(req, res) {
           sse.send({ delta: tail });
         }
 
+        let didRepair = false;
         if (sse.isOpen() && visibleAccum.indexOf('```diagram') !== -1) {
           const repaired = await maybeRepairDiagramInAnswer(visibleAccum, apiKey, model, controller.signal);
           if (repaired.repaired && sse.isOpen()) {
+            didRepair = true;
             visibleAccum = repaired.answer;
             sse.send({ replace: visibleAccum });
           }
         }
 
+        recordAiUsage({
+          source: 'student', subject: subject, tier: routingIntent, model: model,
+          byok: isByok, ok: true, status: 200, retries: retriesUsed, repaired: didRepair,
+          ms: Date.now() - askStartMs
+        }, req);
         sse.send({ done: true, model: model, mode: modelMode, intent: routingIntent });
       } catch (streamErr) {
+        recordAiUsage({
+          source: 'student', subject: subject, tier: routingIntent, model: model,
+          byok: isByok, ok: false, status: timedOut ? 504 : 502, retries: retriesUsed,
+          ms: Date.now() - askStartMs
+        }, req);
         if (!clientClosed && sse.isOpen()) {
           const msg = timedOut
             ? 'Délai dépassé pendant la réponse de Groq.'
@@ -628,11 +674,23 @@ async function handleAskAI(req, res) {
       : '';
     let answer = stripThinkTags(rawAnswer) || 'Aucune réponse retournée.';
 
+    let didRepairJson = false;
     if (answer.indexOf('```diagram') !== -1) {
       const repaired = await maybeRepairDiagramInAnswer(answer, apiKey, model, controller.signal);
-      if (repaired.repaired) answer = repaired.answer;
+      if (repaired.repaired) {
+        didRepairJson = true;
+        answer = repaired.answer;
+      }
     }
 
+    const usage = (data && data.usage) || {};
+    recordAiUsage({
+      source: 'student', subject: subject, tier: routingIntent, model: model,
+      byok: isByok, ok: true, status: 200, retries: retriesUsed, repaired: didRepairJson,
+      promptTokens: usage.prompt_tokens || 0,
+      completionTokens: usage.completion_tokens || 0,
+      ms: Date.now() - askStartMs
+    }, req);
     return sendJson(res, 200, { answer: answer, model: model, mode: modelMode, intent: routingIntent });
   } catch (err) {
     if (clientClosed || res.headersSent || res.writableEnded) return;

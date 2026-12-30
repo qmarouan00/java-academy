@@ -17,3 +17,4 @@ db
 wrangler.toml
 docker-compose*.yml
 compose*.yml
+vendor/mysql-wasm/

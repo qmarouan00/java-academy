@@ -15,6 +15,8 @@
     definition: { fallback: 'Définition' },
     info: { fallback: 'Bon à savoir' },
     memo: { fallback: 'Moyen mnémotechnique' },
+    analogie: { fallback: 'En mots simples' },
+    refs: { fallback: 'Références cours & documentation' },
     diagram: { fallback: 'Schéma' },
     enonce: { fallback: 'Énoncé officiel du TD' },
     correction: { fallback: 'Correction' }
@@ -112,6 +114,34 @@
   }
 
   /** Rendu d'une ligne / d'un fragment Markdown inline. */
+  const UML_KEYWORDS = 'type|dir|direction|title|caption|system|actor|uc|usecase|pkg|package|class|object|interface|abstract|note|participant|alt|opt|loop|par|break|critical|else|end|ref|destroy|state|decision|junction|history|composite|group|lane|partition|swimlane|endlane|start|flowend|action|merge|fork|join|buffer|datastore|exception|entry|exit|do|on|initial|final|stereotype|field|method';
+
+  function highlightUml(code) {
+    const re = new RegExp(
+      '(#[^\\n]*)' + // 1 commentaires
+      '|("(?:\\\\.|[^"\\\\\\n])*")' + // 2 chaînes / cardinalités
+      '|(<<[^>]+>>|«[^»]+»|\\[[^\\]\\n]+\\])' + // 3 stéréotypes & gardes
+      '|(<\\|--|--\\|>|\\.\\.\\|>|<--\\.\\.|\\*--|o--|\\.\\.>|~>|-->|->>|->|--|\\.\\.)' + // 4 opérateurs UML
+      '|\\b(' + UML_KEYWORDS + ')\\b', // 5 mots-clés DSL
+      'g'
+    );
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = re.exec(code)) !== null) {
+      out += escapeHtml(code.slice(last, m.index));
+      if (m[1]) out += '<span class="tok-comment">' + escapeHtml(m[1]) + '</span>';
+      else if (m[2]) out += '<span class="tok-string">' + escapeHtml(m[2]) + '</span>';
+      else if (m[3]) out += '<span class="tok-anno">' + escapeHtml(m[3]) + '</span>';
+      else if (m[4]) out += '<span class="tok-type">' + escapeHtml(m[4]) + '</span>';
+      else if (m[5]) out += '<span class="tok-keyword">' + escapeHtml(m[5]) + '</span>';
+      else out += escapeHtml(m[0]);
+      last = re.lastIndex;
+    }
+    out += escapeHtml(code.slice(last));
+    return out;
+  }
+
   function renderInline(text) {
     const codes = [];
     let s = String(text).replace(/`([^`]+)`/g, function (_m, c) {
@@ -120,6 +150,7 @@
     });
     s = escapeHtml(s);
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    s = s.replace(/\[([^\]]+)\]\(([a-z0-9-]+\.html(?:#[a-z0-9-]+)?)\)/g, '<a href="$2">$1</a>');
     // Gras : autorise les asters simples imbriqués (ex. **WORA (*Write Once*)**).
     s = s.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/__(?=\S)([\s\S]*?\S)__/g, '<strong>$1</strong>');
@@ -244,6 +275,10 @@
     try {
       const svg = renderer.render(spec);
       if (!svg) return '';
+      if (global.JA && typeof global.JA.track === 'function') {
+        const dType = (spec && spec.type) ? String(spec.type) : (spec && spec.classes ? 'class' : spec && spec.participants ? 'sequence' : spec && spec.states ? 'state' : spec && (spec.stack || spec.heap) ? 'memory' : spec && spec.boxes ? 'nested' : spec && spec.items ? 'tree' : 'flow');
+        global.JA.track('diagram.render', dType, { ok: true });
+      }
       const titleText = spec.title ? String(spec.title).trim() : '';
       const headHtml =
         '<div class="diagram-head">' +
@@ -295,7 +330,19 @@
     // Structured DSL fallback (used in course chapters)
     const svg = renderStructuredDiagram(trimmed);
     if (svg) {
-      return '<div class="diagram-block"><div class="diagram-canvas">' + svg + '</div></div>';
+      const titleMatch = trimmed.match(/^\s*title\s*:\s*(.+)$/im);
+      const diagTitle = titleMatch ? titleMatch[1].trim() : 'Schéma';
+      return (
+        '<div class="diagram-block">' +
+          '<div class="diagram-head">' +
+            '<span class="diagram-title">' + escapeHtml(diagTitle) + '</span>' +
+            '<button class="diagram-zoom-btn" type="button" data-diagram-zoom title="Agrandir le schéma" aria-label="Agrandir le schéma">' +
+              '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>' +
+            '</button>' +
+          '</div>' +
+          '<div class="diagram-canvas">' + svg + '</div>' +
+        '</div>'
+      );
     }
 
     return '';
@@ -840,6 +887,7 @@
     highlightJava: highlightJava,
     highlightSql: highlightSql,
     highlightMongo: highlightMongo,
+    highlightUml: highlightUml,
     escapeHtml: escapeHtml,
     plain: plain,
     splitEssential: splitEssential

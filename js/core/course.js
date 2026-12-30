@@ -207,6 +207,7 @@
       const fn = String(filename || '').toLowerCase();
       if ((ex.lang === 'sql' || fn.endsWith('.sql')) && md.highlightSql) return md.highlightSql(code);
       if ((ex.lang === 'mongodb' || fn.endsWith('.js') || fn.endsWith('.mongodb')) && md.highlightMongo) return md.highlightMongo(code);
+      if ((ex.lang === 'uml' || fn.endsWith('.uml')) && md.highlightUml) return md.highlightUml(code);
       return md.highlightJava(code);
     };
 
@@ -582,6 +583,7 @@
     } else {
       set.add(topicId);
       nowDone = true;
+      if (JA.track) JA.track('course.topic', 'complete', { meta: topicId });
     }
     JA.state.completed = Array.from(set);
     JA.saveState();
@@ -628,6 +630,7 @@
     if (!ch) return;
     if (!ch.topics.some(function (t) { return t.id === topicId; })) return;
     const changed = JA.state.activeTopicId !== topicId;
+    if (changed && JA.track) JA.track('course.topic', 'view', { meta: topicId });
     JA.state.activeTopicId = topicId;
 
     JA.$$('[data-topic-pill]', JA.$('#lesson')).forEach(function (el) {

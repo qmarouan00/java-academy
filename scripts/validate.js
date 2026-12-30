@@ -66,6 +66,15 @@ function run(cmd, args, opts = {}) {
 
 function norm(s) { return String(s == null ? '' : s).replace(/\r\n/g, '\n').replace(/\s+$/, ''); }
 
+function isSwingGuiSource(src) {
+  const clean = String(src || '')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\/\/[^\n]*/g, ' ')
+    .replace(/"(?:\\.|[^"\\])*"/g, '""');
+  return /^\s*import\s+(?:static\s+)?javax\.swing\b/m.test(clean) ||
+    /\b(?:javax\.swing\.J(?:Frame|Dialog|Panel|OptionPane|Window)|new\s+(?:JFrame|JDialog|Frame)\s*\(|JOptionPane\.show|SwingUtilities\.invokeLater\s*\(|extends\s+(?:JFrame|JDialog|JPanel|Frame)\b)/.test(clean);
+}
+
 async function validateExample(ex, ch) {
   const id = ex.id || '?';
   if (ex.strict === false || ex.skip) return { id, ch, status: 'skip' };
@@ -75,9 +84,23 @@ async function validateExample(ex, ch) {
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ja-val-'));
   try {
     await fsp.writeFile(path.join(dir, 'Main.java'), source, 'utf8');
-    const comp = await run('javac', ['-encoding', 'UTF-8', '-d', dir, path.join(dir, 'Main.java')], { timeout: 20000 });
+    const isGui = Boolean(ex.gui) || isSwingGuiSource(source);
+    const javacArgs = isGui
+      ? ['-proc:none', '--release', '17', '-encoding', 'UTF-8', '-d', dir, path.join(dir, 'Main.java')]
+      : ['-proc:none', '-encoding', 'UTF-8', '-d', dir, path.join(dir, 'Main.java')];
+    const comp = await run('javac', javacArgs, { timeout: 20000 });
     if (comp.code !== 0) {
       return { id, ch, status: 'COMPILE_ERROR', detail: (comp.stdout + comp.stderr).slice(0, 1500), source };
+    }
+    if (isGui) {
+      // Les exemples Swing/AWT s'exécutent en WebAssembly (CheerpJ) côté navigateur :
+      // on vérifie la compilation Java 17 et l'empaquetage JAR exécutable.
+      const jarPath = path.join(dir, 'app.jar');
+      const jarRes = await run('jar', ['cfe', jarPath, 'Main', '-C', dir, '.'], { timeout: 15000 });
+      if (jarRes.code !== 0) {
+        return { id, ch, status: 'JAR_ERROR', detail: (jarRes.stdout + jarRes.stderr).slice(0, 1200), source };
+      }
+      return { id, ch, status: 'OK' };
     }
     const exec = await run('java', ['-Xmx256m', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-cp', dir, 'Main'], { timeout: 9000, input: ex.stdin || '' });
     if (exec.code !== 0 || exec.timedOut) {

@@ -15,6 +15,21 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 - JavaFX est découpé en **7 modules** : \`javafx.base\`, \`javafx.controls\`, \`javafx.fxml\`, \`javafx.graphics\`, \`javafx.media\`, \`javafx.swing\`, \`javafx.web\`.
 - Depuis **Java 11**, JavaFX n’est plus inclus par défaut dans le JDK : on le configure soit via le **SDK Gluon OpenJFX** avec les options JVM \`--module-path\` et \`--add-modules\`, soit via **Maven** (\`org.openjfx:javafx-controls\`, \`javafx-fxml\` et \`javafx-maven-plugin\`).
 
+:::analogie En mots simples : 7 briques Lego empilées
+Au lieu d’imposer un gros bloc unique, JavaFX est découpé en **7 briques indépendantes**. Vous n’embarquez que ce dont vous avez besoin : dans *Gestion Universitaire*, \`javafx.controls\` + \`javafx.fxml\` suffisent, car ils tirent automatiquement \`javafx.graphics\` et \`javafx.base\` dessous.
+:::
+
+\`\`\`diagram
+type: tree
+- javafx.base [muted] :: Properties, Bindings, ObservableList
+  - javafx.graphics [accent] :: Application, Stage, Scene, Scene Graph, CSS
+    - javafx.controls [green] :: Button, TextField, TableView, Alert
+      - javafx.web :: WebView, HTMLEditor
+    - javafx.fxml [green] :: FXMLLoader, @FXML
+    - javafx.media :: Audio / Vidéo
+    - javafx.swing :: Pont Swing ↔ JavaFX
+\`\`\`
+
 ## Les 7 modules de JavaFX (CH10 slide 8)
 
 | Module | Rôle principal | Dépend de |
@@ -63,6 +78,12 @@ On lance ensuite l’application avec \`mvn javafx:run\` via \`org.openjfx:javaf
 :::exam À connaître par cœur
 1. Les **7 modules** JavaFX et au minimum le rôle de \`javafx.base\`, \`javafx.graphics\`, \`javafx.controls\` et \`javafx.fxml\`.
 2. Les deux options JVM indispensables hors Maven : **\`--module-path\`** et **\`--add-modules javafx.controls,javafx.fxml\`**.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *Architecture modulaire OpenJFX*, slides 1–24 & TD5 V3.
+- [OpenJFX — Getting Started with JavaFX (SDK & Maven)](https://openjfx.io/openjfx-docs/)
+- [Gluon — Scene Builder (éditeur visuel FXML)](https://gluonhq.com/products/scene-builder/)
 :::`,
       examples: [
         {
@@ -128,6 +149,12 @@ Projet avec WebView + FXML :
   3. **\`javafx.scene.Scene\`** : le **contenu** affiché dans le \`Stage\`, construit autour d’une racine (**\`root\`**) du **Scene Graph**.
 - Le **cycle de vie** suit exactement 4 étapes : \`main()\` appelle \`launch(args)\` → \`init()\` (initialisations hors UI) → \`start(Stage primaryStage)\` (sur le *JavaFX Application Thread*) → \`stop()\` (libération des ressources à la fermeture).
 
+:::analogie En mots simples : la métaphore du théâtre
+- **\`Stage\`** = la **salle / scène physique** (la fenêtre sur votre bureau).
+- **\`Scene\`** = le **décor** affiché à un instant T (écran Login, puis écran Admin : on change de décor sur la même scène).
+- **\`Scene Graph\`** = l’**arbre des éléments du décor** (\`BorderPane\` contient \`VBox\`, qui contient \`Label\` et \`Button\`).
+:::
+
 ## Hiérarchie du Scene Graph
 
 \`\`\`diagram
@@ -178,6 +205,11 @@ public class MainApp extends Application {
 
 :::piege Ne jamais instancier Application ou appeler start() soi-même !
 Pour démarrer JavaFX, \`main()\` doit appeler **\`launch(args)\`**. C’est le runtime JavaFX qui crée le *JavaFX Application Thread*, instancie votre classe, appelle \`init()\`, crée le \`primaryStage\` et appelle \`start(primaryStage)\`.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *Application, Stage, Scene & Scene Graph*, slides 25–29 & \`MainApp.java\`.
+- [OpenJFX Javadoc — javafx.application.Application](https://openjfx.io/javadoc/21/javafx.graphics/javafx/application/Application.html)
 :::`,
       examples: [
         {
@@ -440,6 +472,28 @@ public class Main {
 - La méthode **\`@FXML public void initialize()\`** est appelée automatiquement par \`FXMLLoader\` juste après l’injection des champs \`@FXML\`.
 - JavaFX se style en **CSS** avec le préfixe **\`-fx-\`** (ex. \`-fx-background-color\`, \`-fx-font-size\`, \`-fx-text-fill\`).
 
+:::analogie En mots simples : exactement comme le Web (HTML + CSS + JS)
+- Le fichier **\`.fxml\`** joue le rôle du **HTML** (la structure des champs et boutons, dessinable à la souris dans *Scene Builder*).
+- Le fichier **\`.css\`** joue le rôle du **CSS** (couleurs, marges, polices avec le préfixe \`-fx-\`).
+- Le **\`Controller.java\`** joue le rôle de la logique (répond aux clics \`onAction="#..."\` et lit les champs \`@FXML\`).
+:::
+
+\`\`\`diagram
+dir: LR
+node sb "Scene Builder" [muted]
+  sub: Drag & Drop visuel
+node fxml "login.fxml + app.css" [accent]
+  sub: fx:controller · fx:id · onAction
+node ldr "FXMLLoader.load()" [amber]
+  sub: Instancie + injecte @FXML
+node ctrl "LoginController.java" [green]
+  sub: appelle initialize() puis handlers
+
+sb -> fxml : génère XML
+fxml -> ldr : charge vue
+ldr -> ctrl : injecte & initialise
+\`\`\`
+
 ## Exemple authentique : \`login.fxml\` + \`LoginController.java\` (FS Tétouan)
 
 \`\`\`xml
@@ -495,6 +549,12 @@ Au moment où le **constructeur** de \`LoginController\` s’exécute, les champ
 
 :::astuce Styles CSS externes
 Au lieu de répéter \`style="..."\` dans le FXML, créez une feuille \`application.css\` dans \`src/main/resources/css/\` et attachez-la à la scène : \`scene.getStylesheets().add(getClass().getResource("/css/application.css").toExternalForm());\`.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *FXML, Scene Builder & CSS*, projet \`GestionUniversitaire_JavaFX\`.
+- [OpenJFX — Introduction to FXML](https://openjfx.io/javadoc/21/javafx.fxml/javafx/fxml/doc-files/introduction_to_fxml.html)
+- [OpenJFX — JavaFX CSS Reference Guide](https://openjfx.io/javadoc/21/javafx.graphics/javafx/scene/doc-files/cssref.html)
 :::`,
       examples: [
         {
@@ -578,6 +638,10 @@ public class Main {
   - **Bidirectionnel** (\`a.bindBidirectional(b)\`) : toute modification de \`a\` met à jour \`b\` et inversement.
   - **Calculé** (\`Bindings.createStringBinding(...)\`, \`a.multiply(b)\`, \`txt.textProperty().isEmpty()\`) : formules réactives en temps réel.
 
+:::analogie En mots simples : comme une formule Excel
+Dans un tableur, vous écrivez \`= A1 * B1\` une seule fois : dès que vous changez le prix ou la quantité, le total se recalcule instantanément tout seul. En JavaFX, une **\`Property\`** est une cellule observable et un **\`Binding\`** est la formule automatique — fini les \`ActionListener\` manuels pour tout recalculer.
+:::
+
 ## Exemples JavaFX réels (Properties & Bindings)
 
 \`\`\`java
@@ -620,6 +684,11 @@ table.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVa
 
 :::piege Modifier une propriété liée par \`bind()\` lève une exception !
 Une propriété liée de manière unidirectionnelle (\`lbl.textProperty().bind(...)\`) ne peut plus être modifiée par \`lbl.setText(...)\` : JavaFX lève \`RuntimeException: A bound value cannot be set\`. Il faut d’abord appeler \`unbind()\` ou utiliser un binding bidirectionnel.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *Properties & Bindings*.
+- [Oracle JavaFX Tutorial — Using JavaFX Properties and Binding](https://docs.oracle.com/javase/8/javafx/properties-binding-tutorial/binding.htm)
 :::`,
       examples: [
         {
@@ -712,6 +781,26 @@ Après promoChamp=20 -> slider=20%, Prix net : 800.00 DH
 - Les colonnes (\`TableColumn<T, V>\`) extraient leurs valeurs via une lambda typée \`col.setCellValueFactory(data -> data.getValue().nomProperty())\`.
 - **Concurrence JavaFX** : exécuter une requête JDBC/MySQL sur le *JavaFX Application Thread* fige l’interface. On utilise **\`javafx.concurrent.Task<V>\`** (\`call()\` sur un thread de fond) et on met à jour l’UI dans \`setOnSucceeded\` / \`setOnFailed\` ou via **\`Platform.runLater(() -> ...)\`**.
 
+:::analogie En mots simples : le cuisinier en coulisses et le serveur en salle
+Le *JavaFX Application Thread* est le seul autorisé à toucher l’écran (comme le serveur en salle). La \`Task<V>\` travaille en coulisses (requête SQL longue) et, une fois le plat prêt, elle le dépose au passe-plat (\`Platform.runLater\` / \`setOnSucceeded\`) pour que l’écran se mette à jour sans jamais se figer.
+:::
+
+\`\`\`diagram
+dir: LR
+node ui1 "FX Application Thread" [accent]
+  sub: Clic « Charger » (UI fluide)
+node bg "Worker Thread (Task.call)" [amber]
+  sub: SELECT MySQL DBFSTetouan
+node pass "Platform.runLater / setOnSucceeded" [green]
+  sub: Retour sécurisé vers l'UI
+node tv "TableView (ObservableList)" [accent]
+  sub: Rafraîchissement automatique
+
+ui1 -> bg : new Thread(task).start()
+bg -> pass : List<Professeur>
+pass -> tv : donnees.setAll(...)
+\`\`\`
+
 ## \`TableView\` + \`FilteredList\` en JavaFX
 
 \`\`\`java
@@ -760,6 +849,11 @@ worker.start();
 
 :::piege Modifier un nœud depuis un thread de fond -> IllegalStateException !
 Si un thread de fond appelle directement \`lblStatut.setText("Terminé")\`, JavaFX lève \`IllegalStateException: Not on FX application thread\`. Utilisez toujours \`Task\` (\`setOnSucceeded\`, \`updateMessage\`) ou enveloppez l’appel dans \`Platform.runLater(() -> lblStatut.setText("Terminé"))\`.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *TableView, FilteredList & Concurrence Task*, TD5 V3.
+- [OpenJFX Javadoc — javafx.concurrent.Task](https://openjfx.io/javadoc/21/javafx.graphics/javafx/concurrent/Task.html)
 :::`,
       examples: [
         {

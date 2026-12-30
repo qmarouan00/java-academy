@@ -15,8 +15,8 @@ function check(name, cond, detail) {
   else { failed++; console.log('FAIL ' + name + (detail ? ' :: ' + detail : '')); }
 }
 
-async function post(body) {
-  const res = await fetch(BASE + '/api/run', {
+async function post(body, urlPath) {
+  const res = await fetch(BASE + (urlPath || '/api/run'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
@@ -40,7 +40,7 @@ async function waitForHealth(child) {
 (async () => {
   const child = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
     cwd: ROOT,
-    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1' }),
+    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', TEST_SECRET_ENV_LEAK: 'SECRET_SHOULD_NOT_LEAK' }),
     stdio: ['ignore', 'ignore', 'pipe']
   });
   let stderr = '';
@@ -119,6 +119,43 @@ async function waitForHealth(child) {
       { path: 'Main.java', content: 'broken' }
     ] });
     check('chemin dupliqué ignoré', r.status === 200 && r.json.stdout.trim() === '1', JSON.stringify(r));
+
+    // Isolation environnement (SEC-06) : aucun secret serveur visible via System.getenv()
+    r = await post({ source: 'public class Main { public static void main(String[] a){ System.out.println(String.valueOf(System.getenv("TEST_SECRET_ENV_LEAK"))); } }' });
+    check('variables d’environnement serveur isolées (SEC-06)', r.status === 200 && r.json.stdout.trim() === 'null', JSON.stringify(r));
+
+    // /api/compile-jar : limite MAX_SOURCE sur source mono-fichier
+    const hugeSrc = 'public class Main { public static void main(String[] a){} /* ' + 'x'.repeat(330 * 1024) + ' */ }';
+    r = await post({ source: hugeSrc }, '/api/compile-jar');
+    check('compile-jar source > 320 Ko rejetée (413)', r.status === 413, JSON.stringify(r));
+
+    // /api/compile-jar + /api/gui-jar : compilation JAR + plages HTTP RFC 9110
+    r = await post({ source: 'public class Main { public static void main(String[] a){ System.out.println("gui"); } }' }, '/api/compile-jar');
+    check('compile-jar produit un JAR valide', r.status === 200 && r.json.ok === true && typeof r.json.jarUrl === 'string' && r.json.jarSize > 100, JSON.stringify(r));
+    if (r.json && r.json.jarUrl) {
+      const jarSize = r.json.jarSize;
+      const g200 = await fetch(BASE + r.json.jarUrl);
+      check('gui-jar GET 200 taille exacte', g200.status === 200 && (await g200.arrayBuffer()).byteLength === jarSize);
+
+      const rPrefix = await fetch(BASE + r.json.jarUrl, { headers: { Range: 'bytes=0-15' } });
+      check('gui-jar Range bytes=0-15 → 206', rPrefix.status === 206 && rPrefix.headers.get('content-range') === 'bytes 0-15/' + jarSize);
+
+      const rSuffix = await fetch(BASE + r.json.jarUrl, { headers: { Range: 'bytes=-16' } });
+      const expSuffix = 'bytes ' + (jarSize - 16) + '-' + (jarSize - 1) + '/' + jarSize;
+      check('gui-jar RFC 9110 suffix Range bytes=-16 → 206', rSuffix.status === 206 && rSuffix.headers.get('content-range') === expSuffix, rSuffix.headers.get('content-range'));
+
+      const rEmpty = await fetch(BASE + r.json.jarUrl, { headers: { Range: 'bytes=-' } });
+      check('gui-jar Range bytes=- → 416', rEmpty.status === 416, String(rEmpty.status));
+
+      const rOob = await fetch(BASE + r.json.jarUrl, { headers: { Range: 'bytes=999999-' } });
+      check('gui-jar Range hors bornes → 416', rOob.status === 416, String(rOob.status));
+    }
+
+    const rBadId = await fetch(BASE + '/api/gui-jar/..%2Fserver.js');
+    check('gui-jar ID invalide rejeté (400)', rBadId.status === 400, String(rBadId.status));
+
+    const rMissing = await fetch(BASE + '/api/gui-jar/' + '0'.repeat(32) + '.jar');
+    check('gui-jar ID expiré/inconnu → 404', rMissing.status === 404, String(rMissing.status));
   } catch (err) {
     failed++;
     console.log('FAIL ' + (err && err.message ? err.message : err));

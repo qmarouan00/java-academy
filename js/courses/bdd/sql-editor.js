@@ -14,6 +14,9 @@
 
   /* --------------------------- SQL Snippets & LSP -------------------------- */
   const SQL_SNIPPETS = [
+    { label: 'cdb', detail: 'CREATE DATABASE … USE …', body: 'CREATE DATABASE ${1:ma_base};\nUSE ${1:ma_base};\n\nCREATE TABLE ${2:ma_table} (\n  id INT PRIMARY KEY,\n  nom VARCHAR(60) NOT NULL\n);' },
+    { label: 'ddb', detail: 'DROP DATABASE IF EXISTS', body: 'DROP DATABASE IF EXISTS ${1:ma_base};' },
+    { label: 'sdb', detail: 'SHOW DATABASES', body: 'SHOW DATABASES;' },
     { label: 'sel', detail: 'SELECT … FROM … WHERE', body: 'SELECT ${1:*}\nFROM ${2:table}\nWHERE ${3:condition}\nORDER BY ${4:colonne};' },
     { label: 'selj', detail: 'SELECT avec INNER JOIN', body: 'SELECT ${1:a.*, b.*}\nFROM ${2:table_a} ${3:a}\nINNER JOIN ${4:table_b} ${5:b} ON ${3:a}.${6:id} = ${5:b}.${6:id};' },
     { label: 'sellj', detail: 'SELECT avec LEFT JOIN (orphelins)', body: 'SELECT ${1:a.*}\nFROM ${2:table_a} ${3:a}\nLEFT JOIN ${4:table_b} ${5:b} ON ${3:a}.${6:id} = ${5:b}.${6:id}\nWHERE ${5:b}.${6:id} IS NULL;' },
@@ -21,7 +24,9 @@
     { label: 'subq', detail: 'Sous-requête WHERE IN', body: 'SELECT ${1:*}\nFROM ${2:table}\nWHERE ${3:colonne} IN (\n  SELECT ${4:colonne}\n  FROM ${5:autre_table}\n  WHERE ${6:condition}\n);' },
     { label: 'cte', detail: 'Expression de table commune (WITH)', body: 'WITH ${1:vue_temp} AS (\n  SELECT ${2:*}\n  FROM ${3:table}\n)\nSELECT *\nFROM ${1:vue_temp};' },
     { label: 'crt', detail: 'CREATE TABLE (clé primaire)', body: 'CREATE TABLE ${1:nom_table} (\n  id_${1:nom_table} INTEGER PRIMARY KEY,\n  ${2:nom} VARCHAR(60) NOT NULL,\n  ${3:valeur} DECIMAL(10,2) DEFAULT 0\n);' },
-    { label: 'crtfk', detail: 'CREATE TABLE avec clé étrangère (FK)', body: 'CREATE TABLE ${1:enfant} (\n  id_${1:enfant} INTEGER PRIMARY KEY,\n  id_${2:parent} INTEGER NOT NULL REFERENCES ${2:parent}(id_${2:parent}),\n  ${3:libelle} VARCHAR(80) NOT NULL\n);' },
+    { label: 'crtfk', detail: 'CREATE TABLE avec clé étrangère (FK)', body: 'CREATE TABLE ${1:enfant} (\n  id_${1:enfant} INT PRIMARY KEY,\n  id_${2:parent} INT NOT NULL,\n  ${3:libelle} VARCHAR(80) NOT NULL,\n  FOREIGN KEY (id_${2:parent}) REFERENCES ${2:parent}(id_${2:parent})\n);' },
+    { label: 'proc', detail: 'CREATE PROCEDURE (MySQL)', body: 'DELIMITER //\nCREATE PROCEDURE ${1:ma_proc}(IN ${2:p_id} INT)\nBEGIN\n  ${3:SELECT * FROM employes WHERE id_emp = p_id;}\nEND //\nDELIMITER ;' },
+    { label: 'func', detail: 'CREATE FUNCTION (MySQL)', body: 'DELIMITER //\nCREATE FUNCTION ${1:ma_fonc}(${2:x} INT) RETURNS INT\nDETERMINISTIC\nBEGIN\n  RETURN ${2:x} * 2;\nEND //\nDELIMITER ;' },
     { label: 'ins', detail: 'INSERT INTO … VALUES', body: "INSERT INTO ${1:table} (${2:col1, col2})\nVALUES (${3:'val1', 'val2'});" },
     { label: 'upd', detail: 'UPDATE … SET … WHERE', body: 'UPDATE ${1:table}\nSET ${2:colonne} = ${3:valeur}\nWHERE ${4:condition};' },
     { label: 'del', detail: 'DELETE FROM … WHERE', body: 'DELETE FROM ${1:table}\nWHERE ${2:condition};' },
@@ -44,13 +49,21 @@
     { name: 'UPPER', sig: 'UPPER(${1:texte})', doc: 'Convertit une chaîne en majuscules.' },
     { name: 'LOWER', sig: 'LOWER(${1:texte})', doc: 'Convertit une chaîne en minuscules.' },
     { name: 'LENGTH', sig: 'LENGTH(${1:texte})', doc: 'Longueur d’une chaîne de caractères.' },
-    { name: 'SUBSTR', sig: 'SUBSTR(${1:texte}, ${2:1}, ${3:5})', doc: 'Extrait une sous-chaîne.' }
+    { name: 'SUBSTR', sig: 'SUBSTR(${1:texte}, ${2:1}, ${3:5})', doc: 'Extrait une sous-chaîne.' },
+    { name: 'CONCAT', sig: 'CONCAT(${1:a}, ${2:b})', doc: 'Concatène plusieurs chaînes (MySQL).' },
+    { name: 'IFNULL', sig: 'IFNULL(${1:col}, ${2:defaut})', doc: 'Retourne la valeur de secours si NULL.' },
+    { name: 'NOW', sig: 'NOW()', doc: 'Date et heure courantes (MySQL).' },
+    { name: 'VERSION', sig: 'VERSION()', doc: 'Version du serveur MySQL.' },
+    { name: 'DATABASE', sig: 'DATABASE()', doc: 'Nom de la base de données active.' },
+    { name: 'GROUP_CONCAT', sig: 'GROUP_CONCAT(${1:col})', doc: 'Concatène les valeurs d’un groupe.' }
   ];
 
   const SQL_KEYWORDS = [
     'SELECT', 'FROM', 'WHERE', 'INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'CROSS JOIN', 'ON',
     'GROUP BY', 'HAVING', 'ORDER BY', 'ASC', 'DESC', 'LIMIT', 'OFFSET', 'DISTINCT', 'AS',
     'AND', 'OR', 'NOT', 'IN', 'BETWEEN', 'LIKE', 'IS NULL', 'IS NOT NULL', 'EXISTS', 'UNION', 'UNION ALL',
+    'CREATE DATABASE', 'CREATE DATABASE IF NOT EXISTS', 'DROP DATABASE', 'DROP DATABASE IF EXISTS',
+    'USE', 'SHOW DATABASES', 'SHOW TABLES', 'DESCRIBE', 'SELECT DATABASE()',
     'CREATE TABLE', 'PRIMARY KEY', 'FOREIGN KEY', 'REFERENCES', 'NOT NULL', 'UNIQUE', 'DEFAULT', 'CHECK',
     'ON UPDATE CASCADE', 'ON DELETE RESTRICT', 'ON DELETE CASCADE',
     'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'DROP TABLE', 'ALTER TABLE',
@@ -329,6 +342,11 @@
       textarea.addEventListener('scroll', syncFallbackGutter);
       ['keyup', 'click', 'select'].forEach(function (ev) { textarea.addEventListener(ev, updateFallbackCursor); });
       textarea.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          if (JA.runCurrentStatement) JA.runCurrentStatement();
+          return;
+        }
         if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
           const s = textarea.selectionStart;
@@ -366,6 +384,15 @@
           return textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
         }
         return '';
+      },
+      getCursorOffset: function () {
+        if (monacoEditor) {
+          const model = monacoEditor.getModel();
+          const pos = monacoEditor.getPosition();
+          if (model && pos) return model.getOffsetAt(pos);
+          return 0;
+        }
+        return textarea ? (textarea.selectionStart || 0) : 0;
       },
       insertText: function (text) {
         if (monacoEditor && monacoApi) {
@@ -447,9 +474,24 @@
     };
 
     // Initialisation asynchrone de Monaco Editor (exactement comme Java Academy)
-    if (monacoContainer && typeof window.require === 'function' && window.require.config) {
+    const MONACO_BASE = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs';
+
+    // Si loader.js n'a pas pu être chargé avec la page, nouvel essai (2 fois).
+    function ensureLoader(retries) {
+      if (typeof window.require === 'function' && window.require.config) return startMonaco();
+      if (!retries) return;
+      setTimeout(function () {
+        const s = document.createElement('script');
+        s.src = MONACO_BASE + '/loader.js';
+        s.onload = function () { ensureLoader(0); };
+        s.onerror = function () { s.remove(); ensureLoader(retries - 1); };
+        document.head.appendChild(s);
+      }, 1500);
+    }
+
+    function startMonaco() {
       try {
-        window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs' } });
+        window.require.config({ paths: { vs: MONACO_BASE } });
         window.require(['vs/editor/editor.main'], function (monaco) {
           monacoApi = monaco;
           applySiteTheme(monaco);
@@ -497,6 +539,18 @@
           monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function () {
             if (JA.runCode) JA.runCode();
           });
+          monacoEditor.addCommand(monaco.KeyMod.Shift | monaco.KeyCode.Enter, function () {
+            if (JA.runCurrentStatement) JA.runCurrentStatement();
+          });
+          monacoEditor.addCommand(monaco.KeyMod.Alt | monaco.KeyMod.Shift | monaco.KeyCode.KeyF, function () {
+            if (JA.formatSqlEditor) JA.formatSqlEditor();
+          });
+          monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Backquote, function () {
+            if (JA.toggleTerminal) JA.toggleTerminal();
+          });
+          monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Backquote, function () {
+            if (JA.toggleTerminal) JA.toggleTerminal();
+          });
 
           if (opts.onReady) opts.onReady(wrapper);
         }, function () {
@@ -505,6 +559,11 @@
       } catch (_e) {
         if (fallbackWrap) fallbackWrap.classList.remove('hidden');
       }
+    }
+
+    if (monacoContainer) {
+      if (fallbackWrap && !(window.require && window.require.config)) fallbackWrap.classList.remove('hidden');
+      ensureLoader(2);
     } else if (fallbackWrap) {
       fallbackWrap.classList.remove('hidden');
     }

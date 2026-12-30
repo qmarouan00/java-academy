@@ -9,12 +9,27 @@
       var h = String(location.hostname || '').toLowerCase();
       var base = (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === 'java-academy-production.up.railway.app')
         ? '' : 'https://java-academy-production.up.railway.app';
-      fetch(base + '/api/pageview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ page: 'index' }),
-        keepalive: true
-      }).catch(function () {});
+      var sendPing = function (ep) {
+        var hdrs = { 'Content-Type': 'application/json' };
+        try {
+          var rawAuth = JSON.parse(localStorage.getItem('academy:auth:v1') || 'null');
+          if (rawAuth && rawAuth.access_token) hdrs.Authorization = 'Bearer ' + String(rawAuth.access_token);
+        } catch (_e) {}
+        fetch(base + ep, {
+          method: 'POST',
+          headers: hdrs,
+          body: JSON.stringify({ page: 'index' }),
+          keepalive: true
+        }).catch(function () {});
+      };
+      sendPing('/api/pageview');
+      var hb = setInterval(function () {
+        if (document.visibilityState === 'visible') sendPing('/api/heartbeat');
+      }, 60000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') sendPing('/api/heartbeat');
+      });
+      window.addEventListener('pagehide', function () { clearInterval(hb); }, { once: true });
     }
   } catch (_e) {}
   var PALETTE_THEME = { daylight: 'light', cahier: 'light', sage: 'light', mist: 'light', blush: 'light', chalk: 'light', honey: 'light', lilac: 'light', coral: 'light', orchid: 'light', latte: 'light', mint: 'light', cyberlight: 'light', sunset: 'light' };
@@ -62,6 +77,62 @@
     } catch (_e) { /* palette par défaut */ }
     setPalette('daylight');
   }
+
+  function applyRadius(rad) {
+    var map = { sharp: ['0px', '0px', '0px', '0px'], compact: ['2px', '3px', '5px', '6px'], soft: ['4px', '6px', '10px', '14px'], round: ['6px', '10px', '16px', '22px'] };
+    var v = map[rad] || map.compact;
+    document.documentElement.dataset.radius = map[rad] ? rad : 'compact';
+    document.documentElement.style.setProperty('--radius-xs', v[0]);
+    document.documentElement.style.setProperty('--radius-sm', v[1]);
+    document.documentElement.style.setProperty('--radius-md', v[2]);
+    document.documentElement.style.setProperty('--radius-lg', v[3]);
+  }
+
+  function syncPlatformAppearance() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    var host = String(location.hostname || '').toLowerCase();
+    var sameHost = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.local') || host === 'java-academy-production.up.railway.app';
+    var healthUrl = sameHost ? '/api/health' : 'https://java-academy-production.up.railway.app/api/health';
+    fetch(healthUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var a = d && d.appearance;
+        if (!a) return;
+        applyRadius(a.defaultRadius);
+        var userCustom = false;
+        var appliedServerVer = '';
+        var serverVer = a.updatedAt ? String(a.updatedAt) : '';
+        try {
+          userCustom = localStorage.getItem('academy:appearance:user-custom') === '1';
+          appliedServerVer = localStorage.getItem('academy:appearance:applied-server-version') || '';
+          localStorage.setItem('academy:platform-appearance:v1', JSON.stringify(a));
+        } catch (_e) {}
+        var isNewAdminPush = Boolean(serverVer && serverVer !== appliedServerVer);
+        if (!userCustom || a.enforceGlobal || isNewAdminPush) {
+          if (a.defaultPalette) setPalette(a.defaultPalette);
+          if (a.defaultMonoFont) applyMonoFont(a.defaultMonoFont);
+          try {
+            var prevPref = {};
+            try { prevPref = JSON.parse(localStorage.getItem('academy:appearance:v1') || '{}') || {}; } catch (_e) { prevPref = {}; }
+            if (a.defaultPalette) {
+              prevPref.palette = a.defaultPalette;
+              prevPref.theme = PALETTE_THEME[a.defaultPalette] ? 'light' : 'dark';
+            }
+            if (a.defaultMonoFont && MONO_STACKS[a.defaultMonoFont]) {
+              prevPref.monoFont = a.defaultMonoFont;
+            }
+            localStorage.setItem('academy:appearance:v1', JSON.stringify(prevPref));
+            if (serverVer) localStorage.setItem('academy:appearance:applied-server-version', serverVer);
+            if (isNewAdminPush) localStorage.setItem('academy:appearance:user-custom', '0');
+          } catch (_e) {}
+        }
+      })
+      .catch(function () {});
+  }
+  syncPlatformAppearance();
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') syncPlatformAppearance();
+  });
 
   window.addEventListener('storage', function (e) {
     if (e.key === 'academy:appearance:v1' || e.key === 'academy:theme:v1') applySavedPalette();

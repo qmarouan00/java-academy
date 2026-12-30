@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <title>Java GUI Sandbox · WebAssembly JVM</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: #f4f5f7;
+      color: #111318;
+    }
+    html[data-theme="dark"], html[data-theme="dark"] body {
+      background: #12151c;
+      color: #e6eaf2;
+    }
+    #stage-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 720px;
+      min-height: 480px;
+      overflow: hidden;
+    }
+    #cheerpjDisplay {
+      width: 100% !important;
+      height: 100% !important;
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      background: #f4f5f7;
+      color: #111318;
+      transition: opacity 220ms ease-out;
+    }
+    html[data-theme="dark"] #overlay {
+      background: #12151c;
+      color: #e6eaf2;
+    }
+    #overlay.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(128, 128, 128, 0.25);
+      border-top-color: #2563eb;
+      animation: spin 0.75s linear infinite;
+    }
+    html[data-theme="dark"] .spinner {
+      border-top-color: #60a5fa;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .ov-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .ov-sub {
+      font-size: 12px;
+      opacity: 0.76;
+      margin: 0;
+      max-width: 420px;
+      line-height: 1.5;
+    }
+    .ov-err {
+      color: #dc2626;
+      font-size: 12.5px;
+      max-width: 440px;
+      line-height: 1.5;
+      margin: 0;
+    }
+    html[data-theme="dark"] .ov-err { color: #f87171; }
+    .ov-progress {
+      width: min(260px, 80%);
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.22);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .ov-progress-bar {
+      width: 12%;
+      height: 100%;
+      border-radius: 999px;
+      background: #2563eb;
+      transition: width 320ms ease-out;
+    }
+    html[data-theme="dark"] .ov-progress-bar { background: #60a5fa; }
+    .ov-retry {
+      margin-top: 6px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(37, 99, 235, 0.45);
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .ov-retry:hover { filter: brightness(1.08); }
+    .ov-retry[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <div id="stage-viewport">
+    <div id="stage"></div>
+  </div>
+  <div id="overlay" role="status" aria-live="polite">
+    <div class="spinner" id="spinner"></div>
+    <p class="ov-title" id="ov-title">Initialisation JVM WebAssembly…</p>
+    <p class="ov-sub" id="ov-sub">Étape 1/3 · Préparation d’OpenJDK 17 (mis en cache après le premier chargement).</p>
+    <div class="ov-progress" id="ov-progress" aria-hidden="true"><div class="ov-progress-bar" id="ov-bar"></div></div>
+    <button type="button" class="ov-retry" id="ov-retry" hidden>Relancer</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const params = new URLSearchParams(location.search);
+      const jarUrl = params.get('jar') || '';
+      const mainClass = params.get('main') || 'Main';
+      const theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+      const runToken = params.get('token') || '';
+      const rawParentOrigin = params.get('parentOrigin') || '';
+      const targetOrigin = /^https?:\/\/[^/\s]+$/i.test(rawParentOrigin) ? rawParentOrigin : '*';
+      const rawApiOrigin = params.get('apiOrigin') || '';
+      const apiOrigin = /^https?:\/\/[^/\s]+$/i.test(rawApiOrigin) ? rawApiOrigin : (targetOrigin !== '*' ? targetOrigin : '');
+      const rawArgs = params.get('args') || '';
+      let cliArgs = [];
+      try {
+        if (rawArgs) cliArgs = JSON.parse(rawArgs);
+        if (!Array.isArray(cliArgs)) cliArgs = [];
+      } catch (_e) { cliArgs = []; }
+
+      document.documentElement.dataset.theme = theme;
+
+      const stage = document.getElementById('stage');
+      const overlay = document.getElementById('overlay');
+      const spinner = document.getElementById('spinner');
+      const ovTitle = document.getElementById('ov-title');
+      const ovSub = document.getElementById('ov-sub');
+      const ovProgress = document.getElementById('ov-progress');
+      const ovBar = document.getElementById('ov-bar');
+      const ovRetry = document.getElementById('ov-retry');
+
+      function post(msg) {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(Object.assign({
+              source: 'java-gui-wasm',
+              token: runToken
+            }, msg), targetOrigin);
+          }
+        } catch (_e) {}
+      }
+
+      if (ovRetry) {
+        ovRetry.addEventListener('click', function () {
+          post({ type: 'rerun' });
+        });
+      }
+
+      function setStatus(title, sub, pct) {
+        ovTitle.textContent = title;
+        if (sub !== undefined) ovSub.textContent = sub;
+        if (typeof pct === 'number' && ovBar) {
+          ovBar.style.width = Math.max(5, Math.min(100, pct)) + '%';
+        }
+        post({ type: 'status', title: title, sub: sub || '', pct: pct });
+      }
+
+      function showError(title, message, allowRetry) {
+        spinner.style.display = 'none';
+        if (ovProgress) ovProgress.style.display = 'none';
+        ovTitle.textContent = title || 'Impossible de démarrer la JVM WebAssembly';
+        ovSub.className = 'ov-err';
+        ovSub.textContent = message;
+        if (ovRetry) ovRetry.hidden = allowRetry === false;
+        overlay.classList.remove('is-hidden');
+        post({ type: 'error', message: message });
+      }
+
+      // Filter CheerpJ's own ASCII startup banner / license notice from student stdout
+      function isCheerpJBannerLine(text) {
+        if (!text) return true;
+        if (/^CheerpJ\b/i.test(text)) return true;
+        if (/CHEERPJ COMMUNITY EDITION/i.test(text)) return true;
+        if (/cheerpj\.com\/docs\/licensing/i.test(text)) return true;
+        if (/\/ ___\| \|__|___ \| '_ \\| \|___\| \| \| \||\\____\|_\| \|_\|/.test(text)) return true;
+        return false;
+      }
+
+      function cleanLine(args) {
+        return Array.prototype.map.call(args, String).join(' ').replace(/\r?\n$/, '');
+      }
+
+      // Forward Java System.out / System.err back to parent Studio Console
+      const origLog = console.log.bind(console);
+      const origErr = console.error.bind(console);
+      console.log = function () {
+        origLog.apply(console, arguments);
+        const raw = cleanLine(arguments);
+        if (!raw || isCheerpJBannerLine(raw)) return;
+        post({ type: 'stdout', text: raw });
+      };
+      console.error = function () {
+        origErr.apply(console, arguments);
+        const raw = cleanLine(arguments);
+        if (!raw || isCheerpJBannerLine(raw)) return;
+        post({ type: 'stderr', text: raw });
+      };
+
+      function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = true;
+          s.onload = resolve;
+          s.onerror = function () { reject(new Error('CDN_UNREACHABLE')); };
+          document.head.appendChild(s);
+        });
+      }
+
+      async function loadCheerpJ() {
+        const urls = [
+          'https://cjrtnc.leaningtech.com/5.1/loader.js',
+          'https://cjrtnc.leaningtech.com/4.2/loader.js'
+        ];
+        for (let i = 0; i < urls.length; i++) {
+          try {
+            await loadScript(urls[i]);
+            if (typeof window.cheerpjInit === 'function') return urls[i];
+          } catch (_err) {
+            // try next version
+          }
+        }
+        throw new Error('Impossible de joindre le moteur WebAssembly (CheerpJ). Vérifiez votre connexion Internet ou votre pare-feu, puis cliquez sur « Relancer ».');
+      }
+
+      async function fetchJarBytes(url) {
+        const absUrl = /^https?:\/\//i.test(url)
+          ? url
+          : (apiOrigin ? (apiOrigin + url) : url);
+        let res;
+        try {
+          res = await fetch(absUrl, { method: 'GET', cache: 'no-store', mode: 'cors' });
+        } catch (_e) {
+          throw new Error('Impossible de contacter le serveur Learn Academy pour récupérer le JAR compilé. Vérifiez que le serveur est actif puis cliquez sur « Relancer ».');
+        }
+        if (res.status === 404) {
+          throw new Error('L’archive compilée a expiré (durée de vie 10 min) ou le serveur a redémarré. Cliquez sur « Relancer » pour recompiler.');
+        }
+        if (!res.ok) {
+          throw new Error('Impossible de récupérer l’archive compilée (HTTP ' + res.status + '). Cliquez sur « Relancer ».');
+        }
+        return new Uint8Array(await res.arrayBuffer());
+      }
+
+      async function boot() {
+        if (!jarUrl || !jarUrl.startsWith('/api/gui-jar/')) {
+          showError('Archive JAR invalide', 'Aucune archive JAR valide n’a été transmise au bac à sable.', true);
+          return;
+        }
+        try {
+          setStatus('Récupération de l’archive JAR…', 'Étape 1/3 · Téléchargement du bytecode Java 17.', 15);
+          const jarBytes = await fetchJarBytes(jarUrl);
+
+          setStatus('Chargement du moteur WebAssembly…', 'Étape 1/3 · Téléchargement de CheerpJ (mis en cache par le navigateur).', 35);
+          await loadCheerpJ();
+
+          setStatus('Démarrage OpenJDK 17 WebAssembly…', 'Étape 2/3 · Initialisation de la JVM et de l’affichage AWT / Swing.', 70);
+          await window.cheerpjInit({
+            version: 17,
+            status: 'none'
+          });
+
+          // Correctif clavier CheerpJ 5.1 :
+          // Le gestionnaire `input` de CheerpJ (aBG) lit `textarea.value.slice(2)` à chaque frappe
+          // mais oublie de réinitialiser `textarea.value = "__"` après `insertText`, ce qui
+          // accumule "a" -> "aab" -> "aababc" -> "aababcabcd".
+          // En phase de remontée (après CheerpJ), on réinitialise simplement le tampon "__"
+          // pour que chaque frappe n'envoie que le caractère courant (sans jamais bloquer l'input).
+          document.addEventListener('input', function (ev) {
+            const el = ev.target;
+            if (!el || el.tagName !== 'TEXTAREA' || ev.isComposing) return;
+            queueMicrotask(function () {
+              if (el.value !== '__') {
+                el.value = '__';
+                try { el.setSelectionRange(2, 2); } catch (_e) {}
+              }
+            });
+          }, false);
+
+          // Monter le JAR en mémoire (/str/app.jar) : fonctionne en origine opaque (sandbox sans allow-same-origin)
+          window.cheerpOSAddStringFile('/str/app.jar', jarBytes);
+
+          const dispW = Math.max(720, stage.clientWidth || 720);
+          const dispH = Math.max(480, stage.clientHeight || 480);
+          window.cheerpjCreateDisplay(dispW, dispH, stage);
+
+          setStatus('Lancement de ' + mainClass + '…', 'Étape 3/3 · Ouverture de la fenêtre Swing.', 92);
+          post({ type: 'running', mainClass: mainClass });
+
+          let revealed = false;
+          let sawCanvas = false;
+          function reveal() {
+            if (revealed) return;
+            revealed = true;
+            if (ovBar) ovBar.style.width = '100%';
+            overlay.classList.add('is-hidden');
+            post({ type: 'ready', mainClass: mainClass });
+          }
+
+          const obs = new MutationObserver(function () {
+            const c = stage.querySelector('canvas');
+            if (c && c.width > 0 && c.height > 0) {
+              sawCanvas = true;
+              setTimeout(reveal, 250);
+              obs.disconnect();
+            }
+          });
+          obs.observe(stage, { childList: true, subtree: true, attributes: true });
+          const fallbackTimer = setTimeout(function () {
+            if (stage.querySelector('canvas')) sawCanvas = true;
+            reveal();
+          }, 25000);
+
+          const exitCode = await window.cheerpjRunMain(mainClass, '/str/app.jar', ...cliArgs);
+          clearTimeout(fallbackTimer);
+          obs.disconnect();
+
+          if (exitCode !== 0 && !sawCanvas && !stage.querySelector('canvas')) {
+            showError(
+              'Exécution interrompue (code ' + exitCode + ')',
+              'Le programme s’est terminé avant d’ouvrir une fenêtre Swing. Consultez l’onglet Console pour les détails.',
+              true
+            );
+          } else {
+            reveal();
+          }
+          post({ type: 'exit', exitCode: exitCode });
+        } catch (err) {
+          showError(
+            'Impossible de démarrer la JVM WebAssembly',
+            err && err.message ? err.message : String(err),
+            true
+          );
+        }
+      }
+
+      window.addEventListener('message', function (ev) {
+        if (ev.source !== window.parent) return;
+        if (targetOrigin !== '*' && ev.origin !== targetOrigin) return;
+        const d = ev.data;
+        if (!d || d.source !== 'java-gui-host' || (runToken && d.token !== runToken)) return;
+        if (d.type === 'theme') {
+          document.documentElement.dataset.theme = d.theme === 'dark' ? 'dark' : 'light';
+        }
+      });
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

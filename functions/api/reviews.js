@@ -5,7 +5,7 @@
    - GET  : export JSON ou CSV réservé à l'administrateur (ADMIN_REVIEW_TOKEN).
    ========================================================================== */
 
-const ALLOWED_COURSES = new Set(['java-avance', 'java-academy', 'base-de-donnees', 'general']);
+const ALLOWED_COURSES = new Set(['java-avance', 'java-academy', 'base-de-donnees', 'coo-uml', 'general']);
 const ALLOWED_CATEGORIES = new Set(['content', 'studio', 'bug', 'suggestion', 'ux']);
 const MAX_PER_HOUR = 5;
 

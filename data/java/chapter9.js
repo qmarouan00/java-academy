@@ -16,6 +16,10 @@ window.JAVA_ACADEMY_CHAPTERS.push({
 - **DAO** (*Data Access Object*) isole toutes les requêtes SQL (CRUD) du reste de l’application.
 - **Maven** (\`pom.xml\`) standardise l’arborescence du projet, automatise la compilation/construction et gère les dépendances externes (\`mysql-connector-j\`, \`jbcrypt\`, OpenJFX).
 
+:::analogie En mots simples : une entreprise bien découpée
+Si une seule classe Java fait tout (affiche les boutons, vérifie les emails et exécute le SQL), la moindre modification casse tout. En rangeant chaque rôle dans son propre package (\`model\`, \`view\`, \`controller\`, \`service\`, \`dao\`, \`util\`) et les bibliothèques dans \`pom.xml\`, chaque équipe travaille proprement sans marcher sur les pieds des autres.
+:::
+
 ## Structure Maven du projet *Gestion Universitaire* (FS Tétouan)
 
 \`\`\`diagram
@@ -68,6 +72,11 @@ type: tree
 
 :::exam Synthèse CH9 (slide 7)
 Retenez les quatre piliers à citer en synthèse : **MVC** organise l’application et ses responsabilités, **DAO** isole l’accès aux données, **Maven** gère la structure et les dépendances, et l’ensemble rend l’application **lisible, testable, réutilisable et maintenable**.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 9 — *Architecture MVC/DAO & Maven*, slides 1–7 & TD5 (*Gestion Universitaire*).
+- [Apache Maven — Introduction to the Standard Directory Layout](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)
 :::`,
       examples: [
         {
@@ -126,6 +135,31 @@ public class Main {
 - Le package **\`view\`** regroupe les écrans (\`FenetrePrincipale\`, \`GestionProfesseur\`, \`GestionEtudiant\`...).
 - **Nuance importante du cours (CH9 slides 3 & 6)** : dans la V1 Swing (\`GestionProfesseur.java\`), les écouteurs et validations sont encore écrits dans la classe Vue (**MVC pragmatique**) ; pour un **MVC strict**, on extrait une classe **\`ProfesseurController.java\`** dédiée à la validation et à la coordination.
 - La hiérarchie métier du TD3 fait hériter \`Etudiant\`, \`Professeur\` et \`Administrateur\` d’une classe abstraite \`Personne\`.
+
+:::analogie En mots simples : MVC pragmatique vs MVC strict
+- En **MVC pragmatique (V1)**, la fenêtre \`GestionProfesseur\` joue deux rôles à la fois : elle affiche les champs **et** contient les \`if\` de validation dans ses boutons.
+- En **MVC strict**, on sort tous ces \`if\` dans une classe séparée \`ProfesseurController\` : la fenêtre devient un simple écran passif, facile à remplacer par JavaFX.
+:::
+
+\`\`\`diagram
+dir: LR
+node v1 "MVC pragmatique (V1)" [amber]
+  sub: GestionProfesseur (Vue + Contrôle)
+  pos: 0,0
+node d1 "ProfesseurDAO" [green]
+  pos: 1,0
+node v2 "GestionProfesseur (Vue)" [accent]
+  pos: 0,1
+node c2 "ProfesseurController" [amber]
+  sub: Validation + coordination
+  pos: 1,1
+node d2 "ProfesseurDAO" [green]
+  pos: 2,1
+
+v1 -> d1 : couplage direct
+v2 -> c2 : événements
+c2 -> d2 : MVC strict
+\`\`\`
 
 ## Correspondance exacte avec le projet FS Tétouan
 
@@ -265,6 +299,26 @@ public class Main {
 - Méthodes classiques d’un DAO du cours : \`ajouter(T)\`, \`modifier(T)\`, \`supprimer(int id)\`, \`afficher()\`, \`rechercher(String motCle)\` et \`listerPourCombo()\`.
 - Toutes les requêtes paramétrées utilisent **\`PreparedStatement\`** et **\`try-with-resources\`** pour éviter à la fois les injections SQL et les fuites de connexions.
 
+:::analogie En mots simples : le DAO est le traducteur Java ↔ SQL
+Votre écran Swing ou JavaFX parle en **objets Java** (\`Professeur\`, \`List<Etudiant>\`), alors que MySQL parle uniquement en **tables et lignes SQL**. Le **DAO** est le traducteur entre les deux : il reçoit un objet \`Professeur\`, exécute l’\`INSERT\` SQL, et renvoie un simple \`boolean\` ou une \`List\`.
+:::
+
+\`\`\`diagram
+dir: LR
+node ctrl "Controller / Service" [accent]
+  sub: manipulateur d'objets Professeur
+node dao "ProfesseurDAO" [amber]
+  sub: ajouter · modifier · supprimer · afficher
+node con "util.Connexion" [muted]
+  sub: DriverManager.getConnection()
+node db "MySQL DBFSTetouan" [green]
+  sub: Tables professeur & departement
+
+ctrl -> dao : objet Professeur
+dao -> con : ouvre connexion
+con -> db : PreparedStatement SQL
+\`\`\`
+
 ## Classe \`Connexion\` et \`ProfesseurDAO\` (code réel du cours)
 
 \`\`\`java
@@ -332,6 +386,11 @@ public class ProfesseurDAO {
 
 :::astuce Définir une interface générique \`CrudDAO<T>\`
 Déclarer une interface \`interface CrudDAO<T>\` permet d’injecter un \`ProfesseurDaoMySQL\` en production et un \`ProfesseurDaoMemoire\` lors des tests unitaires sans changer une seule ligne du Contrôleur !
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 9 — *Patron DAO & Connexion*, slides 4–6 & TD3/TD5.
+- [Oracle JDBC Tutorial — Using Prepared Statements](https://docs.oracle.com/javase/tutorial/jdbc/basics/prepared.html)
 :::`,
       examples: [
         {
@@ -609,6 +668,27 @@ public class Main {
   1. Supprimer un **étudiant** et toutes ses **évaluations** associées de façon atomique.
   2. Supprimer une **filière**, ses **modules** et les **notes** correspondantes **sans jamais supprimer les étudiants inscrits** (qui doivent être réaffectés préalablement).
 
+:::analogie En mots simples : le virement bancaire « tout ou rien »
+Si vous supprimez une filière, ses modules et ses notes en 3 requêtes séparées et qu’une erreur survient à la 3e, la base reste cassée à moitié. Avec \`setAutoCommit(false)\`, MySQL met tout en attente : si les 3 étapes passent → **\`commit()\`** valide l’ensemble ; si une seule échoue → **\`rollback()\`** annule tout proprement.
+:::
+
+\`\`\`diagram
+dir: LR
+node start "setAutoCommit(false)" [accent]
+node chk "Vérifier étudiants = 0" [amber]
+node del "DELETE note → module → filiere" [accent]
+node ok "commit()" [green]
+  sub: Validation atomique
+node ko "rollback()" [red]
+  sub: Annulation totale
+
+start -> chk
+chk -> del : 0 étudiant
+chk -.-> ko : étudiants présents
+del -> ok : succès
+del -.-> ko : SQLException
+\`\`\`
+
 ## Suppression transactionnelle d’une filière (TD4 Q4 : JDBC réel)
 
 \`\`\`java
@@ -662,6 +742,11 @@ Pour éviter \`SQLIntegrityConstraintViolationException\`, on supprime toujours 
 
 :::exam Pourquoi une couche Service ?
 Si la logique de transaction multi-tables (Notes + Modules + Filière) était dans \`FiliereDAO\`, ce DAO devrait connaître les tables \`note\` et \`module\`, brisant sa responsabilité unique. La couche **Service** orchestre les DAO et borne les transactions.
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : TD4 Partie 1 (Q3 & Q4, *Suppressions transactionnelles sur DBFSTetouan*).
+- [Oracle JDBC Tutorial — Using Transactions](https://docs.oracle.com/javase/tutorial/jdbc/basics/transactions.html)
 :::`,
       examples: [
         {
@@ -763,6 +848,10 @@ public class Main {
 - Après connexion réussie, on enregistre la **date/heure de connexion** (colonne \`derniere_connexion\` dans \`COMPTE_UTILISATEUR\` en TD4, ou table \`Connect\` dans l’examen de rattrapage).
 - **Contrôle d’accès sur 3 profils (TD5 Partie 2)** : \`Administrateur\` (CRUD complet), \`Professeur\` (ses modules et étudiants), \`Étudiant\` (sa filière, ses modules et ses notes) ; les droits sont vérifiés **avant chaque opération** via une session utilisateur (\`SessionUtilisateur\`).
 
+:::analogie En mots simples : formulaire à cases fixes vs feuille libre
+Concaténer du SQL avec \`+\` revient à laisser l’utilisateur écrire directement dans votre contrat : il peut rajouter \`OR '1'='1'\` pour contourner la signature. Un \`PreparedStatement\` pré-imprime le contrat avec des cases fixes \`?\` : tout ce que tape l’utilisateur reste une simple donnée texte, jamais une commande SQL.
+:::
+
 ## Principe et 3 exemples d’attaques SQL Injection (Rattrapage 2026 Q3)
 
 Supposons une requête **vulnérable** construite par concaténation :
@@ -808,6 +897,11 @@ public Compte connecter(String login, String motDePasseClair, String profil) thr
 
 :::exam Double vérification des droits
 Masquer un bouton dans la Vue ne suffit pas : l’application doit **contrôler le profil en session** (\`SessionUtilisateur\`) **avant l’exécution de chaque opération** dans le Contrôleur/Service (exigence explicite du TD5 Partie 2).
+:::
+
+:::refs Références cours & documentation
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : TD4 Partie 2, TD5 Partie 2 (3 profils) & Examen Rattrapage 2026 Q3–Q4.
+- [OWASP — SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
 :::`,
       examples: [
         {

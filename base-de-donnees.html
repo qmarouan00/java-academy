@@ -2,7 +2,7 @@
 <html lang="fr" data-theme="light" data-palette="daylight" data-mono="ibm-plex">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 
   <!-- Primary Meta Tags -->
   <title>Bases de Données Avancées · Learn Academy — Cours &amp; Lab SQL</title>
@@ -349,22 +349,94 @@
         <!-- ---------- VERTICAL RESIZER ---------- -->
         <div id="resizer" class="resizer resizer-v" role="separator" aria-orientation="vertical" aria-label="Redimensionner les panneaux" title="Glisser pour redimensionner (double-clic pour réinitialiser)"></div>
 
-        <!-- ---------- RIGHT PANE: VISUAL SQL LEARNING LAB ---------- -->
+        <!-- ---------- RIGHT PANE: INTERACTIVE SQL IDE & TERMINAL ---------- -->
         <section id="playground-pane" class="pane playground-pane" aria-label="Lab SQL">
           <div class="studio-shell sqlwb" id="workbench">
+            <!-- Left IDE Sidebar: Database Explorer + SQL Scripts -->
+            <aside id="project-explorer" class="project-explorer sql-explorer" aria-label="Explorateur SQL">
+              <div class="explorer-head">
+                <span class="explorer-title" id="sql-explorer-title">Explorateur SQL</span>
+                <div class="explorer-actions">
+                  <button id="btn-new-db" class="icon-btn xs" type="button" title="Nouvelle base de données" aria-label="Nouvelle base de données">
+                    <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3 .84 0 1.65-.05 2.4-.15"/><path d="M20 5v6"/><path d="M19 15v6M16 18h6"/></svg>
+                  </button>
+                  <button id="btn-new-script" class="icon-btn xs" type="button" title="Nouveau script SQL (.sql)" aria-label="Nouveau script SQL">
+                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M15 4H5v16h14V8h-4V4zM3 2.992C3 2.444 3.447 2 3.999 2H16l5 5v13.993A1 1 0 0 1 20.007 22H3.993A1 1 0 0 1 3 21.008V2.992zM11 11V8h2v3h3v2h-3v3h-2v-3H8v-2h3z"/></svg>
+                  </button>
+                  <button id="btn-import-sql" class="icon-btn xs" type="button" title="Importer un fichier .sql" aria-label="Importer un fichier SQL">
+                    <svg class="icon" viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  </button>
+                  <button id="btn-export-sql" class="icon-btn xs" type="button" title="Exporter le script actif (.sql)" aria-label="Exporter le script SQL">
+                    <svg class="icon" viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  </button>
+                  <button id="btn-refresh-schema" class="icon-btn xs" type="button" title="Actualiser l'introspection du serveur" aria-label="Actualiser les bases">
+                    <svg class="icon" viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Inline create/rename prompt (new DB or new/rename script) -->
+              <form id="tree-inline-form" class="tree-inline-form" hidden>
+                <span id="tree-inline-prefix" class="tree-inline-prefix"></span>
+                <input id="tree-inline-input" type="text" autocomplete="off" spellcheck="false" placeholder="Nom…" aria-label="Nom de la base ou du script">
+                <button type="submit" class="icon-btn xs" title="Valider" aria-label="Valider">
+                  <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button type="button" id="tree-inline-cancel" class="icon-btn xs" title="Annuler" aria-label="Annuler">
+                  <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </form>
+
+              <div class="sql-explorer-body">
+                <div class="sql-exp-section" id="sql-exp-dbs">
+                  <div class="sql-exp-section-head">
+                    <span>Bases &amp; objets</span>
+                    <span id="sql-exp-engine-pill" class="sql-exp-pill">SQLite</span>
+                  </div>
+                  <div id="db-tree" class="file-tree sql-tree" role="tree" aria-label="Bases de données et tables"></div>
+                </div>
+                <div class="sql-exp-section" id="sql-exp-scripts">
+                  <div class="sql-exp-section-head">
+                    <span>Scripts SQL</span>
+                    <button id="btn-new-script-inline" class="icon-btn xs" type="button" title="Nouveau script .sql" aria-label="Ajouter un script">
+                      <svg class="icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    </button>
+                  </div>
+                  <div id="script-tree" class="file-tree sql-tree" role="tree" aria-label="Scripts SQL"></div>
+                </div>
+              </div>
+
+              <input id="import-sql-input" type="file" accept=".sql,.txt,text/plain" hidden>
+            </aside>
+
+            <!-- Draggable Explorer Resizer -->
+            <div id="explorer-resizer" class="resizer resizer-v explorer-resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionner l'explorateur" title="Glisser pour redimensionner l'explorateur (double-clic pour réinitialiser)"></div>
+
+            <!-- Studio Main Column: Tabs + Editor + Lower Workbench (Terminal / Results / ER / History) -->
             <div class="studio-main" id="pg-body">
-              <!-- Zone 1 : barre compacte (base · nouvelle base · réinitialiser · exécuter) -->
+              <!-- Zone 1 : IDE toolbar (Explorer toggle · Script tabs · DB · Engine · Run) -->
               <div class="pg-toolbar sqlwb-bar" role="toolbar" aria-label="Atelier SQL">
                 <div class="pg-toolbar-left">
-                  <select id="main-class-select" class="main-class-select" title="Base de données active" aria-label="Base de données active"></select>
-                  <button id="btn-new-db" class="icon-btn small" type="button" title="Nouvelle base vide (créer vos tables)" aria-label="Nouvelle base vide">
-                    <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <button id="btn-explorer-toggle" class="icon-btn small" type="button" title="Afficher ou masquer l'explorateur SQL (Ctrl+E)" aria-label="Explorateur SQL" aria-pressed="true">
+                    <svg class="icon ri-svg" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M4 5v14h16V7h-8.414l-2-2H4zm8.414 0H21a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7.414l2 2z"/></svg>
+                  </button>
+                  <div class="file-tabs sql-script-tabs" id="sql-editor-tabs" role="tablist" aria-label="Scripts SQL ouverts"></div>
+                  <button id="btn-add-tab" class="icon-btn xs sql-add-tab-btn" type="button" title="Nouvel onglet SQL" aria-label="Nouvel onglet SQL">
+                    <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   </button>
                   <span id="editor-example-label" class="example-label" hidden></span>
                 </div>
 
                 <div class="pg-actions">
-                  <button id="btn-clear-editor" class="icon-btn small" type="button" title="Vider l'éditeur SQL" aria-label="Vider l'éditeur SQL">
+                  <select id="main-class-select" class="main-class-select" title="Base de données active" aria-label="Base de données active"></select>
+                  <select id="sql-engine-select" class="main-class-select sqlwb-engine" title="Moteur SQL" aria-label="Moteur SQL">
+                    <option value="sqlite">SQLite</option>
+                    <option value="mysql">MySQL</option>
+                  </select>
+                  <button id="btn-format-sql" class="icon-btn small" type="button" title="Formater le SQL (Alt+Shift+F)" aria-label="Formater le SQL">
+                    <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="16" y2="18"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg>
+                  </button>
+                  <button id="btn-clear-editor" class="icon-btn small" type="button" title="Vider le script actif" aria-label="Vider l'éditeur SQL">
                     <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
                   </button>
                   <button id="btn-reset" class="icon-btn small" type="button" title="Réinitialiser la base active (supprimer vos modifications)" aria-label="Réinitialiser la base active">
@@ -373,7 +445,10 @@
                   <button id="btn-editor-fullscreen" class="icon-btn small" type="button" title="Agrandir le Lab SQL" aria-label="Agrandir le Lab SQL">
                     <svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 3v2H4v4H2V3h6zM2 21v-6h2v4h4v2H2zm20 0h-6v-2h4v-4h2v6zm0-12h-2V5h-4V3h6v6z"/></svg>
                   </button>
-                  <button id="btn-run" class="run-btn" type="button" title="Exécuter (Ctrl+Entrée) (exécute la sélection s'il y en a une)">
+                  <button id="btn-run-stmt" class="icon-btn small sqlwb-run-stmt" type="button" title="Exécuter l'instruction sous le curseur (Shift+Entrée)" aria-label="Exécuter l'instruction courante">
+                    <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 14 10 6 16 6 4" fill="currentColor" stroke="none"/><line x1="16" y1="5" x2="16" y2="19"/><line x1="20" y1="5" x2="20" y2="19"/></svg>
+                  </button>
+                  <button id="btn-run" class="run-btn" type="button" title="Exécuter tout / sélection (Ctrl+Entrée)">
                     <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
                     <span id="btn-run-label">Exécuter</span>
                   </button>
@@ -391,18 +466,26 @@
 
               <div id="console-resizer" class="resizer resizer-h" role="separator" aria-orientation="horizontal" title="Glisser pour redimensionner (double-clic pour réinitialiser)"></div>
 
-              <!-- Zone 3 : schéma ER interactif · résultats · vérification TD -->
+              <!-- Zone 3 : Terminal SQL interactif · Résultats · Schéma ER · Historique · Vérification TD -->
               <div id="console-view" class="console-view sqlwb-lower">
                 <div class="console-toolbar sqlwb-tabbar">
                   <div class="file-tabs" id="file-tabs" role="tablist" aria-label="Vues du Lab SQL">
-                    <button type="button" class="file-tab is-active" role="tab" id="tab-schema" aria-selected="true" aria-controls="sqlwb-schema" data-lab-tab="schema">
-                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5"/></svg>
-                      <span>Schéma ER</span>
-                      <span id="schema-change-dot" class="sqlwb-dot" hidden></span>
+                    <button type="button" class="file-tab is-active" role="tab" id="tab-terminal" aria-selected="true" aria-controls="sqlwb-terminal" data-lab-tab="terminal">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                      <span>Terminal</span>
                     </button>
                     <button type="button" class="file-tab" role="tab" id="tab-results" aria-selected="false" aria-controls="output-area" data-lab-tab="results">
                       <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>
                       <span>Résultats</span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-schema" aria-selected="false" aria-controls="sqlwb-schema" data-lab-tab="schema">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5"/></svg>
+                      <span>Schéma ER</span>
+                      <span id="schema-change-dot" class="sqlwb-dot" hidden></span>
+                    </button>
+                    <button type="button" class="file-tab" role="tab" id="tab-history" aria-selected="false" aria-controls="sqlwb-history" data-lab-tab="history">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                      <span>Historique</span>
                     </button>
                     <button type="button" class="file-tab" role="tab" id="tab-check" aria-selected="false" aria-controls="sqlwb-check" data-lab-tab="check" hidden>
                       <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
@@ -412,7 +495,21 @@
                   </div>
                   <div class="console-tools">
                     <span id="console-timing" class="console-meta"></span>
-                    <div id="er-tools" class="er-toolbar-group" role="group" aria-label="Contrôles du schéma ER">
+                    <div id="term-tools" class="er-toolbar-group" role="group" aria-label="Contrôles du terminal SQL">
+                      <button id="btn-term-clear" class="icon-btn xs" type="button" title="Effacer le terminal (Ctrl+L)" aria-label="Effacer le terminal">
+                        <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
+                      </button>
+                    </div>
+                    <div id="results-tools" class="er-toolbar-group" role="group" aria-label="Contrôles des résultats" hidden>
+                      <input id="results-filter" class="sqlwb-filter-input" type="search" placeholder="Filtrer…" autocomplete="off" spellcheck="false" aria-label="Filtrer les lignes du résultat">
+                      <button id="btn-copy-output" class="icon-btn xs" type="button" title="Copier le résultat (TSV)" aria-label="Copier le résultat">
+                        <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M7 6V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3v3c0 .552-.45 1-1.007 1H4.007A1.001 1.001 0 0 1 3 21l.003-14c0-.552.45-1 1.007-1H7zM5.003 8L5 20h10V8H5.003zM9 6h8v10h2V4H9v2z"/></svg>
+                      </button>
+                      <button id="btn-export-csv" class="icon-btn xs" type="button" title="Exporter en CSV" aria-label="Exporter en CSV">
+                        <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      </button>
+                    </div>
+                    <div id="er-tools" class="er-toolbar-group" role="group" aria-label="Contrôles du schéma ER" hidden>
                       <button id="btn-er-zoom-out" class="icon-btn xs" type="button" title="Dézoomer" aria-label="Dézoomer">
                         <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                       </button>
@@ -426,14 +523,28 @@
                         <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                       </button>
                     </div>
-                    <button id="btn-copy-output" class="icon-btn xs" type="button" title="Copier le résultat (TSV)" aria-label="Copier le résultat" hidden>
-                      <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M7 6V3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3v3c0 .552-.45 1-1.007 1H4.007A1.001 1.001 0 0 1 3 21l.003-14c0-.552.45-1 1.007-1H7zM5.003 8L5 20h10V8H5.003zM9 6h8v10h2V4H9v2z"/></svg>
+                    <div id="history-tools" class="er-toolbar-group" role="group" aria-label="Contrôles de l'historique" hidden>
+                      <button id="btn-clear-history" class="icon-btn xs" type="button" title="Vider l'historique" aria-label="Vider l'historique">
+                        <svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>
+                      </button>
+                    </div>
+                    <button id="btn-console-collapse" class="icon-btn xs" type="button" title="Réduire / restaurer le panneau inférieur" aria-label="Réduire ou restaurer le panneau inférieur">
+                      <svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                   </div>
                 </div>
 
-                <div id="sqlwb-schema" class="sqlwb-panel sqlwb-er-panel" role="tabpanel" aria-labelledby="tab-schema"></div>
+                <div id="sqlwb-terminal" class="sqlwb-panel sqlwb-term-panel" role="tabpanel" aria-labelledby="tab-terminal">
+                  <div id="term-output" class="term-output" role="log" aria-live="polite"></div>
+                  <div class="term-input-row" id="term-input-row">
+                    <span id="term-prompt" class="term-prompt">sqlite [entreprise]&gt;</span>
+                    <input id="term-input" class="term-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="SQL ou \h…" aria-label="Ligne de commande du terminal SQL">
+                  </div>
+                  <div id="term-suggest" class="term-suggest" hidden></div>
+                </div>
                 <div id="output-area" class="output-area sqlwb-panel" role="tabpanel" aria-labelledby="tab-results" aria-live="polite" hidden></div>
+                <div id="sqlwb-schema" class="sqlwb-panel sqlwb-er-panel" role="tabpanel" aria-labelledby="tab-schema" hidden></div>
+                <div id="sqlwb-history" class="sqlwb-panel sqlwb-history-panel" role="tabpanel" aria-labelledby="tab-history" hidden></div>
                 <div id="sqlwb-check" class="sqlwb-panel" role="tabpanel" aria-labelledby="tab-check" hidden></div>
               </div>
             </div>
@@ -607,10 +718,12 @@
           <div class="shortcuts-grid">
             <div class="shortcut-item"><span>Palette de commandes</span><kbd>Ctrl + K</kbd></div>
             <div class="shortcut-item"><span>Recherche globale</span><kbd>/</kbd></div>
-            <div class="shortcut-item"><span>Exécuter SQL</span><kbd>Ctrl + ↵</kbd></div>
+            <div class="shortcut-item"><span>Exécuter tout / sélection</span><kbd>Ctrl + ↵</kbd></div>
+            <div class="shortcut-item"><span>Exécuter l'instruction courante</span><kbd>Shift + ↵</kbd></div>
+            <div class="shortcut-item"><span>Terminal SQL (ouvrir / fermer)</span><kbd>Ctrl + ~</kbd></div>
             <div class="shortcut-item"><span>Tuteur IA</span><kbd>Ctrl + J</kbd></div>
             <div class="shortcut-item"><span>Programme des modules</span><kbd>Ctrl + B</kbd></div>
-            <div class="shortcut-item"><span>Explorateur de schéma</span><kbd>Ctrl + E</kbd></div>
+            <div class="shortcut-item"><span>Explorateur SQL</span><kbd>Ctrl + E</kbd></div>
             <div class="shortcut-item"><span>Fermer / quitter</span><kbd>Échap</kbd></div>
           </div>
         </div>
@@ -642,6 +755,31 @@
   </div>
 
   <!-- ======================= SCRIPTS (EXACT SHARED ENGINE + BDD LAB) ======================= -->
+  <!-- Isolation inter-origine + proxy MySQL WASM sur GitHub Pages -->
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname !== 'java-academy-production.up.railway.app') {
+      navigator.serviceWorker.register('./coi-sw.js').then(function (reg) {
+        try { reg.update(); } catch (_e) {}
+        var reloadedKey = 'bdd:coi-reloaded';
+        if (reg.active && !window.crossOriginIsolated && !sessionStorage.getItem(reloadedKey)) {
+          sessionStorage.setItem(reloadedKey, '1');
+          location.reload();
+        }
+        reg.addEventListener('updatefound', function () {
+          var sw = reg.installing;
+          if (!sw) return;
+          sw.addEventListener('statechange', function () {
+            if (sw.state === 'activated' && !window.crossOriginIsolated && !sessionStorage.getItem(reloadedKey)) {
+              sessionStorage.setItem(reloadedKey, '1');
+              location.reload();
+            }
+          });
+        });
+      }).catch(function () {});
+    }
+  </script>
+  <!-- sql-wasm.js avant Monaco : une fois loader.js chargé, window.define.amd capterait le module. -->
+  <script src="vendor/sqljs/sql-wasm.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
   <script src="js/core/diagram.js"></script>
   <script src="js/core/markdown.js"></script>
@@ -664,7 +802,9 @@
   <script src="js/core/course.js"></script>
   <script src="js/core/search.js"></script>
   <script src="js/courses/bdd/sql-engine.js"></script>
+  <script src="js/courses/bdd/sql-mysql.js"></script>
   <script src="js/courses/bdd/sql-editor.js"></script>
+  <script src="js/courses/bdd/sql-terminal.js"></script>
   <script src="js/courses/bdd/sql-workbench.js"></script>
   <script src="js/core/ai-tutor.js"></script>
   <script src="js/core/review-nudge.js"></script>

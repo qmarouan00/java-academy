@@ -1,0 +1,821 @@
+/* ==========================================================================
+   COO en UML — Atelier UML interactif (Explorateur, Aperçu Pan/Zoom,
+   Validateur déterministe, Squelette Java & Guide DSL).
+   Utilise strictement les variables de css/styles.css (aucun nouveau token).
+   ========================================================================== */
+
+.umlwb [hidden] { display: none !important; }
+a.menu-action-btn { text-decoration: none; }
+
+/* ---- Explorateur UML ---- */
+.uml-explorer {
+  border-right: 1px solid var(--border);
+  min-width: 175px;
+}
+.uml-explorer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.uml-exp-section {
+  display: flex;
+  flex-direction: column;
+}
+.uml-exp-section + .uml-exp-section {
+  border-top: 1px solid var(--border);
+}
+.uml-exp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px 5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  user-select: none;
+}
+.uml-tree {
+  padding: 2px 4px 8px;
+}
+.uml-tree-empty {
+  padding: 6px 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.uml-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 25px;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 110ms var(--ease-out), color 110ms var(--ease-out);
+}
+.uml-tree-row:hover {
+  background: var(--surface-elevated);
+  color: var(--text);
+}
+.uml-tree-row.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 500;
+}
+.uml-tree-row.is-active .uml-tree-ico {
+  color: var(--accent);
+}
+.uml-tree-ico {
+  width: 12px;
+  text-align: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.uml-tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uml-tree-tag {
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.uml-tree-tag.is-official {
+  border-color: color-mix(in srgb, var(--green) 35%, var(--border));
+  background: var(--green-soft);
+  color: var(--green);
+}
+.uml-tree-tag.is-nonofficial {
+  border-color: color-mix(in srgb, var(--amber) 35%, var(--border));
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.uml-tree-del {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+  opacity: 0;
+}
+.uml-tree-row:hover .uml-tree-del { opacity: 1; }
+.uml-tree-del:hover { color: var(--red); }
+
+/* ---- Éditeur & zone inférieure ---- */
+.umlwb-editor {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+.umlwb-lower {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 36px;
+  background: var(--bg);
+}
+.umlwb-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg);
+}
+.umlwb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  display: inline-block;
+  margin-left: 2px;
+}
+.umlwb-dot.is-ok { background: var(--green); }
+.umlwb-dot.is-err { background: var(--red); }
+
+.sqlwb-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.sqlwb-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+.sqlwb-btn.is-accent {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--accent);
+}
+
+/* ---- Aperçu SVG Pan / Zoom ---- */
+.uml-preview-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.uml-preview-panel.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 115;
+  border: 0;
+}
+.uml-preview-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  cursor: grab;
+}
+.uml-preview-canvas.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+.uml-preview-stage {
+  transform-origin: center center;
+  transition: transform 80ms linear;
+}
+.uml-preview-error {
+  margin: 14px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--red) 40%, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--red-soft);
+  color: var(--red);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.uml-zoom-pct {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: center;
+}
+
+/* ---- Validateur déterministe ---- */
+.uml-check-wrap {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.uml-check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.uml-check-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.uml-check-summary.is-ok {
+  background: var(--green-soft);
+  border-color: color-mix(in srgb, var(--green) 40%, var(--border));
+  color: var(--green);
+}
+.uml-check-summary.is-warn {
+  background: var(--amber-soft);
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--border));
+  color: var(--amber);
+}
+.uml-check-summary.is-err {
+  background: var(--red-soft);
+  border-color: color-mix(in srgb, var(--red) 40%, var(--border));
+  color: var(--red);
+}
+.uml-check-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.uml-nonofficial-note {
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--amber) 38%, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.uml-check-scope {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.uml-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.uml-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 12.5px;
+}
+.uml-check-ico {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.uml-check-item.is-ok .uml-check-ico { background: var(--green-soft); color: var(--green); }
+.uml-check-item.is-warn .uml-check-ico { background: var(--amber-soft); color: var(--amber); }
+.uml-check-item.is-err .uml-check-ico { background: var(--red-soft); color: var(--red); }
+.uml-check-label { color: var(--text); font-weight: 500; }
+.uml-check-detail { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+
+/* ---- Squelette Java ---- */
+.uml-java-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.uml-java-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.uml-java-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.uml-java-pre {
+  margin: 0;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: var(--code-size, 13px);
+  line-height: 1.55;
+  overflow: auto;
+  flex: 1;
+}
+.uml-java-empty {
+  padding: 18px 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.uml-java-links {
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+.uml-java-links a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---- Guide DSL ---- */
+.uml-guide-grid {
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.uml-guide-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+.uml-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.uml-guide-card pre {
+  margin: 0;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  overflow-x: auto;
+}
+
+/* ==========================================================================
+   Éditeur Visuel Interactif UML (style Draw.io)
+   ========================================================================== */
+.uml-canvas-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  background: var(--bg);
+}
+.uml-canvas-panel.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: var(--bg);
+}
+.uc-shell {
+  container-type: inline-size;
+  container-name: uml-canvas;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---- Barre d'outils du canevas ---- */
+.uc-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.uc-tb-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.uc-tb-group + .uc-tb-group {
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+.uc-tb-right {
+  margin-left: auto;
+}
+.uc-toolbar .sqlwb-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.uc-edge-select {
+  height: 26px;
+  width: 168px;
+  min-width: 96px;
+  max-width: 185px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  cursor: pointer;
+  flex-shrink: 1;
+}
+.uc-edge-select:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* ---- Corps 3 colonnes : Palette | Canevas | Inspecteur ---- */
+.uc-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ---- Palette de formes UML (gauche) ---- */
+.uc-palette {
+  width: 176px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.uc-pal-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.uc-pal-head {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0 2px;
+  user-select: none;
+}
+.uc-pal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.uc-stencil {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: grab;
+  transition: border-color 110ms var(--ease-out), background-color 110ms var(--ease-out), color 110ms var(--ease-out);
+}
+.uc-stencil:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.uc-stencil:active {
+  cursor: grabbing;
+}
+.uc-stencil-ico {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--accent);
+}
+.uc-stencil-lbl {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Zone de dessin SVG (centre) ---- */
+.uc-stage-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 18px 18px;
+  cursor: grab;
+}
+.uc-stage-wrap:active {
+  cursor: grabbing;
+}
+.uc-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.uc-node {
+  cursor: move;
+}
+.uc-edge {
+  cursor: pointer;
+}
+.uc-edge-hit {
+  pointer-events: stroke;
+}
+.uc-edge.is-selected .uc-edge-line {
+  stroke: var(--accent) !important;
+  stroke-width: 2.3 !important;
+}
+.uc-sel-box {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+.uc-handle {
+  fill: var(--bg);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  cursor: nwse-resize;
+}
+.uc-handle[data-uc-handle="ne"],
+.uc-handle[data-uc-handle="sw"] {
+  cursor: nesw-resize;
+}
+.uc-port {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 1.6;
+  cursor: crosshair;
+  opacity: 0.92;
+  transition: r 100ms var(--ease-out);
+}
+.uc-port:hover {
+  opacity: 1;
+}
+.uc-temp-line {
+  stroke: var(--accent);
+  stroke-width: 1.7;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+.uc-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+/* ---- Inspecteur contextuel (droite) ---- */
+.uc-inspector {
+  width: 224px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.uc-insp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.uc-insp-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.uc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.uc-field > span {
+  font-weight: 500;
+}
+.uc-field input,
+.uc-field select,
+.uc-field textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.uc-field textarea {
+  resize: vertical;
+  min-height: 54px;
+}
+.uc-field input:focus,
+.uc-field select:focus,
+.uc-field textarea:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+.uc-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.uc-tones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.uc-tone-btn {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-elevated);
+  cursor: pointer;
+  padding: 0;
+}
+.uc-tone-btn[data-uc-tone="accent"] { background: var(--accent); }
+.uc-tone-btn[data-uc-tone="green"] { background: var(--green); }
+.uc-tone-btn[data-uc-tone="amber"] { background: var(--amber); }
+.uc-tone-btn[data-uc-tone="red"] { background: var(--red); }
+.uc-tone-btn[data-uc-tone="muted"] { background: var(--text-muted); }
+.uc-tone-btn.is-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.uc-insp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.uc-btn-danger {
+  border-color: color-mix(in srgb, var(--red) 40%, var(--border));
+  background: var(--red-soft);
+  color: var(--red);
+}
+.uc-btn-danger:hover {
+  border-color: var(--red);
+}
+
+/* ---- Responsive par largeur du panneau (Scindé / Split / Mobile) ---- */
+@container uml-canvas (max-width: 780px) {
+  .uc-toolbar {
+    gap: 5px;
+    padding: 5px 8px;
+  }
+  .uc-tb-group + .uc-tb-group {
+    padding-left: 5px;
+  }
+  .uc-edge-select {
+    width: 132px;
+  }
+  .uc-toolbar .sqlwb-btn {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  .uc-palette {
+    width: 134px;
+  }
+  .uc-pal-grid {
+    grid-template-columns: 1fr;
+  }
+  .uc-inspector {
+    width: 192px;
+  }
+}
+
+@container uml-canvas (max-width: 560px) {
+  .uc-edge-select {
+    width: 112px;
+  }
+  .uc-palette {
+    width: 114px;
+    padding: 6px;
+  }
+  .uc-body {
+    position: relative;
+  }
+  .uc-inspector {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(216px, 78%);
+    z-index: 6;
+    box-shadow: var(--shadow-elevated);
+  }
+  .uc-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .uc-palette {
+    width: 136px;
+  }
+  .uc-pal-grid {
+    grid-template-columns: 1fr;
+  }
+  .uc-inspector {
+    width: 190px;
+  }
+}

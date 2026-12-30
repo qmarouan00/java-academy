@@ -19,7 +19,7 @@ const { hashIp, normalizeEmail, isValidEmail, isBlocked, trackUser } = require('
 const MAX_BODY = 32 * 1024;
 const MAX_PER_HOUR_IP = 5;
 const MAX_PER_HOUR_EMAIL = 3;
-const ALLOWED_COURSES = new Set(['java-avance', 'java-academy', 'base-de-donnees', 'general']);
+const ALLOWED_COURSES = new Set(['java-avance', 'java-academy', 'base-de-donnees', 'coo-uml', 'general']);
 const ALLOWED_CATEGORIES = new Set(['content', 'studio', 'bug', 'suggestion', 'ux']);
 
 const recentByIp = new Map();
