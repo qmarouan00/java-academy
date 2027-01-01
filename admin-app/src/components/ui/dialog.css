@@ -1,0 +1,16 @@
+@reference "../../app/globals.css";
+/* Declare the layer order first: whichever stylesheet loads first fixes it, so preflight (base) can never beat these. */
+@layer theme, base, components, utilities;
+
+/* dialog: styles moved from the shadcn component into named classes (components layer,
+   so screen/block classes always win). group/peer markers stay in markup. */
+@layer components {
+  .ui-dialog-overlay { @apply fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0; }
+  .ui-dialog-content { @apply fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95; }
+  .ui-dialog-close__button { @apply absolute top-2 right-2; }
+  .ui-dialog-close__span { @apply sr-only; }
+  .ui-dialog-header { @apply flex flex-col gap-2; }
+  .ui-dialog-footer { @apply -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end; }
+  .ui-dialog-title { @apply font-heading text-base leading-none font-medium; }
+  .ui-dialog-description { @apply text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground; }
+}

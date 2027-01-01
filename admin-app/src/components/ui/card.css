@@ -1,0 +1,15 @@
+@reference "../../app/globals.css";
+/* Declare the layer order first: whichever stylesheet loads first fixes it, so preflight (base) can never beat these. */
+@layer theme, base, components, utilities;
+
+/* card: styles moved from the shadcn component into named classes (components layer,
+   so screen/block classes always win). group/peer markers stay in markup. */
+@layer components {
+  .ui-card { @apply flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl; }
+  .ui-card-header { @apply @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing); }
+  .ui-card-title { @apply font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm; }
+  .ui-card-description { @apply text-sm text-muted-foreground; }
+  .ui-card-action { @apply col-start-2 row-span-2 row-start-1 self-start justify-self-end; }
+  .ui-card-content { @apply px-(--card-spacing); }
+  .ui-card-footer { @apply flex items-center rounded-b-xl border-t bg-muted/50 p-(--card-spacing); }
+}

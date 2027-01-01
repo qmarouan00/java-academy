@@ -1,0 +1,9 @@
+@reference "../../app/globals.css";
+
+.reviews-rating { @apply inline-flex items-center gap-1 font-medium tabular-nums; }
+.reviews-rating__star { @apply size-3.5 fill-current text-warning; }
+.reviews-message { @apply flex min-w-0 items-center gap-2; }
+.reviews-message__text { @apply truncate; }
+.reviews-filter--course { @apply w-48; }
+.reviews-filter--rating { @apply w-40; }
+.reviews-signals { @apply flex gap-1; }

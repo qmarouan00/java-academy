@@ -1,0 +1,12 @@
+@reference "../../app/globals.css";
+/* Declare the layer order first: whichever stylesheet loads first fixes it, so preflight (base) can never beat these. */
+@layer theme, base, components, utilities;
+
+/* scroll-area: styles moved from the shadcn component into named classes (components layer,
+   so screen/block classes always win). group/peer markers stay in markup. */
+@layer components {
+  .ui-scroll-area { @apply relative; }
+  .ui-scroll-area-viewport { @apply size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1; }
+  .ui-scroll-area-scrollbar { @apply flex touch-none p-px transition-colors select-none data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent; }
+  .ui-scroll-area-thumb { @apply relative flex-1 rounded-full bg-border; }
+}

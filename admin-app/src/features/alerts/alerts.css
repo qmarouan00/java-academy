@@ -1,0 +1,12 @@
+@reference "../../app/globals.css";
+
+.alerts-list { @apply space-y-2 text-sm; }
+.alerts-item { @apply space-y-1 rounded-md border p-3; }
+.alerts-item__head { @apply flex items-center gap-2; }
+.alerts-item__title { @apply font-medium; }
+.alerts-item__metric { @apply ml-auto tabular-nums text-muted-foreground; }
+.alerts-item__detail { @apply text-muted-foreground; }
+.alerts-ok { @apply flex items-center gap-2 text-sm text-muted-foreground; }
+.alerts-ok__icon { @apply size-4 text-success; }
+.alerts-webhook { @apply flex gap-2; }
+.alerts-number { @apply w-24; }

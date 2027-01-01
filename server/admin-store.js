@@ -24,6 +24,7 @@ const { handleAdminAsk } = require('./admin-ai');
 const DATA_DIR = path.join(__dirname, '..', '.data');
 const analyticsDb = createAnalyticsDb({ dataDir: DATA_DIR });
 const BLOCKED_PATH = path.join(DATA_DIR, 'blocked.json');
+const IP_LABELS_PATH = path.join(DATA_DIR, 'ip-labels.json');
 const USERS_PATH = path.join(DATA_DIR, 'users.json');
 const TRAFFIC_PATH = path.join(DATA_DIR, 'traffic.json');
 const ERRORS_PATH = path.join(DATA_DIR, 'errors.json');
@@ -331,6 +332,40 @@ async function unblockTarget(type, value) {
   await atomicWriteJson(BLOCKED_PATH, blockedState);
 }
 
+/* ----------------------------- IP Name Labels ---------------------------- */
+// Permet à l'admin de nommer une IP hash (ex. « Domicile Ahmed », « Cyber café »).
+const ipLabelsState = readJsonSyncSafe(IP_LABELS_PATH, {});
+if (!ipLabelsState || typeof ipLabelsState !== 'object' || Array.isArray(ipLabelsState)) {
+  // readJsonSyncSafe retourne {} par défaut ; sécurité si le fichier contient autre chose.
+}
+const ipLabels = (ipLabelsState && typeof ipLabelsState === 'object' && !Array.isArray(ipLabelsState)) ? ipLabelsState : {};
+
+function cleanIpHash(raw) {
+  return String(raw || '').trim().toLowerCase().slice(0, 64);
+}
+
+function getIpLabel(raw) {
+  const iph = cleanIpHash(raw);
+  if (!iph) return '';
+  const rec = ipLabels[iph];
+  return (rec && typeof rec === 'object' ? String(rec.label || '') : String(rec || '')).trim();
+}
+
+async function setIpLabel(raw, rawLabel) {
+  const iph = cleanIpHash(raw);
+  if (!iph) throw new Error('Hash IP manquant.');
+  const label = String(rawLabel || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!label) {
+    delete ipLabels[iph];
+    await atomicWriteJson(IP_LABELS_PATH, ipLabels);
+    return null;
+  }
+  const rec = { ipHash: iph, label: label, updatedAt: new Date().toISOString() };
+  ipLabels[iph] = rec;
+  await atomicWriteJson(IP_LABELS_PATH, ipLabels);
+  return rec;
+}
+
 /* ----------------------------- Users Directory --------------------------- */
 const usersState = readJsonSyncSafe(USERS_PATH, {});
 let usersDirty = false;
@@ -348,10 +383,13 @@ function scheduleUsersSave() {
   if (usersSaveTimer.unref) usersSaveTimer.unref();
 }
 
+const USER_VISIT_GAP_MS = 30 * 60 * 1000; // une nouvelle entrée = retour après 30 min d'inactivité
+
 function trackUser(opts) {
   const email = normalizeEmail(opts && opts.email);
   if (!isValidEmail(email)) return;
   const now = new Date().toISOString();
+  const nowMs = Date.now();
   let u = usersState[email];
   if (!u) {
     const keys = Object.keys(usersState);
@@ -369,11 +407,18 @@ function trackUser(opts) {
       type: opts.type === 'verified' ? 'verified' : 'guest',
       firstSeen: now,
       lastSeen: now,
+      visitCount: 1,
       reviewCount: 0,
       requestCount: 0,
       lastIpHash: ''
     };
     usersState[email] = u;
+  } else {
+    if (!Number(u.visitCount)) u.visitCount = 1;
+    const prevMs = Date.parse(u.lastSeen || '') || 0;
+    if (!prevMs || (nowMs - prevMs) > USER_VISIT_GAP_MS) {
+      u.visitCount = Number(u.visitCount) + 1;
+    }
   }
   if (opts.type === 'verified') u.type = 'verified';
   u.lastSeen = now;
@@ -937,6 +982,37 @@ function buildAllSeries() {
 }
 
 /* ----------------------------- Admin HTTP Router ------------------------- */
+/* ----------------------------- User Tag Enrichment ---------------------- */
+function buildTaggedUser(u, tagStats) {
+  if (!u) return u;
+  const base = Object.assign({}, u);
+  const email = normalizeEmail(u.email);
+  const stats = (tagStats && tagStats.emails && tagStats.emails[email]) || {};
+  const ipHash = String(u.lastIpHash || u.ipHash || '').trim().toLowerCase();
+  const ipInfo = (tagStats && tagStats.ips && tagStats.ips[ipHash]) || {};
+  const storedUser = email ? usersState[email] : null;
+  const storedVisits = Math.max(1, Number(u.visitCount) || Number(storedUser && storedUser.visitCount) || 1);
+  const visitCount = Math.max(storedVisits, Number(stats.logins) || 0, Number(stats.days) || 0);
+  const ipCount = Math.max(Number(stats.ipCount) || 0, Array.isArray(stats.ips) ? stats.ips.length : 0);
+  const sharedAccounts = Number(ipInfo.accounts) || 0;
+  const ipDays = Number(ipInfo.days) || 0;
+  const ipPassages = Number(ipInfo.passages) || 0;
+  return Object.assign(base, {
+    visitCount: visitCount,
+    returning: visitCount >= 2,
+    ipCount: ipCount,
+    ipChanged: Boolean(email && ipCount >= 2),
+    emailIps: Array.isArray(stats.ips) ? stats.ips : [],
+    ipLabel: getIpLabel(ipHash),
+    ipDays: ipDays,
+    ipPassages: ipPassages,
+    ipRequests: Number(ipInfo.requests) || 0,
+    sharedIp: sharedAccounts >= 2,
+    sharedIpAccounts: sharedAccounts,
+    sharedIpEmails: Array.isArray(ipInfo.emails) ? ipInfo.emails : []
+  });
+}
+
 async function handleAdmin(req, res, meta) {
   const urlObj = new URL(req.url || '/api/admin', 'http://localhost');
   const pathname = urlObj.pathname;
@@ -1046,6 +1122,10 @@ async function handleAdmin(req, res, meta) {
       userType: urlObj.searchParams.get('userType') || 'all'
     };
     const result = analyticsDb.queryAnalytics(filters);
+    if (result && result.live && Array.isArray(result.live.users)) {
+      const tagStats = analyticsDb.queryUserTagStats();
+      result.live.users = result.live.users.map(function (u) { return buildTaggedUser(u, tagStats); });
+    }
     // Fallback to legacy trafficState totals on all-time unfiltered view if SQLite was just initialized
     const unfiltered = !filters.from && !filters.to && filters.country === 'all' && filters.page === 'all' && filters.route === 'all' && filters.userType === 'all';
     if (unfiltered) {
@@ -1073,6 +1153,10 @@ async function handleAdmin(req, res, meta) {
     const avgRating = reviews.length ? Number((sum / reviews.length).toFixed(2)) : 0;
     const mem = process.memoryUsage();
     const live = analyticsDb.getLivePresence();
+    if (live && Array.isArray(live.users)) {
+      const tagStats = analyticsDb.queryUserTagStats();
+      live.users = live.users.map(function (u) { return buildTaggedUser(u, tagStats); });
+    }
     return sendJson(res, 200, {
       ok: true,
       server: {
@@ -1172,17 +1256,19 @@ async function handleAdmin(req, res, meta) {
           type: r.user_type === 'verified' ? 'verified' : 'guest',
           firstSeen: r.created_at || new Date().toISOString(),
           lastSeen: r.created_at || new Date().toISOString(),
+          visitCount: 1,
           reviewCount: 1,
           requestCount: 0,
           lastIpHash: r.ip_hash || ''
         };
       }
     }
+    const tagStats = analyticsDb.queryUserTagStats();
     const list = Object.values(usersState)
       .map(function (u) {
-        return Object.assign({}, u, {
-          blocked: Boolean(blockedState.emails[u.email] || (u.lastIpHash && blockedState.ips[u.lastIpHash]))
-        });
+        const tagged = buildTaggedUser(u, tagStats);
+        tagged.blocked = Boolean(blockedState.emails[u.email] || (u.lastIpHash && blockedState.ips[u.lastIpHash]));
+        return tagged;
       })
       .sort(function (a, b) {
         return String(b.lastSeen || '').localeCompare(String(a.lastSeen || ''));
@@ -1196,6 +1282,33 @@ async function handleAdmin(req, res, meta) {
       emails: Object.values(blockedState.emails),
       ips: Object.values(blockedState.ips)
     });
+  }
+
+  if (pathname === '/api/admin/ip-labels' && req.method === 'GET') {
+    const labels = Object.keys(ipLabels).sort().map(function (iph) {
+      const rec = ipLabels[iph];
+      return {
+        ipHash: iph,
+        label: (rec && typeof rec === 'object' ? rec.label : rec) || '',
+        updatedAt: (rec && typeof rec === 'object' && rec.updatedAt) || null
+      };
+    }).filter(function (x) { return x.label; });
+    return sendJson(res, 200, { ok: true, count: labels.length, labels: labels });
+  }
+
+  if (pathname === '/api/admin/ip-label' && req.method === 'POST') {
+    let body;
+    try { body = JSON.parse((await readBody(req, MAX_BODY)) || '{}'); } catch (_e) {
+      return sendJson(res, 400, { error: 'JSON invalide.' });
+    }
+    try {
+      const iph = cleanIpHash(body.ipHash || body.ip);
+      const rec = await setIpLabel(iph, body.label);
+      recordAuditAction(rec ? 'set_ip_label' : 'clear_ip_label', iph, { after: { label: rec ? rec.label : '' } }, req);
+      return sendJson(res, 200, { ok: true, ipHash: iph, label: rec ? rec.label : '', updatedAt: rec ? rec.updatedAt : null });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
   }
 
   if (pathname === '/api/admin/block' && req.method === 'POST') {
@@ -1279,6 +1392,25 @@ async function handleAdmin(req, res, meta) {
     events.sort(function (a, b) { return String(b.ts || '').localeCompare(String(a.ts || '')); });
     if (events.length > 300) events.length = 300;
 
+    const tagStats = analyticsDb.queryUserTagStats();
+    const ipTags = {};
+    const ipSeen = new Set();
+    events.forEach(function (e) {
+      const iph = String(e.ipHash || '').trim().toLowerCase();
+      if (!iph || ipSeen.has(iph)) return;
+      ipSeen.add(iph);
+      const info = tagStats.ips[iph];
+      if (!info) return;
+      if ((Number(info.accounts) || 0) >= 2 || (Number(info.days) || 0) >= 2 || (Number(info.passages) || 0) >= 2) {
+        ipTags[iph] = {
+          accounts: Number(info.accounts) || 0,
+          emails: Array.isArray(info.emails) ? info.emails : [],
+          days: Number(info.days) || 0,
+          passages: Number(info.passages) || 0,
+          requests: Number(info.requests) || 0
+        };
+      }
+    });
     return sendJson(res, 200, {
       ok: true,
       filters: filters,
@@ -1288,7 +1420,16 @@ async function handleAdmin(req, res, meta) {
       byStatus: trafficState.byStatus,
       last24h: buildLast24hSeries(),
       series: buildAllSeries(),
-      recent: events
+      recent: events,
+      ipTags: ipTags,
+      ipLabels: (function () {
+        const labels = {};
+        ipSeen.forEach(function (iph) {
+          const label = getIpLabel(iph);
+          if (label) labels[iph] = label;
+        });
+        return labels;
+      })()
     });
   }
 
@@ -1453,6 +1594,11 @@ async function handleAdmin(req, res, meta) {
     const userObj = email ? (usersState[email] || null) : null;
     const effectiveIp = ipHash || (userObj && userObj.lastIpHash) || '';
     const act = analyticsDb.queryUserActivity(email, effectiveIp, limit);
+    const tagStats = analyticsDb.queryUserTagStats();
+    let taggedUser = userObj ? buildTaggedUser(userObj, tagStats) : null;
+    if (!taggedUser && effectiveIp) {
+      taggedUser = buildTaggedUser({ email: email || '', type: 'guest', lastIpHash: effectiveIp }, tagStats);
+    }
     const allReviews = await readAllReviews();
     const userReviews = email
       ? allReviews.filter(function (r) { return normalizeEmail(r.email || r.author || '') === email; })
@@ -1461,7 +1607,7 @@ async function handleAdmin(req, res, meta) {
       ok: true,
       email: email,
       ipHash: effectiveIp,
-      user: userObj,
+      user: taggedUser,
       blocked: Boolean((email && blockedState.emails[email]) || (effectiveIp && blockedState.ips[effectiveIp])),
       revokedAt: (email && revokedState[email]) || null,
       reviews: userReviews,
@@ -1489,7 +1635,8 @@ async function handleAdmin(req, res, meta) {
     }
     try {
       const target = body.all !== undefined ? 'all' : String(body.flag || '').trim();
-      const enabled = body.all !== undefined ? Boolean(body.all) : Boolean(body.enabled);
+      const isResetAuto = body.all === undefined && (body.enabled === null || body.mode === 'auto');
+      const enabled = body.all !== undefined ? Boolean(body.all) : (isResetAuto ? null : Boolean(body.enabled));
       const before = platformConfig.getFlagsMap();
       const updated = await platformConfig.setFlag(target, enabled);
       recordAuditAction('toggle_flag', target, { before: before[target], after: { enabled: enabled } }, req);

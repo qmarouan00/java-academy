@@ -1,0 +1,221 @@
+/* ==========================================================================
+   Living Winter Scene — True Multi-Plane Depth Layering
+   Back-to-front stack:
+     1. .winter-bg (z-index: 0)  — Ambient winter sky + distant back snow ridge
+                                   + far snow depth (strictly behind everything).
+     2. Real site content (z-index: 2..30) — .lp, .rv-shell, #app.app (with
+                                   reserved bottom strip --winter-floor-h so no
+                                   card or text block is bisected by the floor).
+     3. .winter-fg (z-index: 32) — Falling snowflakes + front physics snow floor
+                                   + small grabbable snowman & hat + radial ice
+                                   cracks/slivers + speech bubble (on top of
+                                   content, below sidebar drawer 40 & modals 80+).
+   Both canvases keep pointer-events: none so UI clicks are never blocked.
+   ========================================================================== */
+
+html[data-winter-scene="on"] {
+  --winter-floor-h: 28px;
+}
+
+@media (max-width: 640px) {
+  html[data-winter-scene="on"] {
+    --winter-floor-h: 22px;
+  }
+}
+
+/* Reserve clean empty bottom strip beneath ALL real content */
+html[data-winter-scene="on"].landing .lp {
+  z-index: 2;
+  bottom: var(--winter-floor-h);
+  height: calc(100dvh - var(--winter-floor-h));
+}
+
+html[data-winter-scene="on"].reviews-doc .rv-topbar {
+  position: relative;
+  z-index: 30;
+}
+
+html[data-winter-scene="on"].reviews-doc .rv-shell {
+  position: relative;
+  z-index: 2;
+  height: calc(100dvh - var(--topbar-h, 48px) - var(--winter-floor-h));
+}
+
+html[data-winter-scene="on"] #app.app {
+  position: relative;
+  z-index: 2;
+  height: calc(100dvh - var(--winter-floor-h));
+}
+
+html[data-winter-scene="on"] #app.app .playground-pane.is-maximized {
+  bottom: var(--winter-floor-h);
+}
+
+html[data-winter-grabbable="1"] {
+  cursor: grab;
+}
+
+html[data-winter-grabbing="1"],
+html[data-winter-grabbing="1"] * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* Separated canvas planes */
+.winter-bg,
+.winter-fg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  contain: strict;
+}
+
+/* Plane 1: Sky + distant back snow ridge — strictly behind everything */
+.winter-bg {
+  z-index: 0;
+}
+
+/* Plane 3: Falling snowflakes + front physics floor + snowman + shards — on top of content */
+.winter-fg {
+  z-index: 32;
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Les dialogues vivent dans le contexte d'empilement de l'app (< 32) : la neige s'efface derrière eux. */
+body:has(.modal:not([hidden])) .winter-fg {
+  opacity: 0;
+}
+
+/* ---------------- Organic Frosted Blocks (Click to Crack) ---------------- */
+.winter-frosted {
+  position: relative;
+}
+
+.winter-frosted::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 1;
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(236, 247, 255, 0.72) 0%, rgba(220, 239, 255, 0.18) 38%, transparent 70%),
+    radial-gradient(ellipse at 100% 0%, rgba(236, 247, 255, 0.64) 0%, rgba(220, 239, 255, 0.15) 36%, transparent 68%),
+    radial-gradient(ellipse at 100% 100%, rgba(228, 244, 255, 0.62) 0%, rgba(210, 234, 252, 0.14) 36%, transparent 68%),
+    radial-gradient(ellipse at 0% 100%, rgba(228, 244, 255, 0.56) 0%, rgba(210, 234, 252, 0.12) 34%, transparent 66%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='%23ffffff' fill-opacity='0.34'%3E%3Ccircle cx='5' cy='7' r='0.8'/%3E%3Ccircle cx='19' cy='4' r='0.6'/%3E%3Ccircle cx='34' cy='11' r='0.9'/%3E%3Ccircle cx='43' cy='6' r='0.6'/%3E%3Ccircle cx='11' cy='21' r='0.7'/%3E%3Ccircle cx='28' cy='25' r='0.6'/%3E%3Ccircle cx='41' cy='29' r='0.8'/%3E%3Ccircle cx='7' cy='38' r='0.7'/%3E%3Ccircle cx='22' cy='42' r='0.9'/%3E%3Ccircle cx='37' cy='40' r='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 48px 48px;
+  box-shadow:
+    inset 0 0 0 1px rgba(178, 214, 242, 0.65),
+    inset 0 1px 6px rgba(255, 255, 255, 0.45);
+  transition: opacity 200ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+[data-theme="dark"] .winter-frosted::before {
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(196, 228, 255, 0.36) 0%, rgba(154, 204, 248, 0.09) 40%, transparent 72%),
+    radial-gradient(ellipse at 100% 0%, rgba(196, 228, 255, 0.30) 0%, rgba(154, 204, 248, 0.08) 38%, transparent 70%),
+    radial-gradient(ellipse at 100% 100%, rgba(186, 222, 255, 0.30) 0%, rgba(150, 200, 246, 0.07) 38%, transparent 70%),
+    radial-gradient(ellipse at 0% 100%, rgba(186, 222, 255, 0.26) 0%, rgba(150, 200, 246, 0.06) 36%, transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='%23d8efff' fill-opacity='0.22'%3E%3Ccircle cx='5' cy='7' r='0.8'/%3E%3Ccircle cx='19' cy='4' r='0.6'/%3E%3Ccircle cx='34' cy='11' r='0.9'/%3E%3Ccircle cx='43' cy='6' r='0.6'/%3E%3Ccircle cx='11' cy='21' r='0.7'/%3E%3Ccircle cx='28' cy='25' r='0.6'/%3E%3Ccircle cx='41' cy='29' r='0.8'/%3E%3Ccircle cx='7' cy='38' r='0.7'/%3E%3Ccircle cx='22' cy='42' r='0.9'/%3E%3Ccircle cx='37' cy='40' r='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  box-shadow:
+    inset 0 0 0 1px rgba(170, 214, 250, 0.44),
+    inset 0 1px 6px rgba(212, 236, 255, 0.16);
+}
+
+.winter-frosted-link::before {
+  inset: -4px -8px;
+  border-radius: var(--radius-sm, 3px);
+}
+
+.winter-frosted-seal::before {
+  inset: -3px;
+  border-radius: 50%;
+}
+
+.winter-frosted.is-thawed::before {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.winter-frosted.is-regrowing::before {
+  opacity: 1;
+  transition: opacity 5.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* ---------------- Unified Splash Screen Winter Flourish ---------------- */
+html[data-winter-scene="on"] .landing-splash-mark,
+html[data-winter-scene="on"] .lp-portal-mark {
+  position: relative;
+}
+
+html[data-winter-scene="on"] .landing-splash-mark::after,
+html[data-winter-scene="on"] .lp-portal-mark::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1px solid rgba(178, 214, 244, 0.45);
+  pointer-events: none;
+}
+
+[data-theme="dark"][data-winter-scene="on"] .landing-splash-mark::after,
+[data-theme="dark"][data-winter-scene="on"] .lp-portal-mark::after {
+  border-color: rgba(164, 208, 248, 0.32);
+}
+
+.winter-splash-flurry {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.winter-splash-flake {
+  position: absolute;
+  top: -12px;
+  left: var(--sf-x, 50%);
+  width: var(--sf-s, 5px);
+  height: var(--sf-s, 5px);
+  border-radius: 50%;
+  background: rgba(168, 206, 238, 0.72);
+  opacity: 0;
+  animation: winter-splash-fall var(--sf-d, 1.4s) linear var(--sf-delay, 0s) infinite;
+}
+
+[data-theme="dark"] .winter-splash-flake {
+  background: rgba(216, 236, 255, 0.65);
+}
+
+@keyframes winter-splash-fall {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+  15%  { opacity: 0.75; }
+  85%  { opacity: 0.6; }
+  100% { opacity: 0; transform: translate3d(var(--sf-drift, 14px), 100vh, 0); }
+}
+
+@media print {
+  html[data-winter-scene="on"] {
+    --winter-floor-h: 0px;
+  }
+  .winter-bg,
+  .winter-fg,
+  .winter-splash-flurry,
+  .winter-frosted::before {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-splash-flurry {
+    display: none !important;
+  }
+  .winter-frosted.is-regrowing::before {
+    transition: opacity 500ms ease;
+  }
+}

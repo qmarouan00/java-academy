@@ -1,0 +1,14 @@
+@reference "../app/globals.css";
+
+/* auto-fit: as many equal columns as fit, no breakpoint jumps */
+.stat-grid { @apply grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2; }
+.stat-card__body { @apply space-y-0.5; }
+.stat-card__label { @apply flex items-center justify-between gap-2 text-xs text-muted-foreground; }
+.stat-card__icon { @apply size-3.5 shrink-0; }
+.stat-card__value { @apply font-heading text-2xl tracking-tight tabular-nums; }
+.stat-card__value--ok { @apply text-success; }
+.stat-card__value--warn { @apply text-warning; }
+.stat-card__value--bad { @apply text-destructive; }
+.stat-card__hint { @apply text-xs text-muted-foreground; }
+.stat-card--link { @apply block rounded-xl outline-none transition-shadow hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50; }
+.stat-card__card { @apply h-full; }

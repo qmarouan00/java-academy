@@ -1,0 +1,17 @@
+@reference "../../app/globals.css";
+/* Declare the layer order first: whichever stylesheet loads first fixes it, so preflight (base) can never beat these. */
+@layer theme, base, components, utilities;
+
+/* table: styles moved from the shadcn component into named classes (components layer,
+   so screen/block classes always win). group/peer markers stay in markup. */
+@layer components {
+  .ui-table-container { @apply relative w-full overflow-x-auto; }
+  .ui-table { @apply w-full caption-bottom text-sm; }
+  .ui-table-header { @apply [&_tr]:border-b; }
+  .ui-table-body { @apply [&_tr:last-child]:border-0; }
+  .ui-table-footer { @apply border-t bg-muted/50 font-medium [&>tr]:last:border-b-0; }
+  .ui-table-row { @apply border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted; }
+  .ui-table-head { @apply h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0; }
+  .ui-table-cell { @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0; }
+  .ui-table-caption { @apply mt-4 text-sm text-muted-foreground; }
+}

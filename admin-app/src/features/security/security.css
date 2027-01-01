@@ -1,0 +1,9 @@
+@reference "../../app/globals.css";
+
+.security-ip { @apply flex min-w-0 items-center gap-2; }
+.security-ip__hash { @apply font-mono text-xs; }
+.security-ip__label { @apply truncate; }
+.security-actions { @apply flex justify-end gap-1; }
+.security-events { @apply flex flex-wrap gap-1; }
+.label-dialog__form { @apply space-y-3; }
+.label-dialog__presets { @apply flex flex-wrap gap-1.5; }

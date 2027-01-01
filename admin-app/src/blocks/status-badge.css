@@ -1,0 +1,8 @@
+@reference "../app/globals.css";
+
+.status-badge { @apply border-transparent font-medium; }
+.status-badge--ok { @apply bg-success-soft text-success; }
+.status-badge--warn { @apply bg-warning-soft text-warning; }
+.status-badge--bad { @apply bg-danger-soft text-destructive; }
+.status-badge--info { @apply bg-info-soft text-primary dark:text-ring; }
+.status-badge--neutral { @apply bg-muted text-muted-foreground; }

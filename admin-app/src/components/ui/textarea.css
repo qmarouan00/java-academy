@@ -1,0 +1,9 @@
+@reference "../../app/globals.css";
+/* Declare the layer order first: whichever stylesheet loads first fixes it, so preflight (base) can never beat these. */
+@layer theme, base, components, utilities;
+
+/* textarea: styles moved from the shadcn component into named classes (components layer,
+   so screen/block classes always win). group/peer markers stay in markup. */
+@layer components {
+  .ui-textarea { @apply flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40; }
+}

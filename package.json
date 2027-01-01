@@ -6,15 +6,18 @@
   "scripts": {
     "start": "node server.js",
     "fetch:mysql": "node server/fetch-mysql-wasm.js",
-    "build": "node scripts/build-web.js",
-    "build:check": "node scripts/build-web.js && node scripts/qa.js && node scripts/qa-uml.js && node scripts/qa-ro.js",
+    "build": "node scripts/stamp-assets.js && node scripts/build-web.js",
+    "build:check": "node scripts/stamp-assets.js && node scripts/build-web.js && node scripts/qa.js && node scripts/qa-uml.js && node scripts/qa-ro.js && node scripts/check-pages.js",
     "check": "node scripts/validate.js",
     "qa": "node scripts/qa.js",
     "qa:uml": "node scripts/qa-uml.js",
     "qa:ro": "node scripts/qa-ro.js",
     "test:api": "node scripts/api-test.js",
     "test:diagram": "node scripts/chat-diagram-test.js",
-    "test:ui": "node scripts/uitest.js"
+    "test:ui": "node scripts/uitest.js",
+    "stamp": "node scripts/stamp-assets.js",
+    "check:stamps": "node scripts/stamp-assets.js --check",
+    "check:pages": "node scripts/check-pages.js"
   },
   "engines": {
     "node": ">=18"

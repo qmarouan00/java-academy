@@ -39,6 +39,36 @@
 
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
+  // Unify landing splash fade-out with course pages (same timing as js/core/app.js)
+  try {
+    if (sessionStorage.getItem('ja:from-landing') === '1') {
+      sessionStorage.removeItem('ja:from-landing');
+      sessionStorage.removeItem('ja:from-landing-title');
+      document.documentElement.classList.add('from-landing');
+      const fadeOut = function () {
+        setTimeout(function () {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              document.documentElement.classList.add('from-landing-done');
+              setTimeout(function () {
+                document.documentElement.classList.remove('from-landing', 'from-landing-done');
+                delete document.documentElement.dataset.landingTitle;
+              }, 460);
+            });
+          });
+        }, 920);
+      };
+      if (document.fonts && document.fonts.ready) {
+        Promise.race([
+          document.fonts.ready,
+          new Promise(function (r) { setTimeout(r, 150); })
+        ]).then(fadeOut);
+      } else {
+        setTimeout(fadeOut, 80);
+      }
+    }
+  } catch (_e) { /* ignore */ }
+
   function replaySeal() {
     if (!sealEl) return;
     sealEl.classList.remove('is-drawing');

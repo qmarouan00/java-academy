@@ -1,0 +1,31 @@
+@reference "../../app/globals.css";
+/* Declare the layer order first: whichever stylesheet loads first fixes it, so preflight (base) can never beat these. */
+@layer theme, base, components, utilities;
+
+/* chart: styles moved from the shadcn component into named classes (components layer,
+   so screen/block classes always win). group/peer markers stay in markup. */
+@layer components {
+  .ui-chart { @apply flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden; }
+  .ui-chart__div { @apply font-medium; }
+  .ui-chart__div--part-2 { @apply font-medium; }
+  .ui-chart__div--part-3 { @apply grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl; }
+  .ui-chart__div--part-4 { @apply grid gap-1.5; }
+  .ui-chart__div--part-5 { @apply flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground; }
+  .ui-chart__div--part-6 { @apply shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg); }
+  .ui-chart__div--part-7 { @apply flex flex-1 justify-between leading-none; }
+  .ui-chart__div--part-8 { @apply grid gap-1.5; }
+  .ui-chart__span { @apply text-muted-foreground; }
+  .ui-chart__span--part-2 { @apply font-mono font-medium text-foreground tabular-nums; }
+  .ui-chart__div--part-9 { @apply flex items-center justify-center gap-4; }
+  .ui-chart__div--part-10 { @apply flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground; }
+  .ui-chart__div--part-11 { @apply h-2 w-2 shrink-0 rounded-[2px]; }
+  .ui-chart-tooltip-item--dot { @apply items-center; }
+  .ui-chart-indicator--dot { @apply h-2.5 w-2.5; }
+  .ui-chart-indicator--line { @apply w-1; }
+  .ui-chart-indicator--dashed { @apply w-0 border-[1.5px] border-dashed bg-transparent; }
+  .ui-chart-indicator--nested-dashed { @apply my-0.5; }
+  .ui-chart-tooltip-item--nested { @apply items-end; }
+  .ui-chart-tooltip-item--flat { @apply items-center; }
+  .ui-chart-legend--top { @apply pb-3; }
+  .ui-chart-legend--bottom { @apply pt-3; }
+}

@@ -1,0 +1,16 @@
+@reference "../app/globals.css";
+
+.row-list { @apply divide-y text-sm; }
+.row-list__row { @apply flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0; }
+.row-list__label { @apply min-w-0 truncate; }
+.row-list__label--muted { @apply text-muted-foreground; }
+.row-list__value { @apply shrink-0 tabular-nums text-muted-foreground; }
+.row-list__value--strong { @apply text-foreground; }
+.row-list__empty { @apply text-sm text-muted-foreground; }
+
+.ranked-bars { @apply space-y-2.5; }
+.ranked-bars__item { @apply space-y-1; }
+.ranked-bars__head { @apply flex justify-between gap-2 text-sm; }
+.ranked-bars__value { @apply tabular-nums text-muted-foreground; }
+.ranked-bars__track { @apply h-1.5 overflow-hidden rounded-full bg-muted; }
+.ranked-bars__fill { @apply h-full origin-left rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none; }

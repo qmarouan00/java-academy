@@ -68,6 +68,7 @@ function createAnalyticsDb(opts) {
       CREATE INDEX IF NOT EXISTS idx_te_page_day ON traffic_events(page, day);
       CREATE INDEX IF NOT EXISTS idx_te_visitor_day ON traffic_events(visitor_hash, day);
       CREATE INDEX IF NOT EXISTS idx_te_iphash ON traffic_events(ip_hash);
+      CREATE INDEX IF NOT EXISTS idx_te_email ON traffic_events(email);
 
       CREATE TABLE IF NOT EXISTS page_views (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -178,6 +179,7 @@ function createAnalyticsDb(opts) {
       CREATE INDEX IF NOT EXISTS idx_ae_ts ON auth_events(ts_ms);
       CREATE INDEX IF NOT EXISTS idx_ae_day_evt ON auth_events(day, event);
       CREATE INDEX IF NOT EXISTS idx_ae_ip_ts ON auth_events(ip_hash, ts_ms);
+      CREATE INDEX IF NOT EXISTS idx_ae_email ON auth_events(email);
 
       CREATE TABLE IF NOT EXISTS admin_audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1461,6 +1463,185 @@ function createAnalyticsDb(opts) {
     return { traffic: traffic, auth: auth };
   }
 
+  /* ------------------------------ User / IP Tags ------------------------- */
+  // Agrège les passages par email et les relations entre comptes partageant une IP.
+  // Utilisé par la console admin pour afficher les tags « revenu » / « IP partagée ».
+  let tagStatsCache = { at: 0, data: null };
+  function queryUserTagStats() {
+    const now = Date.now();
+    if (tagStatsCache.data && (now - tagStatsCache.at) < 15000) return tagStatsCache.data;
+    const out = { emails: {}, ips: {} };
+    if (db) {
+      try {
+        const emails = new Map();
+        const getEmail = function (raw) {
+          const em = String(raw || '').trim().toLowerCase();
+          if (!em || em.indexOf('@') === -1) return null;
+          let e = emails.get(em);
+          if (!e) {
+            e = { email: em, logins: 0, days: 0, ipCount: 0, requests: 0, lastTs: 0, ips: [] };
+            emails.set(em, e);
+          }
+          return e;
+        };
+
+        db.prepare(`
+          SELECT LOWER(email) AS email,
+                 COUNT(DISTINCT day) AS days,
+                 COUNT(DISTINCT ip_hash) AS ip_count,
+                 COUNT(*) AS requests,
+                 MAX(ts_ms) AS last_ts
+          FROM traffic_events
+          WHERE email LIKE '%@%'
+          GROUP BY LOWER(email)
+        `).all().forEach(function (row) {
+          const e = getEmail(row.email);
+          if (!e) return;
+          e.days = Math.max(e.days, Number(row.days) || 0);
+          e.ipCount = Math.max(e.ipCount, Number(row.ip_count) || 0);
+          e.requests += Number(row.requests) || 0;
+          e.lastTs = Math.max(e.lastTs, Number(row.last_ts) || 0);
+        });
+
+        db.prepare(`
+          SELECT LOWER(email) AS email,
+                 SUM(CASE WHEN event = 'otp_verify' AND ok = 1 THEN 1 ELSE 0 END) AS logins,
+                 COUNT(DISTINCT day) AS days,
+                 COUNT(DISTINCT ip_hash) AS ip_count,
+                 MAX(ts_ms) AS last_ts
+          FROM auth_events
+          WHERE email LIKE '%@%'
+          GROUP BY LOWER(email)
+        `).all().forEach(function (row) {
+          const e = getEmail(row.email);
+          if (!e) return;
+          e.logins = Math.max(e.logins, Number(row.logins) || 0);
+          e.days = Math.max(e.days, Number(row.days) || 0);
+          e.ipCount = Math.max(e.ipCount, Number(row.ip_count) || 0);
+          e.lastTs = Math.max(e.lastTs, Number(row.last_ts) || 0);
+        });
+
+        // Adresses IP distinctes par email (union trafic authentifié + événements OTP).
+        const emailIps = new Map();
+        db.prepare(`
+          SELECT DISTINCT LOWER(email) AS email, ip_hash
+          FROM traffic_events
+          WHERE email LIKE '%@%' AND ip_hash != ''
+          UNION
+          SELECT DISTINCT LOWER(email) AS email, ip_hash
+          FROM auth_events
+          WHERE email LIKE '%@%' AND ip_hash != ''
+        `).all().forEach(function (row) {
+          const em = String(row.email || '').trim().toLowerCase();
+          const iph = String(row.ip_hash || '').trim().toLowerCase();
+          if (!em || !iph) return;
+          let set = emailIps.get(em);
+          if (!set) {
+            set = new Set();
+            emailIps.set(em, set);
+          }
+          set.add(iph);
+        });
+        const ensureEmail = function (em) {
+          let e = emails.get(em);
+          if (!e) {
+            e = { email: em, logins: 0, days: 0, ipCount: 0, requests: 0, lastTs: 0, ips: [] };
+            emails.set(em, e);
+          }
+          return e;
+        };
+        emailIps.forEach(function (set, em) {
+          const e = ensureEmail(em);
+          e.ipCount = Math.max(e.ipCount, set.size);
+          e.ips = Array.from(set).slice(0, 12);
+        });
+
+        // Comptes distincts associés à une même IP (trafic authentifié + événements OTP).
+        const ipAccounts = new Map();
+        const addIpAccount = function (ip, email) {
+          const iph = String(ip || '').trim().toLowerCase();
+          const em = String(email || '').trim().toLowerCase();
+          if (!iph || em.indexOf('@') === -1) return;
+          let set = ipAccounts.get(iph);
+          if (!set) {
+            set = new Set();
+            ipAccounts.set(iph, set);
+          }
+          set.add(em);
+        };
+        db.prepare(`
+          SELECT DISTINCT ip_hash, LOWER(email) AS email
+          FROM traffic_events
+          WHERE ip_hash != '' AND email LIKE '%@%'
+          UNION
+          SELECT DISTINCT ip_hash, LOWER(email) AS email
+          FROM auth_events
+          WHERE ip_hash != '' AND email LIKE '%@%'
+        `).all().forEach(function (row) {
+          addIpAccount(row.ip_hash, row.email);
+        });
+
+        const ips = new Map();
+        const getIp = function (raw) {
+          const iph = String(raw || '').trim().toLowerCase();
+          if (!iph) return null;
+          let info = ips.get(iph);
+          if (!info) {
+            info = { ipHash: iph, accounts: 0, emails: [], days: 0, passages: 0, requests: 0, logins: 0, lastTs: 0 };
+            ips.set(iph, info);
+          }
+          return info;
+        };
+
+        db.prepare(`
+          SELECT ip_hash,
+                 COUNT(*) AS requests,
+                 COUNT(DISTINCT day) AS days,
+                 COUNT(DISTINCT day || '|' || visitor_hash) AS passages,
+                 MAX(ts_ms) AS last_ts
+          FROM traffic_events
+          WHERE ip_hash != ''
+          GROUP BY ip_hash
+        `).all().forEach(function (row) {
+          const info = getIp(row.ip_hash);
+          if (!info) return;
+          info.requests += Number(row.requests) || 0;
+          info.days = Math.max(info.days, Number(row.days) || 0);
+          info.passages = Math.max(info.passages, Number(row.passages) || 0);
+          info.lastTs = Math.max(info.lastTs, Number(row.last_ts) || 0);
+        });
+
+        db.prepare(`
+          SELECT ip_hash,
+                 COUNT(*) AS logins,
+                 COUNT(DISTINCT day) AS days,
+                 MAX(ts_ms) AS last_ts
+          FROM auth_events
+          WHERE ip_hash != ''
+          GROUP BY ip_hash
+        `).all().forEach(function (row) {
+          const info = getIp(row.ip_hash);
+          if (!info) return;
+          info.logins += Number(row.logins) || 0;
+          info.days = Math.max(info.days, Number(row.days) || 0);
+          info.lastTs = Math.max(info.lastTs, Number(row.last_ts) || 0);
+        });
+
+        ipAccounts.forEach(function (set, iph) {
+          const info = getIp(iph);
+          if (!info) return;
+          info.accounts = set.size;
+          info.emails = Array.from(set).slice(0, 8);
+        });
+
+        emails.forEach(function (e, key) { out.emails[key] = e; });
+        ips.forEach(function (info, key) { out.ips[key] = info; });
+      } catch (_e) { /* base indisponible ou schéma incomplet */ }
+    }
+    tagStatsCache = { at: now, data: out };
+    return out;
+  }
+
   function countTodayServerAiCalls() {
     if (!db) return 0;
     try {
@@ -1524,6 +1705,7 @@ function createAnalyticsDb(opts) {
     queryAuditLog: queryAuditLog,
     queryServiceHealth: queryServiceHealth,
     queryUserActivity: queryUserActivity,
+    queryUserTagStats: queryUserTagStats,
     countTodayServerAiCalls: countTodayServerAiCalls,
     exportDailyStats: exportDailyStats,
     runMaintenance: runMaintenance,

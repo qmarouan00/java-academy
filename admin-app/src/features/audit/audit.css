@@ -1,0 +1,5 @@
+@reference "../../app/globals.css";
+
+.audit-action { @apply font-medium; }
+.audit-change { @apply max-w-72 truncate text-xs; }
+.audit-filter--source { @apply w-40; }

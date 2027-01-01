@@ -25,9 +25,16 @@ const FLAG_DEFS = [
   { id: 'aiTutor',      name: 'Tuteur IA étudiant',     page: 'shared', desc: 'Bouton et panneau Tuteur IA dans les pages de cours' },
   { id: 'aiDeepLinks',  name: 'Liens directs IA (#goto)', page: 'shared', desc: 'Permet au Tuteur IA de renvoyer directement vers un chapitre, une section ou un extrait PDF' },
   { id: 'sourceSnapshots', name: 'Extraits PDF officiels', page: 'shared', desc: 'Affiche les captures PDF officielles et la visionneuse plein écran (Java, BDD, UML, RO)' },
-  { id: 'reviewNudge',  name: 'Rappel avis discret',    page: 'shared', desc: 'Invitation discrète à laisser un avis après lecture' }
+  { id: 'reviewNudge',  name: 'Rappel avis discret',    page: 'shared', desc: 'Invitation discrète à laisser un avis après lecture' },
+  { id: 'winterDecor',  name: 'Habillage d’hiver',      page: 'shared', seasonal: true, windowLabel: 'Déc.–Jan.', desc: 'Décoration hivernale optionnelle et temporaire (auto-active en déc.–jan., surchargeable ici)' }
 ];
 const FLAG_IDS = new Set(FLAG_DEFS.map(function (f) { return f.id; }));
+
+function isWinterSeason(now) {
+  const d = now instanceof Date ? now : new Date();
+  const m = d.getMonth(); // 0 = Jan, 11 = Dec
+  return m === 11 || m === 0;
+}
 
 const DEFAULT_LIMITS = {
   runRateLimit: Math.max(1, Number(process.env.RUN_RATE_LIMIT) || 20),
@@ -43,7 +50,7 @@ const VALID_PALETTES = new Set([
   'obsidian', 'carbon', 'roast', 'forest', 'midnight', 'dusk', 'solar', 'wine', 'lagoon', 'ember', 'synthwave', 'matcha', 'cyber', 'nordic'
 ]);
 const VALID_MONO_FONTS = new Set(['ibm-plex', 'source-code', 'fira-code', 'jetbrains', 'basically-a-mono', 'intel-one-mono']);
-const VALID_RADII = new Set(['sharp', 'compact', 'soft', 'round']);
+const VALID_RADII = new Set(['sharp', 'compact', 'soft', 'round', 'xl']);
 
 const DEFAULT_PLATFORM = {
   banner: {
@@ -95,30 +102,57 @@ async function atomicWriteJson(filePath, obj) {
 /* ----------------------------- Feature Flags ----------------------------- */
 const flagsState = readJsonSync(FLAGS_PATH, {});
 FLAG_DEFS.forEach(function (def) {
-  if (typeof flagsState[def.id] !== 'boolean') flagsState[def.id] = true;
+  if (def.seasonal) {
+    if (typeof flagsState[def.id] !== 'boolean') flagsState[def.id] = null;
+  } else if (typeof flagsState[def.id] !== 'boolean') {
+    flagsState[def.id] = true;
+  }
 });
+
+function resolveFlagEnabled(def) {
+  if (def.seasonal) {
+    if (typeof flagsState[def.id] === 'boolean') return flagsState[def.id];
+    return isWinterSeason();
+  }
+  return flagsState[def.id] !== false;
+}
 
 function getFlagsMap() {
   const out = {};
-  FLAG_DEFS.forEach(function (def) { out[def.id] = flagsState[def.id] !== false; });
+  FLAG_DEFS.forEach(function (def) { out[def.id] = resolveFlagEnabled(def); });
   return out;
 }
 
 function getFlagsDetailed() {
   return FLAG_DEFS.map(function (def) {
-    return Object.assign({}, def, { enabled: flagsState[def.id] !== false });
+    const enabled = resolveFlagEnabled(def);
+    if (def.seasonal) {
+      return Object.assign({}, def, {
+        enabled: enabled,
+        inWindow: isWinterSeason(),
+        override: typeof flagsState[def.id] === 'boolean' ? flagsState[def.id] : null
+      });
+    }
+    return Object.assign({}, def, { enabled: enabled });
   });
 }
 
 async function setFlag(id, enabled) {
   if (id === 'all') {
     const v = Boolean(enabled);
-    FLAG_DEFS.forEach(function (def) { flagsState[def.id] = v; });
+    FLAG_DEFS.forEach(function (def) {
+      if (!def.seasonal) flagsState[def.id] = v;
+    });
     await atomicWriteJson(FLAGS_PATH, flagsState);
     return getFlagsDetailed();
   }
   if (!FLAG_IDS.has(id)) throw new Error('Feature flag inconnu : ' + id);
-  flagsState[id] = Boolean(enabled);
+  const def = FLAG_DEFS.find(function (f) { return f.id === id; });
+  if (def && def.seasonal && (enabled === null || enabled === 'auto')) {
+    flagsState[id] = null;
+  } else {
+    flagsState[id] = Boolean(enabled);
+  }
   await atomicWriteJson(FLAGS_PATH, flagsState);
   return getFlagsDetailed();
 }
@@ -480,6 +514,7 @@ function maybeDispatchCriticalAlerts(alerts) {
 
 module.exports = {
   FLAG_DEFS,
+  isWinterSeason,
   getFlagsMap,
   getFlagsDetailed,
   setFlag,

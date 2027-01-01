@@ -1,0 +1,8 @@
+@reference "../app/globals.css";
+
+.time-series { @apply aspect-auto w-full; }
+.time-series--sm { @apply h-40; }
+.time-series--md { @apply h-56; }
+.time-series--lg { @apply h-72; }
+.time-series__meta { @apply flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground; }
+.time-series__meta-value { @apply tabular-nums text-foreground; }

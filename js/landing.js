@@ -79,7 +79,7 @@
   }
 
   function applyRadius(rad) {
-    var map = { sharp: ['0px', '0px', '0px', '0px'], compact: ['2px', '3px', '5px', '6px'], soft: ['4px', '6px', '10px', '14px'], round: ['6px', '10px', '16px', '22px'] };
+    var map = { sharp: ['0px', '0px', '0px', '0px'], compact: ['2px', '3px', '5px', '8px'], soft: ['4px', '6px', '10px', '16px'], round: ['8px', '12px', '20px', '32px'], xl: ['12px', '18px', '30px', '48px'] };
     var v = map[rad] || map.compact;
     document.documentElement.dataset.radius = map[rad] ? rad : 'compact';
     document.documentElement.style.setProperty('--radius-xs', v[0]);
@@ -96,6 +96,9 @@
     fetch(healthUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
+        if (d && d.flags && typeof CustomEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('academy:config-ready', { detail: { flags: d.flags, banner: d.banner || null, catalog: d.catalog || {} } }));
+        }
         var a = d && d.appearance;
         if (!a) return;
         applyRadius(a.defaultRadius);
@@ -188,7 +191,17 @@
     var portalMark = el('div', 'lp-portal-mark');
     if (srcMark) {
       var svgClone = srcMark.querySelector('svg');
-      if (svgClone) portalMark.appendChild(svgClone.cloneNode(true));
+      if (svgClone) {
+        var cloned = svgClone.cloneNode(true);
+        var ghostPaths = cloned.querySelectorAll('path');
+        for (var gp = ghostPaths.length - 1; gp >= 0; gp--) {
+          var ghost = ghostPaths[gp].cloneNode(false);
+          ghost.setAttribute('class', 'splash-L-ghost');
+          ghost.removeAttribute('pathLength');
+          cloned.insertBefore(ghost, cloned.firstChild);
+        }
+        portalMark.appendChild(cloned);
+      }
     }
 
     var title = el('span', 'lp-portal-title', name);
@@ -301,6 +314,12 @@
       wireTransition(cont, function () { return firstRow; }, function () {
         var name = firstRow.querySelector('.lp-name');
         return name ? name.textContent : '';
+      });
+    }
+    var reviewsLink = document.getElementById('lp-reviews');
+    if (reviewsLink) {
+      wireTransition(reviewsLink, function () { return reviewsLink; }, function () {
+        return 'Avis & Retours';
       });
     }
   }

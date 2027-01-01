@@ -1,0 +1,26 @@
+@reference "../app/globals.css";
+
+.data-table { @apply space-y-2; }
+.data-table__frame { @apply overflow-hidden rounded-lg border; }
+.data-table__sort { @apply -mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 hover:bg-muted; }
+.data-table__sort--numeric { @apply flex-row-reverse; }
+.data-table__sort-icon { @apply size-3; }
+.data-table__sort-icon--idle { @apply opacity-40; }
+.data-table__row--clickable { @apply cursor-pointer; }
+
+/* cell presets (a column sets them with flags, no utility strings in screens) */
+.data-table__cell--numeric { @apply text-right tabular-nums; }
+.data-table__cell--grow { @apply w-full max-w-0; }
+.data-table__cell--nowrap { @apply whitespace-nowrap; }
+.data-table__cell--muted { @apply text-muted-foreground; }
+.data-table__cell--from-md { @apply hidden @2xl/main:table-cell; }
+.data-table__cell--from-lg { @apply hidden @3xl/main:table-cell; }
+.data-table__cell--from-xl { @apply hidden @4xl/main:table-cell; }
+.data-table__cell--from-2xl { @apply hidden @5xl/main:table-cell; }
+.data-table__truncate { @apply block truncate; }
+
+.data-table__footer { @apply flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground; }
+.data-table__range { @apply tabular-nums; }
+.data-table__pager { @apply flex items-center gap-1; }
+.data-table__page-size { @apply w-28; }
+.data-table__page { @apply px-1 tabular-nums; }

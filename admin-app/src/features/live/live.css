@@ -1,0 +1,7 @@
+@reference "../../app/globals.css";
+
+.live-identity { @apply flex min-w-0 items-center gap-2; }
+.live-identity__name { @apply truncate font-medium; }
+.live-identity__dot { @apply size-2 shrink-0 rounded-full bg-success; }
+.live-identity__dot--idle { @apply bg-warning; }
+.live-identity__hash { @apply font-mono text-xs text-muted-foreground; }

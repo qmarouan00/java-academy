@@ -1,0 +1,11 @@
+@reference "../app/globals.css";
+
+/* Panel: the standard titled card every screen is built from. */
+.panel__title { @apply flex items-center gap-2; }
+.panel__icon { @apply size-4 shrink-0 text-muted-foreground; }
+.panel__body--list { @apply divide-y text-sm; }
+
+/* "Tout voir →" style link in a panel's actions slot */
+.link-more { @apply inline-flex items-center gap-1 text-xs text-primary hover:underline dark:text-ring; }
+.link-more__icon { @apply size-3; }
+.panel__card { @apply h-full; }

@@ -1,0 +1,12 @@
+@reference "../app/globals.css";
+
+/* The rail is the list's left border; each dot is centred on it (padding 1.75rem + half the 1.25rem dot). */
+.timeline { @apply relative ml-2.5 space-y-3 border-l pl-7; }
+.timeline__item { @apply relative; }
+.timeline__dot { @apply absolute -left-[2.375rem] top-0.5 grid size-5 place-items-center rounded-full border bg-background text-muted-foreground; }
+.timeline__dot--ok { @apply text-success; }
+.timeline__dot--warn { @apply text-warning; }
+.timeline__dot--bad { @apply text-destructive; }
+.timeline__icon { @apply size-3; }
+.timeline__title { @apply text-sm; }
+.timeline__meta { @apply text-xs text-muted-foreground; }

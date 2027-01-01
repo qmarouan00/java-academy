@@ -137,9 +137,10 @@
     if (appCfg && typeof appCfg === 'object') {
       const RADIUS_MAP = {
         sharp:   ['0px', '0px', '0px', '0px'],
-        compact: ['2px', '3px', '5px', '6px'],
-        soft:    ['4px', '6px', '10px', '14px'],
-        round:   ['6px', '10px', '16px', '22px']
+        compact: ['2px', '3px', '5px', '8px'],
+        soft:    ['4px', '6px', '10px', '16px'],
+        round:   ['8px', '12px', '20px', '32px'],
+        xl:      ['12px', '18px', '30px', '48px']
       };
       const LIGHT_PALS = { daylight: 1, cahier: 1, sage: 1, mist: 1, blush: 1, chalk: 1, honey: 1, lilac: 1, coral: 1, orchid: 1, latte: 1, mint: 1, cyberlight: 1, sunset: 1 };
       const MONO_MAP = {

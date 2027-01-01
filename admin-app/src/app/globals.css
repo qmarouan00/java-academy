@@ -1,0 +1,188 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-soft: var(--info-soft);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-code);
+  --font-heading: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Learn Academy tokens (from css/styles.css, "daylight") */
+  --background: #ffffff;
+  --foreground: #0d0d0d;
+  --card: #ffffff;
+  --card-foreground: #0d0d0d;
+  --popover: #ffffff;
+  --popover-foreground: #0d0d0d;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f7f7f8;
+  --secondary-foreground: #1f1f1f;
+  --muted: #f7f7f8;
+  --muted-foreground: #6b6b6b;
+  --accent: #ececec;
+  --accent-foreground: #0d0d0d;
+  --destructive: #c5282c;
+  --border: rgba(13, 13, 13, 0.1);
+  --input: rgba(13, 13, 13, 0.18);
+  --ring: #1f5be0;
+  --chart-1: #2563eb;
+  --chart-2: #167c48;
+  --chart-3: #a16207;
+  --chart-4: #c5282c;
+  --chart-5: #6b3fa0;
+  --radius: 0.375rem;
+  --sidebar: #f7f7f8;
+  --sidebar-foreground: #1f1f1f;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ececec;
+  --sidebar-accent-foreground: #0d0d0d;
+  --sidebar-border: rgba(13, 13, 13, 0.1);
+  --sidebar-ring: #1f5be0;
+  /* semantic status colors used by <Badge> variants and charts */
+  --success: #167c48;
+  --success-soft: rgba(22, 124, 72, 0.11);
+  --warning: #a16207;
+  --warning-soft: rgba(161, 98, 7, 0.11);
+  --danger-soft: rgba(197, 40, 44, 0.1);
+  --info-soft: rgba(37, 99, 235, 0.1);
+}
+
+.dark {
+  /* "obsidian" palette */
+  --background: #212121;
+  --foreground: #f1f1f1;
+  --card: #2a2a2a;
+  --card-foreground: #f1f1f1;
+  --popover: #343434;
+  --popover-foreground: #f1f1f1;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #2a2a2a;
+  --secondary-foreground: #e6e6e6;
+  --muted: #2a2a2a;
+  --muted-foreground: #a6a6a6;
+  --accent: #404040;
+  --accent-foreground: #f1f1f1;
+  --destructive: #e06c60;
+  --border: rgba(255, 255, 255, 0.11);
+  --input: rgba(255, 255, 255, 0.2);
+  --ring: #7aa7ff;
+  --chart-1: #7aa7ff;
+  --chart-2: #7bbf8a;
+  --chart-3: #e5b357;
+  --chart-4: #e06c60;
+  --chart-5: #cfa6ff;
+  --sidebar: #1b1b1b;
+  --sidebar-foreground: #e6e6e6;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #343434;
+  --sidebar-accent-foreground: #f1f1f1;
+  --sidebar-border: rgba(255, 255, 255, 0.11);
+  --sidebar-ring: #7aa7ff;
+  --success: #7bbf8a;
+  --success-soft: rgba(123, 191, 138, 0.14);
+  --warning: #e5b357;
+  --warning-soft: rgba(229, 179, 87, 0.14);
+  --danger-soft: rgba(224, 108, 96, 0.14);
+  --info-soft: rgba(122, 167, 255, 0.16);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); }
+  .tabular { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+/* ---- Layout stability ------------------------------------------------------
+   The sidebar used to animate the content's width over 200ms, which re-wrapped every
+   line of text on every frame. It now snaps: one reflow, no jitter. */
+[data-slot="sidebar-gap"] {
+  transition: none !important;
+}
+
+/* Calmer wrapping: balanced headings, no orphan words in paragraphs. */
+h1, h2, h3, [data-slot="card-title"] { text-wrap: balance; }
+p, [data-slot="card-description"] { text-wrap: pretty; }
+
+/* Operate surface: UI labels use the body face; the display face is for the page title only. */
+[data-slot="card-title"], [data-slot="dialog-title"], [data-slot="alert-dialog-title"] {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 550;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+}
+
+@layer base {
+  .app-body { min-height: 100%; }
+  /* Readable by screen readers, invisible on screen. */
+  .visually-hidden { @apply sr-only; }
+}

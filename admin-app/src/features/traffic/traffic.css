@@ -1,0 +1,5 @@
+@reference "../../app/globals.css";
+
+.traffic-request__method { @apply text-muted-foreground; }
+.traffic-filters { @apply flex flex-wrap items-center gap-2; }
+.traffic-filters__select { @apply w-36; }

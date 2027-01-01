@@ -1,0 +1,13 @@
+@reference "../app/globals.css";
+
+.setting-list { @apply divide-y; }
+.setting-row { @apply flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0; }
+.setting-row__text { @apply min-w-0 text-sm; }
+.setting-row__hint { @apply text-xs text-muted-foreground; }
+.setting-row__control { @apply flex shrink-0 items-center gap-2; }
+.setting-row__unit { @apply w-8 text-xs text-muted-foreground; }
+.field { @apply space-y-1.5; }
+.field__label { @apply text-xs text-muted-foreground; }
+.field-grid { @apply grid gap-3 @lg/main:grid-cols-2; }
+.field-grid--three { @apply @lg/main:grid-cols-3; }
+.form-actions { @apply flex flex-wrap justify-end gap-2; }

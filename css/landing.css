@@ -75,14 +75,14 @@ html.landing body {
   column-gap: clamp(10px, 2vw, 28px);
   color: inherit;
   text-decoration: none;
-  font-size: clamp(18px, min(calc(62cqh / var(--n, 1)), 5.4cqw), 112px);
+  font-size: clamp(18px, min(calc(62cqh / var(--n, 1)), 4.4cqw), 104px);
   line-height: 1.25;
   overflow: hidden;
   transition: padding-inline 220ms var(--ease-out), color 160ms var(--ease-out);
 }
 
 .lp-num {
-  font-size: 0.34em;
+  font-size: max(11px, 0.34em);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   align-self: start;
@@ -92,9 +92,9 @@ html.landing body {
 .lp-name {
   min-width: 0;
   padding-block: 0.12em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  line-height: 1.08;
   letter-spacing: -0.02em;
 }
 
@@ -358,6 +358,10 @@ html.landing body {
   display: block;
 }
 
+.lp-portal-mark .splash-L-ghost {
+  opacity: 0.14;
+}
+
 .lp-portal-mark .logo-L-circle {
   stroke-dasharray: 101;
   stroke-dashoffset: 101;
@@ -393,8 +397,22 @@ html.landing body {
 /* Repli gracieux sur petits écrans ou faibles hauteurs : zéro débordement */
 @media (max-width: 560px) {
   .lp-link { grid-template-columns: minmax(2ch, auto) minmax(0, 1fr); }
-  .lp-name { white-space: normal; line-height: 1.15; font-size: clamp(22px, 6.2vw, 34px); }
+  .lp-name { line-height: 1.15; font-size: clamp(22px, 6.2vw, 34px); }
   .lp-aside { display: none; }
+}
+
+/* Keep the footer clear of the vertical rail and give touch targets room (WCAG 2.5.8 / 44px guidance). */
+@media (max-width: 560px) {
+  .lp { column-gap: 20px; }
+}
+
+@media (pointer: coarse) {
+  .lp-foot a,
+  .lp-foot button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 @media (max-height: 420px) {

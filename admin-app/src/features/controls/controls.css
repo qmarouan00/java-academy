@@ -1,0 +1,7 @@
+@reference "../../app/globals.css";
+
+.controls-power { @apply flex items-center justify-between gap-3; }
+.controls-flag__page { @apply opacity-70; }
+.controls-catalog__select { @apply w-32; }
+.controls-catalog__status { @apply flex items-center gap-2; }
+.controls-full { @apply w-full; }

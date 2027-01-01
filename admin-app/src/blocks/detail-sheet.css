@@ -1,0 +1,15 @@
+@reference "../app/globals.css";
+
+.detail-sheet { @apply w-full gap-0 sm:max-w-md; }
+.detail-sheet__header { @apply border-b; }
+.detail-sheet__title { @apply text-base; }
+.detail-sheet__body { @apply flex-1 space-y-4 overflow-y-auto p-4 text-sm; }
+.detail-sheet__footer { @apply border-t; }
+.detail-sheet__section-title { @apply text-xs font-medium text-muted-foreground; }
+.detail-sheet__quote { @apply whitespace-pre-wrap rounded-lg bg-muted p-3; }
+.detail-fields { @apply space-y-2; }
+.detail-field { @apply grid grid-cols-[7.5rem_1fr] gap-2; }
+.detail-field__label { @apply text-muted-foreground; }
+.detail-field__value { @apply min-w-0 break-words; }
+.detail-actions { @apply flex w-full justify-between gap-2; }
+.code-value { @apply font-mono text-xs; }

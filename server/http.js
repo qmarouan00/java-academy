@@ -6,7 +6,35 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
+const zlib = require('zlib');
 const { pipeline } = require('stream');
+
+// Ressources texte compressées à la volée (cache mémoire par fichier + mtime).
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.webmanifest', '.wasm', '.txt', '.xml']);
+const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.ico']);
+const MAX_COMPRESS_BYTES = 2 * 1024 * 1024;
+const compressCache = new Map();
+
+function pickEncoding(header) {
+  const h = String(header || '');
+  if (/\bbr\b/.test(h)) return 'br';
+  if (/\bgzip\b/.test(h)) return 'gzip';
+  return null;
+}
+
+async function compressed(file, stat, enc) {
+  const key = enc + ':' + file + ':' + stat.mtimeMs + ':' + stat.size;
+  let buf = compressCache.get(key);
+  if (!buf) {
+    const raw = await fsp.readFile(file);
+    buf = enc === 'br'
+      ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+      : zlib.gzipSync(raw, { level: 6 });
+    if (compressCache.size > 300) compressCache.delete(compressCache.keys().next().value);
+    compressCache.set(key, buf);
+  }
+  return buf;
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -131,9 +159,17 @@ function createStaticHandler(rootDir) {
       const headers = {
         'Content-Type': type,
         'Content-Length': stat.size,
-        'Cache-Control': isFont || isEngine ? 'public, max-age=31536000, immutable' : 'no-cache',
-        'X-Content-Type-Options': 'nosniff'
+        'Cache-Control': isFont || isEngine ? 'public, max-age=31536000, immutable'
+          : IMAGE_EXT.has(ext) || (ext === '.svg' && segments[0] === 'assets') ? 'public, max-age=86400'
+          : 'no-cache',
+        'X-Content-Type-Options': 'nosniff',
+        ETag: 'W/"' + stat.size.toString(16) + '-' + Math.round(stat.mtimeMs).toString(16) + '"'
       };
+      if (req.headers['if-none-match'] === headers.ETag) {
+        res.writeHead(304, { ETag: headers.ETag, 'Cache-Control': headers['Cache-Control'] });
+        res.end();
+        return;
+      }
       // Isolation inter-origine, exigée par MySQL WebAssembly (SharedArrayBuffer).
       if (rel === 'base-de-donnees.html') headers['Cross-Origin-Opener-Policy'] = 'same-origin';
       if (rel === 'base-de-donnees.html' || ext === '.js' || ext === '.mjs') {
@@ -152,6 +188,17 @@ function createStaticHandler(rootDir) {
             headers['Content-Length'] = compressed.size;
           }
         }
+      }
+      const enc = !isEngine && COMPRESSIBLE.has(ext) && stat.size > 1024 && stat.size <= MAX_COMPRESS_BYTES
+        ? pickEncoding(req.headers['accept-encoding']) : null;
+      if (enc) {
+        const body = await compressed(target, stat, enc);
+        headers['Content-Encoding'] = enc;
+        headers['Content-Length'] = body.length;
+        headers.Vary = 'Accept-Encoding';
+        res.writeHead(200, headers);
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
       }
       res.writeHead(200, headers);
       if (req.method === 'HEAD') {

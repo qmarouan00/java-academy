@@ -1,0 +1,25 @@
+@reference "../../app/globals.css";
+
+.assistant-screen { @apply mx-auto flex h-[calc(100dvh-7rem)] min-h-96 w-full max-w-4xl flex-col gap-3; }
+.chat-log { @apply flex-1 space-y-4 overflow-y-auto rounded-lg border bg-card p-4; }
+.chat-welcome { @apply flex h-full flex-col items-center justify-center gap-4 text-center; }
+.chat-welcome__text { @apply max-w-md text-sm text-muted-foreground; }
+.chat-welcome__suggestions { @apply flex flex-wrap justify-center gap-2; }
+.chat-key { @apply flex items-center gap-2; }
+.chat-key__input { @apply text-xs; }
+.chat-composer { @apply flex items-end gap-2; }
+.chat-composer__input { @apply min-h-0 resize-none; }
+
+.chat-message--user { @apply ml-auto max-w-[85%] whitespace-pre-wrap rounded-lg border bg-secondary px-3 py-2 text-sm text-foreground; }
+.chat-message--assistant { @apply max-w-[92%] space-y-2 text-sm text-foreground; }
+.chat-message__tools { @apply flex flex-wrap gap-1; }
+.chat-message__pending { @apply text-muted-foreground; }
+.chat-message__error { @apply text-destructive; }
+.chat-actions { @apply space-y-1.5 border-t pt-2; }
+.chat-actions__title { @apply text-xs text-muted-foreground; }
+.chat-actions__list { @apply flex flex-wrap gap-2; }
+
+.rich-text { @apply space-y-2; }
+.rich-text__list { @apply list-disc space-y-0.5 pl-5; }
+.rich-text__paragraph { @apply whitespace-pre-wrap; }
+.rich-text__code { @apply rounded bg-muted px-1 font-mono text-xs; }

@@ -1,0 +1,8 @@
+@reference "../../app/globals.css";
+
+.users-identity { @apply flex min-w-0 items-center gap-2; }
+.users-identity__email { @apply truncate font-medium; }
+.users-signals { @apply flex flex-wrap gap-1; }
+.users-signals__none { @apply text-muted-foreground; }
+.users-type { @apply w-40; }
+.users-timeline { @apply space-y-2; }

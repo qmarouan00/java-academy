@@ -1,0 +1,4 @@
+@reference "../../app/globals.css";
+
+.system-note { @apply mt-2 text-xs text-muted-foreground; }
+.system-task__title { @apply font-medium; }

@@ -1,0 +1,13 @@
+@reference "../../app/globals.css";
+/* Declare the layer order first: whichever stylesheet loads first fixes it, so preflight (base) can never beat these. */
+@layer theme, base, components, utilities;
+
+/* progress: styles moved from the shadcn component into named classes (components layer,
+   so screen/block classes always win). group/peer markers stay in markup. */
+@layer components {
+  .ui-progress { @apply flex flex-wrap gap-3; }
+  .ui-progress__track { @apply relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-muted; }
+  .ui-progress-indicator { @apply h-full bg-primary transition-all; }
+  .ui-progress-indicator__label { @apply text-sm font-medium; }
+  .ui-progress-label__value { @apply ml-auto text-sm text-muted-foreground tabular-nums; }
+}

@@ -63,9 +63,9 @@
   <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css?v=7">
-  <link rel="stylesheet" href="css/bdd.css?v=4">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=2">
+  <link rel="stylesheet" href="css/styles.css?v=00c685ab">
+  <link rel="stylesheet" href="css/bdd.css?v=2bdf14fc">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=b02e0778">
   <style>
     @view-transition { navigation: auto; }
     .landing-splash { display: none; }
@@ -74,19 +74,19 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: var(--bg, #f7f8fa);
-      color: var(--text, #0f172a);
+      background: var(--bg, #fafbfd);
+      color: var(--text, #141821);
       place-items: center;
       pointer-events: none;
     }
     html.from-landing[data-theme="dark"] .landing-splash {
-      background: var(--bg, #212121);
-      color: var(--text, #e8ecf4);
+      background: var(--bg, #0b0d12);
+      color: var(--text, #eceff4);
     }
     .landing-splash-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
     .landing-splash-mark { width: clamp(56px, 8.5vw, 84px); height: clamp(56px, 8.5vw, 84px); }
     .landing-splash-mark svg { width: 100%; height: 100%; display: block; }
-    .landing-splash-title { font-family: 'NewBlack', Georgia, serif; font-weight: 400; font-size: clamp(28px, 6vw, 72px); line-height: 1.25; letter-spacing: -0.02em; white-space: nowrap; text-align: center; }
+    .landing-splash-title { font-family: 'NewBlack', Georgia, serif; font-weight: 400; font-size: clamp(22px, 5vw, 62px); line-height: 1.2; letter-spacing: -0.02em; max-width: min(92vw, 960px); padding: 0 16px; text-wrap: balance; text-align: center; }
     .splash-L-ghost { opacity: 0.14; }
   </style>
   <script>
@@ -779,37 +779,38 @@
     }
   </script>
   <!-- sql-wasm.js avant Monaco : une fois loader.js chargé, window.define.amd capterait le module. -->
-  <script src="vendor/sqljs/sql-wasm.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
-  <script src="js/core/diagram.js"></script>
-  <script src="js/core/markdown.js"></script>
-  <script src="data/base-de-donnees/datasets.js"></script>
-  <script src="data/base-de-donnees/chapters/ch1.js"></script>
-  <script src="data/base-de-donnees/chapters/ch2.js"></script>
-  <script src="data/base-de-donnees/chapters/ch3.js"></script>
-  <script src="data/base-de-donnees/chapters/ch4.js"></script>
-  <script src="data/base-de-donnees/chapters/ch5.js"></script>
-  <script src="data/base-de-donnees/chapters/ch6.js"></script>
-  <script src="data/base-de-donnees/labs/tds.js"></script>
-  <script src="data/base-de-donnees/labs/tps.js"></script>
-  <script src="data/base-de-donnees/labs/exam-2026.js"></script>
-  <script src="js/core/icons.js"></script>
-  <script src="js/core/runtime.js"></script>
-  <script src="js/core/env.js"></script>
-  <script src="js/core/auth.js"></script>
-  <script src="js/core/monaco-theme.js"></script>
-  <script src="js/courses/bdd/state.js"></script>
-  <script src="js/core/course.js"></script>
-  <script src="js/core/source-lightbox.js"></script>
-  <script src="js/core/source-stack.js"></script>
-  <script src="js/core/search.js"></script>
-  <script src="js/courses/bdd/sql-engine.js"></script>
-  <script src="js/courses/bdd/sql-mysql.js"></script>
-  <script src="js/courses/bdd/sql-editor.js"></script>
-  <script src="js/courses/bdd/sql-terminal.js"></script>
-  <script src="js/courses/bdd/sql-workbench.js"></script>
-  <script src="js/core/ai-tutor.js"></script>
-  <script src="js/core/review-nudge.js"></script>
-  <script src="js/core/app.js"></script>
+  <script defer src="vendor/sqljs/sql-wasm.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script defer src="js/core/diagram.js"></script>
+  <script defer src="js/core/markdown.js"></script>
+  <script defer src="data/base-de-donnees/datasets.js"></script>
+  <script defer src="data/base-de-donnees/chapters/ch1.js"></script>
+  <script defer src="data/base-de-donnees/chapters/ch2.js"></script>
+  <script defer src="data/base-de-donnees/chapters/ch3.js"></script>
+  <script defer src="data/base-de-donnees/chapters/ch4.js"></script>
+  <script defer src="data/base-de-donnees/chapters/ch5.js"></script>
+  <script defer src="data/base-de-donnees/chapters/ch6.js"></script>
+  <script defer src="data/base-de-donnees/labs/tds.js"></script>
+  <script defer src="data/base-de-donnees/labs/tps.js"></script>
+  <script defer src="data/base-de-donnees/labs/exam-2026.js"></script>
+  <script defer src="js/core/icons.js"></script>
+  <script defer src="js/core/runtime.js"></script>
+  <script defer src="js/core/env.js"></script>
+  <script defer src="js/core/auth.js"></script>
+  <script defer src="js/core/monaco-theme.js"></script>
+  <script defer src="js/courses/bdd/state.js"></script>
+  <script defer src="js/core/course.js"></script>
+  <script defer src="js/core/source-lightbox.js"></script>
+  <script defer src="js/core/source-stack.js"></script>
+  <script defer src="js/core/search.js"></script>
+  <script defer src="js/courses/bdd/sql-engine.js"></script>
+  <script defer src="js/courses/bdd/sql-mysql.js"></script>
+  <script defer src="js/courses/bdd/sql-editor.js"></script>
+  <script defer src="js/courses/bdd/sql-terminal.js"></script>
+  <script defer src="js/courses/bdd/sql-workbench.js"></script>
+  <script defer src="js/core/ai-tutor.js"></script>
+  <script defer src="js/core/review-nudge.js"></script>
+  <script defer src="js/core/app.js"></script>
+  <script src="js/winter.js" defer></script>
 </body>
 </html>
