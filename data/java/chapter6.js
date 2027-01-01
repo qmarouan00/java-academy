@@ -39,6 +39,10 @@ Trois raisons majeures vues en cours (slide 91) pour gérer manuellement les tra
 
 :::piege Erreur fréquente : deux connexions distinctes
 Appeler \`Connexion.getConnexion()\` à l’intérieur de chaque sous-méthode ouvre une **nouvelle connexion** indépendante : un \`rollback()\` sur la première connexion n’annule pas ce qui a été fait sur la seconde ! Passez la \`Connection\` en paramètre.
+:::
+
+:::source Support officiel · CH6 Transactions & Sécurité (Diapo 3)
+- assets/java/cours/ch6-p03-transactions.webp | Diapo 3 : Gestion des transactions JDBC (ACID, commit/rollback)
 :::`,
       examples: [
         {
@@ -507,6 +511,11 @@ Même si une entrée est « validée » en Java, ne la concaténez **jamais** da
 
 :::piege Faux PreparedStatement
 Écrire \`cn.prepareStatement("SELECT * FROM User WHERE Login = '" + login + "'")\` **annule toute protection** ! Le \`PreparedStatement\` n’est sûr que si toutes les valeurs utilisateur passent par \`?\` et \`ps.setXxx(...)\`.
+:::
+
+:::source Support officiel · CH6 Transactions & Sécurité (Diapos 12 & 30)
+- assets/java/cours/ch6-p12-prepared.webp | Diapo 12 : Interface PreparedStatement et requêtes paramétrées
+- assets/java/cours/ch6-p30-sql-injection.webp | Diapo 30 : Injection SQL : attaques et défense
 :::`,
       examples: [
         {
@@ -669,7 +678,7 @@ Vérification mauvais mdp (Amine) : false
       title: 'TD 4 (Parties 1 & 2) et Examen de Rattrapage 2026 : transactions et contrôle d’accès',
       content: `## L'essentiel
 
-:::enonce Série N° 4 (TD 4) — Transactions JDBC, Authentification & Sécurité
+:::enonce Série N° 4 (TD 4), Transactions JDBC, Authentification & Sécurité
 Compléter l'application *Gestion Universitaire* (\`DBFSTetouan\`) avec la gestion des filières, modules, étudiants, évaluations, les suppressions transactionnelles et l'authentification sécurisée.
 
 ### Q1. Gestion des filières et des modules
@@ -751,6 +760,11 @@ public boolean authentifierEtJournaliser(String login, String mdpSaisi) throws S
 
 :::exam Réflexe gagnant pour Q5 (Suppression d’un utilisateur)
 Comme \`Connect.IDUser\` référence \`User(IDUser)\`, supprimer directement dans \`User\` échoue si l’utilisateur s’est déjà connecté (violation FK 1451) ! Dans une transaction (\`setAutoCommit(false)\`), exécutez d’abord \`DELETE FROM Connect WHERE IDUser=?\`, puis \`DELETE FROM User WHERE IDUser=?\`, puis \`commit()\`.
+:::
+
+:::source Énoncés officiels · TD 4 Java & Examen Rattrapage 2026
+- assets/java/tds/td4-java.webp | Feuille officielle du TD N°4 Java (Transactions & Sécurité)
+- assets/java/tds/exam-ratt-2026-p1.webp | Examen Rattrapage Java 2026
 :::`,
       examples: [
         {

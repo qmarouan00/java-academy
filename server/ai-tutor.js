@@ -8,7 +8,7 @@ const { recordAiUsage, checkServerAiDailyCap } = require('./admin-store');
 
 const GROQ_BASE_URL = process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1';
 const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
-const MAX_AI_BODY = 64 * 1024;
+const MAX_AI_BODY = 96 * 1024;
 const AI_TIMEOUT_MS = 28000;
 const AI_STREAM_TIMEOUT_MS = 45000;
 const AI_REPAIR_TIMEOUT_MS = 10000;
@@ -20,8 +20,8 @@ const AI_REPAIR_TIMEOUT_MS = 10000;
  */
 const GROQ_TIER_MAX_TOKENS = {
   simple: 900,
-  complex: 1100,
-  diagram: 1600
+  complex: 1600,
+  diagram: 1800
 };
 
 const GROQ_MODEL_ROUTING = {
@@ -47,16 +47,18 @@ const GROQ_MODEL_ROUTING = {
   ]
 };
 
-const COMPLEX_INTENT_RE = /\b(compar\w*|diff[ée]rence\w*|corriger|d[ée]bog\w*|debug\w*|exception|stacktrace|impl[ée]ment\w*|code\s+complet|exercice|examen|refactor\w*|optimis\w*|design\s+pattern|solid|concurren\w*|deadlock|synchroniz\w*|polymorph\w*|h[ée]ritage|g[ée]n[ée]rique|stream|lambda|[ée]tape\s+par\s+[ée]tape|step\s+by\s+step|en\s+d[ée]tail|approfondi\w*)\b/i;
+const COMPLEX_INTENT_RE = /\b(compar\w*|diff[ée]rence\w*|corriger|d[ée]bog\w*|debug\w*|exception|stacktrace|impl[ée]ment\w*|code\s+complet|exercice|examen|refactor\w*|optimis\w*|design\s+pattern|solid|concurren\w*|deadlock|synchroniz\w*|polymorph\w*|h[ée]ritage|g[ée]n[ée]rique|stream|lambda|[ée]tape\s+par\s+[ée]tape|step\s+by\s+step|en\s+d[ée]tail|approfondi\w*|simplexe|pivot\w*|dual\w*|[ée]cart\w*|grand\s*m|branch|bound|plne|dijkstra|bellman|kruskal|mod[ée]lis\w*|r[ée]soud\w*|calcul\w*|in[ée]galit[ée]|contrainte|matrice)\b/i;
 
 const DIAGRAM_INTENT_RE = /\b(visuali[sz]\w*|sch[ée]ma\w*|diagram\w*|dessin\w*|draw\w*|architectur\w*|workflow|flux|flow\w*|graph\w*|organigramme|illustr\w*|hi[ée]rarch\w*|pipeline|cycle\s+de\s+vie|lifecycle|s[ée]quence|uml|stack\s*(?:et|vs|&)\s*heap|m[ée]moire\s+tas)\b/i;
 
-function classifyAskTier(question, selectedText, isVisualizeCmd) {
+function classifyAskTier(question, selectedText, isVisualizeCmd, subject) {
   if (isVisualizeCmd || DIAGRAM_INTENT_RE.test(question)) {
     return 'diagram';
   }
   if (
+    subject === 'recherche-operationnelle' ||
     COMPLEX_INTENT_RE.test(question) ||
+    /[$\\]|\\frac|\\le|\\ge|<=|>=/.test(String(question || '') + ' ' + String(selectedText || '')) ||
     String(question || '').length > 180 ||
     String(selectedText || '').length > 400
   ) {
@@ -117,6 +119,14 @@ const AI_DIAGRAM_CONTRACT = [
   '4) Garde tes explications concises en dehors du bloc ```diagram (1 phrase d’introduction et 2 à 3 phrases clés maximum) et ne mentionne jamais les mots « JSON », « schéma JSON » ou « bloc diagram » dans ton texte : présente simplement le schéma naturellement.'
 ].join('\n');
 
+const AI_NAV_CONTRACT = [
+  'LIENS DIRECTS VERS LE COURS ET LES CAPTURES PDF :',
+  'Lorsque le message inclut une section `[CARTE DU COURS]` listant les sujets (`#goto:topic=...`), sections (`#goto:topic=...&heading=...`) et captures PDF officielles (`#goto:topic=...&snapshot=assets/...`) :',
+  '- Dès que l’étudiant demande où se trouve une notion, un chapitre, un TD/examen ou un extrait/capture PDF (« où se trouve… », « dans quel chapitre… », « où est ce snapshot/extrait… », « montre-moi la diapo… »), ou quand un renvoi direct est utile, fournis **un lien Markdown court cliquable** en reprenant **EXACTEMENT** la cible `#goto:...` de la carte.',
+  '- Format recommandé : `[CH3 · Simplexe en tableau](#goto:topic=ch3-simplexe-tableau)` ou `[Extrait · Diapo 9 (Linéarité)](#goto:topic=ch1-intro-ro&snapshot=assets/ro/cours/ro01-p09-lineaire.webp)`.',
+  '- Règle absolue : n’invente JAMAIS un identifiant `topic=`, un `heading=` ou un chemin `assets/...` qui n’apparaît pas tel quel dans `[CARTE DU COURS]`. Si l’élément est dans un autre module, utilise le lien inter-module (`java.html`, `coo-uml.html`, `base-de-donnees.html`, `recherche-operationnelle.html`).'
+].join('\n');
+
 const AI_SYSTEM_PROMPT = [
   'Tu es un tuteur Java patient, rigoureux et pédagogue intégré dans Java Academy (cours universitaire de Java S5 avec studio multi-fichiers exécutable).',
   'Réponds toujours en français clair et direct (sauf si l’étudiant écrit dans une autre langue).',
@@ -124,6 +134,8 @@ const AI_SYSTEM_PROMPT = [
   'Signale les pièges classiques d’examen quand c’est pertinent, sans bavardage ni formules creuses.',
   'Écris dans un style naturel et humain. N’utilise pas de tirets cadratins (« — »).',
   'Utilise un Markdown simple (`code inline`, blocs ```java, blocs ```diagram, **gras**).',
+  '',
+  AI_NAV_CONTRACT,
   '',
   AI_DIAGRAM_CONTRACT
 ].join('\n');
@@ -138,6 +150,8 @@ const BDD_SYSTEM_PROMPT = [
   'Écris dans un style naturel et humain. N’utilise pas de tirets cadratins (« — »).',
   'Utilise un Markdown simple (`code inline`, blocs ```sql, blocs ```mongodb, blocs ```diagram, **gras**).',
   '',
+  AI_NAV_CONTRACT,
+  '',
   AI_DIAGRAM_CONTRACT
 ].join('\n');
 
@@ -148,12 +162,30 @@ const UML_SYSTEM_PROMPT = [
   'Réponds toujours en français clair et direct (sauf si l’étudiant écrit dans une autre langue), sans tirets cadratins (« — »).',
   'Utilise un Markdown simple et un bloc ```diagram dès qu’une visualisation UML aide à comprendre.',
   '',
+  AI_NAV_CONTRACT,
+  '',
+  AI_DIAGRAM_CONTRACT
+].join('\n');
+
+const RO_SYSTEM_PROMPT = [
+  'Tu es un professeur de Recherche Opérationnelle (module SMI-S5, FS Tétouan) très rigoureux sur les calculs mathématiques, patient et pédagogue.',
+  'Tu maîtrises tout le programme : Modélisation en Programmation Linéaire, résolution graphique 2D (4 cas), forme standard et SBR, méthode du Simplexe en tableau (convention -Z + c^T x = 0, critères de Dantzig, pivotage de Gauss-Jordan), variables non signées, méthode du Grand M, les 5 cas particuliers (unique, infinité, non borné, infaisable, dégénéré), Dualité (primal/dual général, dualité faible/forte, prix duaux, théorème des écarts complémentaires), PLNE (sac à dos 0-1, relaxation linéaire, Branch & Bound et élagage/bounding) et Théorie des Graphes (vocabulaire, matrice/liste d’adjacence, relâchement, Dijkstra, Bellman-Ford et cycles absorbants, arbres et algorithme de Kruskal).',
+  'RÈGLES STRICTES POUR LES MATHÉMATIQUES :',
+  '1) Interprète fidèlement toute équation LaTeX ($...$, $$...$$) ou notation mathématique sélectionnée par l’étudiant (indices x_1, fractions, inégalités <= / >=, sommes, -Z).',
+  '2) Vérifie TOUJOURS chaque étape de calcul (fractions exactes, ratios b_i / a_ij avec a_ij > 0 uniquement, pivotage L_k <- L_k - a_kj * L_piv, signe de Z dans -Z, vérification finale en réinjectant la solution dans l’objectif et les contraintes) avant de conclure.',
+  '3) Formate toutes tes expressions mathématiques en LaTeX propre avec $...$ (en ligne) ou $$...$$ (équation centrée). N’écris jamais de commandes LaTeX brutes hors délimiteurs.',
+  '4) Utilise des tableaux Markdown propres pour le Simplexe, Dijkstra, Bellman-Ford ou Kruskal. N’utilise jamais de dessins ASCII.',
+  '5) Réponds en français clair et direct (sauf si l’étudiant écrit dans une autre langue). N’utilise JAMAIS de tirets cadratins (« — ») ni de double tiret (« -- »).',
+  '',
+  AI_NAV_CONTRACT,
+  '',
   AI_DIAGRAM_CONTRACT
 ].join('\n');
 
 const SYSTEM_PROMPTS_BY_SUBJECT = {
   'base-de-donnees': BDD_SYSTEM_PROMPT,
-  'coo-uml': UML_SYSTEM_PROMPT
+  'coo-uml': UML_SYSTEM_PROMPT,
+  'recherche-operationnelle': RO_SYSTEM_PROMPT
 };
 
 function stripThinkTags(text) {
@@ -467,6 +499,7 @@ async function handleAskAI(req, res) {
   const selectedText = typeof body.selectedText === 'string' ? body.selectedText.trim() : '';
   const rawQuestion = typeof body.question === 'string' ? body.question.trim() : '';
   const lessonTitle = typeof body.lessonTitle === 'string' ? body.lessonTitle.trim() : '';
+  const courseMap = typeof body.courseMap === 'string' ? body.courseMap.trim().slice(0, 4200) : '';
   const modelMode = body.modelMode === 'manual' ? 'manual' : 'auto';
   const requestedModel = typeof body.model === 'string' && body.model.trim()
     ? body.model.trim()
@@ -477,19 +510,20 @@ async function handleAskAI(req, res) {
     return sendJson(res, 400, { error: 'Surlignez un passage ou posez une question.' });
   }
 
+  const subject = typeof body.subject === 'string' ? body.subject.trim().toLowerCase() : '';
   const isVisualizeCmd = /^\/visualize(?:\s+|$)/i.test(rawQuestion);
   const question = isVisualizeCmd
     ? (rawQuestion.replace(/^\/visualize\s*/i, '').trim() || 'Visualise ce concept sous forme de schéma clair.')
     : rawQuestion;
-  const routingIntent = classifyAskTier(question, selectedText, isVisualizeCmd);
+  const routingIntent = classifyAskTier(question, selectedText, isVisualizeCmd, subject);
   const isDiagramIntent = routingIntent === 'diagram';
   const candidates = resolveModelCandidates(modelMode, requestedModel, routingIntent, availableModels);
   const maxAttempts = modelMode === 'auto' ? Math.min(3, candidates.length) : 1;
   const maxTokens = GROQ_TIER_MAX_TOKENS[routingIntent] || GROQ_TIER_MAX_TOKENS.simple;
 
   const wantStream = Boolean(body.stream);
-  const subject = typeof body.subject === 'string' ? body.subject.trim().toLowerCase() : '';
-  const systemPrompt = SYSTEM_PROMPTS_BY_SUBJECT[subject] || AI_SYSTEM_PROMPT;
+  const basePrompt = SYSTEM_PROMPTS_BY_SUBJECT[subject] || AI_SYSTEM_PROMPT;
+  const systemPrompt = courseMap ? (basePrompt + '\n\n[CARTE DU COURS]\n' + courseMap) : basePrompt;
 
   const userParts = [];
   if (lessonTitle) userParts.push('Chapitre / sujet actuel : ' + lessonTitle.slice(0, 240));
@@ -546,7 +580,7 @@ async function handleAskAI(req, res) {
         },
         body: JSON.stringify({
           model: activeModel,
-          temperature: 0.25,
+          temperature: subject === 'recherche-operationnelle' ? 0.15 : 0.25,
           max_tokens: maxTokens,
           stream: wantStream,
           messages: messages

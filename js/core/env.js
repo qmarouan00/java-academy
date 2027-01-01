@@ -88,6 +88,7 @@
     const flags = envState.flags || {};
 
     // Feature flags côté client (appliqués dynamiquement sans redéploiement)
+    document.documentElement.dataset.flagSourceSnapshots = flags.sourceSnapshots === false ? 'off' : 'on';
     if (flags.aiTutor === false) {
       const btnAi = document.getElementById('btn-ai-toggle');
       if (btnAi) btnAi.hidden = true;
@@ -350,6 +351,7 @@
     return file.indexOf('java') === 0 ? 'java' :
       file.indexOf('base-de-donnees') === 0 ? 'bdd' :
       file.indexOf('coo-uml') === 0 ? 'uml' :
+      file.indexOf('recherche-operationnelle') === 0 ? 'ro' :
       file.indexOf('reviews') === 0 ? 'reviews' : 'index';
   })();
 

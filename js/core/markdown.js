@@ -19,7 +19,10 @@
     refs: { fallback: 'Références cours & documentation' },
     diagram: { fallback: 'Schéma' },
     enonce: { fallback: 'Énoncé officiel du TD' },
-    correction: { fallback: 'Correction' }
+    correction: { fallback: 'Correction' },
+    source: { fallback: 'Extrait du support officiel (PDF)' },
+    simplex: { fallback: 'Tableau du Simplexe' },
+    'ro-visual': { fallback: 'Visualisation mathématique' }
   };
 
   const JAVA_KEYWORDS = 'abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|void|volatile|while|var|record|sealed|permits|yield|true|false|null';
@@ -142,15 +145,118 @@
     return out;
   }
 
-  function renderInline(text) {
-    const codes = [];
-    let s = String(text).replace(/`([^`]+)`/g, function (_m, c) {
-      codes.push(c);
-      return '\u0001' + (codes.length - 1) + '\u0001';
+  function renderMathFallback(tex, displayMode) {
+    let s = escapeHtml(String(tex || '').trim());
+    // Basic LaTeX environments (aligned / cases / array / bmatrix)
+    s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, function (_m, body) {
+      return '<span class="math-cases"><span class="math-brace">{</span><span class="math-cases-body">' + body.replace(/\\\\/g, '<br>') + '</span></span>';
     });
+    s = s.replace(/\\begin\{(?:aligned|align\*?|gather\*?)\}([\s\S]*?)\\end\{(?:aligned|align\*?|gather\*?)\}/g, function (_m, body) {
+      return '<span class="math-aligned">' + body.replace(/&amp;/g, ' ').replace(/\\\\/g, '<br>') + '</span>';
+    });
+    s = s.replace(/\\text\{([^}]*)\}/g, '<span class="math-text">$1</span>');
+    s = s.replace(/\\mathbf\{([^}]*)\}/g, '<strong>$1</strong>');
+    s = s.replace(/\\mathbb\{([A-Z])\}/g, function (_m, ch) {
+      const map = { R: 'ℝ', Z: 'ℤ', N: 'ℕ', Q: 'ℚ' };
+      return map[ch] || ch;
+    });
+    // Fractions \frac{a}{b}
+    for (let k = 0; k < 3; k++) {
+      s = s.replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="math-frac"><span class="math-num">$1</span><span class="math-den">$2</span></span>');
+    }
+    const sym = {
+      '\\le': '≤', '\\leq': '≤', '\\ge': '≥', '\\geq': '≥', '\\ne': '≠', '\\neq': '≠',
+      '\\approx': '≈', '\\equiv': '≡', '\\in': '∈', '\\notin': '∉', '\\subset': '⊂', '\\subseteq': '⊆',
+      '\\cup': '∪', '\\cap': '∩', '\\emptyset': '∅', '\\infty': '∞',
+      '\\times': '×', '\\cdot': '·', '\\pm': '±', '\\mp': '∓', '\\star': '★',
+      '\\to': '→', '\\rightarrow': '→', '\\leftarrow': '←', '\\Rightarrow': '⇒', '\\implies': '⇒', '\\iff': '⇔', '\\leftrightarrow': '↔',
+      '\\forall': '∀', '\\exists': '∃', '\\sum': '∑', '\\prod': '∏',
+      '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\Delta': 'Δ',
+      '\\theta': 'θ', '\\lambda': 'λ', '\\mu': 'μ', '\\pi': 'π', '\\sigma': 'σ', '\\omega': 'ω', '\\Omega': 'Ω',
+      '\\lfloor': '⌊', '\\rfloor': '⌋', '\\lceil': '⌈', '\\rceil': '⌉',
+      '\\left': '', '\\right': '', '\\quad': '&ensp;', '\\qquad': '&emsp;', '\\,': '&#8201;', '\\;': '&nbsp;', '\\!': '',
+      '\\{': '{', '\\}': '}', '\\$': '$', '\\max': 'max', '\\min': 'min', '\\arg': 'arg', '\\log': 'log', '\\ln': 'ln', '\\deg': 'deg', '\\text': ''
+    };
+    Object.keys(sym).forEach(function (k) {
+      s = s.split(k).join(sym[k]);
+    });
+    s = s.replace(/\\tilde\{([^}]*)\}/g, '$1&#771;');
+    s = s.replace(/\\vec\{([^}]*)\}/g, '$1&#8407;');
+    s = s.replace(/\\bar\{([^}]*)\}/g, '<span style="text-decoration:overline">$1</span>');
+    s = s.replace(/\^\{([^}]+)\}/g, '<sup>$1</sup>');
+    s = s.replace(/\^([A-Za-z0-9*+-])/g, '<sup>$1</sup>');
+    s = s.replace(/_\{([^}]+)\}/g, '<sub>$1</sub>');
+    s = s.replace(/_([A-Za-z0-9*+-])/g, '<sub>$1</sub>');
+    const tag = displayMode ? 'div' : 'span';
+    return '<' + tag + ' class="ro-math ro-math-fallback' + (displayMode ? ' is-display' : ' is-inline') + '" data-tex="' + escapeHtml(tex) + '" data-display="' + (displayMode ? '1' : '0') + '">' + s + '</' + tag + '>';
+  }
+
+  function renderMath(tex, displayMode) {
+    const clean = String(tex || '').trim();
+    if (!clean) return '';
+    if (global.katex && typeof global.katex.renderToString === 'function') {
+      try {
+        const html = global.katex.renderToString(clean, {
+          displayMode: Boolean(displayMode),
+          throwOnError: false,
+          strict: false
+        });
+        return displayMode
+          ? '<div class="ro-math is-display is-katex">' + html + '</div>'
+          : '<span class="ro-math is-inline is-katex">' + html + '</span>';
+      } catch (_e) { /* fallback below */ }
+    }
+    return renderMathFallback(clean, displayMode);
+  }
+
+  function renderInline(text) {
+    const tokens = [];
+    function stash(html) {
+      tokens.push(html);
+      return '\u0001' + (tokens.length - 1) + '\u0001';
+    }
+    // 1. Protect inline code first
+    let s = String(text).replace(/`([^`]+)`/g, function (_m, c) {
+      return stash('<code>' + escapeHtml(c) + '</code>');
+    });
+    // 2. Protect display math $$...$$ and \[...\] inside a line
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, function (_m, tex) {
+      return stash(renderMath(tex, true));
+    });
+    s = s.replace(/\\\[([\s\S]+?)\\\]/g, function (_m, tex) {
+      return stash(renderMath(tex, true));
+    });
+    // 3. Protect inline math \(...\) and $...$ (non-space start/end, not escaped \$ and not followed by digit like $5)
+    s = s.replace(/\\\(([\s\S]+?)\\\)/g, function (_m, tex) {
+      return stash(renderMath(tex, false));
+    });
+    s = s.replace(/(^|[^\\])\$(?!\s)((?:\\.|[^$\\\n])+?)(?<!\s)\$(?!\d)/g, function (_m, pre, tex) {
+      return pre + stash(renderMath(tex, false));
+    });
+    // Unescape literal \$
+    s = s.replace(/\\\$/g, '$');
+
     s = escapeHtml(s);
+    // Typographie française : espace insécable avant ? ! : ; » et après « pour éviter les retours orphelins
+    s = s.replace(/ ([?!:;»])/g, '\u00A0$1').replace(/« /g, '«\u00A0');
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    s = s.replace(/\[([^\]]+)\]\(([a-z0-9-]+\.html(?:#[a-z0-9-]+)?)\)/g, '<a href="$2">$1</a>');
+    s = s.replace(/\[([^\]]+)\]\((#goto:[^\s)]+)\)/g, function (_m, label, href) {
+      const isSnap = href.indexOf('snapshot=') !== -1;
+      const ico = isSnap
+        ? '<svg class="ai-jump-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
+        : '<svg class="ai-jump-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+      return '<a class="ai-jump-link' + (isSnap ? ' is-snapshot' : '') + '" href="' + href + '" data-ai-jump="' + href + '">' + ico + '<span>' + label + '</span></a>';
+    });
+    s = s.replace(/\[([^\]]+)\]\(([a-z0-9-]+\.html(?:#[^\s)]+)?)\)/gi, function (_m, label, href) {
+      if (href.indexOf('#goto:') !== -1) {
+        const isSnap = href.indexOf('snapshot=') !== -1;
+        const ico = isSnap
+          ? '<svg class="ai-jump-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
+          : '<svg class="ai-jump-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+        return '<a class="ai-jump-link' + (isSnap ? ' is-snapshot' : '') + '" href="' + href + '" data-ai-jump="' + href + '">' + ico + '<span>' + label + '</span></a>';
+      }
+      return '<a href="' + href + '">' + label + '</a>';
+    });
     // Gras : autorise les asters simples imbriqués (ex. **WORA (*Write Once*)**).
     s = s.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/__(?=\S)([\s\S]*?\S)__/g, '<strong>$1</strong>');
@@ -158,7 +264,7 @@
     s = s.replace(/(^|[\s(«"'>*])\*(?=\S)([^*\n]+?)\*(?=$|[\s).,;:!?»"<])/g, '$1<em>$2</em>');
     s = s.replace(/==([^=]+)==/g, '<mark>$1</mark>');
     s = s.replace(/\u0001(\d+)\u0001/g, function (_m, i) {
-      return '<code>' + escapeHtml(codes[Number(i)]) + '</code>';
+      return tokens[Number(i)];
     });
     return s;
   }
@@ -407,7 +513,8 @@
     const trimmed = line.trim();
     if (!trimmed) return true;
     if (isFence(line)) return true;
-    if (/^:::\s*\w+/.test(trimmed)) return true;
+    if (/^(\$\$|\\\[)/.test(trimmed)) return true;
+    if (/^:::\s*[a-zA-Z-]+/.test(trimmed)) return true;
     if (/^#{1,4}\s+/.test(trimmed)) return true;
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) return true;
     if (/^>\s?/.test(trimmed)) return true;
@@ -473,6 +580,39 @@
 
       if (!trimmed) {
         i++;
+        continue;
+      }
+
+      // --- Ligne de fermeture ::: orpheline hors bloc ouvert ---
+      if (/^:::\s*$/.test(trimmed)) {
+        i++;
+        continue;
+      }
+
+      // --- Bloc mathématique LaTeX $$ ... $$ ou \[ ... \] ---
+      if (/^(\$\$|\\\[)/.test(trimmed)) {
+        const isBracket = trimmed.startsWith('\\[');
+        const closeRe = isBracket ? /\\\]\s*$/ : /\$\$\s*$/;
+        const openLen = 2;
+        if (closeRe.test(trimmed) && trimmed.length > 4) {
+          out.push(renderMath(trimmed.slice(openLen).replace(closeRe, ''), true));
+          i++;
+          continue;
+        }
+        const mbuf = [];
+        const firstAfter = trimmed.slice(openLen).trim();
+        if (firstAfter) mbuf.push(firstAfter);
+        i++;
+        while (i < lines.length && !closeRe.test(lines[i].trim())) {
+          mbuf.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) {
+          const lastBefore = lines[i].trim().replace(closeRe, '').trim();
+          if (lastBefore) mbuf.push(lastBefore);
+          i++;
+        }
+        out.push(renderMath(mbuf.join('\n'), true));
         continue;
       }
 
@@ -571,18 +711,55 @@
         }
       }
 
-      // --- Callout :::type Titre ... ::: ---
+      // --- Callout :::type Titre ... ::: (gère l'imbrication ::: dans :::) ---
       const calloutMatch = trimmed.match(/^:::\s*([a-zA-Z-]+)(?:\s+(.*))?$/);
       if (calloutMatch) {
         const type = calloutMatch[1].toLowerCase();
         const customTitle = (calloutMatch[2] || '').trim();
         const buf = [];
+        let depth = 1;
+        let inInnerFence = false;
+        let innerFenceTok = '';
         i++;
-        while (i < lines.length && !/^:::\s*$/.test(lines[i].trim())) {
-          buf.push(lines[i]);
+        while (i < lines.length) {
+          const cur = lines[i];
+          const lt = cur.trim();
+          if (inInnerFence) {
+            if (new RegExp('^\\s*' + innerFenceTok).test(cur)) {
+              inInnerFence = false;
+              innerFenceTok = '';
+            }
+            buf.push(cur);
+            i++;
+            continue;
+          }
+          const fm = cur.match(/^\s*(```|~~~)/);
+          if (fm) {
+            inInnerFence = true;
+            innerFenceTok = fm[1];
+            buf.push(cur);
+            i++;
+            continue;
+          }
+          if (/^:::\s*[a-zA-Z-]+/.test(lt)) {
+            depth++;
+            buf.push(cur);
+            i++;
+            continue;
+          }
+          if (/^:::\s*$/.test(lt)) {
+            depth--;
+            if (depth === 0) {
+              i++; // fermeture ::: externe
+              break;
+            }
+            buf.push(cur);
+            i++;
+            continue;
+          }
+          buf.push(cur);
           i++;
         }
-        i++; // fermeture :::
         const meta = CALLOUT_META[type] || { fallback: 'Note' };
         const title = customTitle || meta.fallback;
         if (type === 'enonce') {
@@ -651,6 +828,220 @@
           continue;
         }
 
+        if (type === 'source') {
+          const items = [];
+          const notes = [];
+          buf.forEach(function (rawLine) {
+            const t = rawLine.trim();
+            if (!t) return;
+            const m = t.match(/^[-*]?\s*(assets\/[^\s|]+)(?:\s*\|\s*(.*))?$/);
+            if (m) {
+              items.push({ src: m[1].trim(), caption: (m[2] || '').trim() });
+            } else {
+              notes.push(rawLine);
+            }
+          });
+          if (items.length) {
+            const isStack = items.length > 1;
+            const gridCls = isStack ? ' is-stack' : ' is-single';
+            const firstCap = items[0].caption || '';
+
+            // Option auteur : :::source open Titre, :::source Titre {open} ou {open} Titre
+            let srcTitleText = customTitle;
+            let srcOpen = !isStack;
+            if (/^\{\s*open\s*\}\s*/i.test(srcTitleText)) {
+              srcOpen = true;
+              srcTitleText = srcTitleText.replace(/^\{\s*open\s*\}\s*/i, '').trim();
+            }
+            if (/\s*\{\s*open\s*\}\s*$/i.test(srcTitleText)) {
+              srcOpen = true;
+              srcTitleText = srcTitleText.replace(/\s*\{\s*open\s*\}\s*$/i, '').trim();
+            }
+            if (/^open(?:\s+|$)/i.test(srcTitleText)) {
+              srcOpen = true;
+              srcTitleText = srcTitleText.replace(/^open(?:\s+|$)/i, '').trim();
+            }
+            const srcTitle = srcTitleText || meta.fallback;
+
+            let srcHtml = '<details class="ro-source-block' + (isStack ? ' has-stack' : '') + '"' + (srcOpen ? ' open' : '') + '>';
+            srcHtml += '<summary class="ro-source-head">';
+            if (isStack) {
+              srcHtml += '<span class="ro-source-thumbs" aria-hidden="true">';
+              items.slice(0, 3).forEach(function (it) {
+                srcHtml += '<img src="' + escapeHtml(it.src) + '" alt="" loading="lazy" decoding="async">';
+              });
+              srcHtml += '</span>';
+            } else {
+              srcHtml += '<span class="ro-source-badge"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>PDF Officiel</span></span>';
+            }
+            srcHtml += '<span class="ro-source-title">' + renderInline(srcTitle) + '</span>';
+            srcHtml += '<span class="ro-source-count">' + items.length + (items.length > 1 ? ' extraits' : ' extrait') + '</span>';
+            srcHtml += '</summary>';
+            srcHtml += '<div class="ro-source-body">';
+            if (notes.length) {
+              srcHtml += '<div class="ro-source-note">' + parseBlocks(notes) + '</div>';
+            }
+            if (isStack) {
+              srcHtml += '<div class="ro-source-gallery is-stack" data-ro-stack>';
+              srcHtml += '<button type="button" class="icon-btn ro-stack-arrow ro-stack-prev" data-ro-stack-prev aria-label="Image précédente" title="Image précédente"><svg class="icon ri-svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7.82843 10.9999H20V12.9999H7.82843L13.1924 18.3638L11.7782 19.778L4 11.9999L11.7782 4.22168L13.1924 5.63589L7.82843 10.9999Z"/></svg></button>';
+              srcHtml += '<button type="button" class="ro-stack-deck" data-ro-stack-open aria-label="Agrandir l’image : ' + escapeHtml(firstCap || 'Extrait 1') + '" title="Cliquer pour agrandir cet extrait">';
+              srcHtml += '<span class="ro-stack-stage" data-ro-stack-stage>';
+              items.forEach(function (it, idx) {
+                const cap = it.caption || ('Extrait ' + (idx + 1));
+                const capHtml = renderInline(it.caption || '');
+                srcHtml += '<img class="ro-stack-card" src="' + escapeHtml(it.src) + '" alt="' + escapeHtml(cap) + '" loading="lazy" decoding="async"' +
+                  ' data-ro-zoom-img="' + escapeHtml(it.src) + '" data-ro-zoom-caption="' + escapeHtml(cap) + '" data-ro-zoom-source="' + escapeHtml(srcTitle) + '"' +
+                  ' data-ro-caption-html="' + escapeHtml(capHtml) + '">';
+              });
+              srcHtml += '</span>';
+              srcHtml += '</button>';
+              srcHtml += '<button type="button" class="icon-btn ro-stack-arrow ro-stack-next" data-ro-stack-next aria-label="Image suivante" title="Image suivante"><svg class="icon ri-svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"/></svg></button>';
+              srcHtml += '<div class="ro-stack-caption" data-ro-stack-caption aria-live="polite" aria-atomic="true">' + renderInline(firstCap) + '</div>';
+              srcHtml += '<span class="ro-stack-counter" data-ro-stack-counter>1 / ' + items.length + '</span>';
+              srcHtml += '</div>';
+            } else {
+              srcHtml += '<div class="ro-source-gallery' + gridCls + '">';
+              items.forEach(function (it, idx) {
+                const cap = it.caption || ('Extrait ' + (idx + 1));
+                srcHtml += '<figure class="ro-slide-card">';
+                srcHtml += '<button type="button" class="ro-slide-trigger" data-ro-zoom-img="' + escapeHtml(it.src) + '" data-ro-zoom-caption="' + escapeHtml(cap) + '" data-ro-zoom-source="' + escapeHtml(srcTitle) + '" title="Cliquer pour agrandir cet extrait">';
+                srcHtml += '<img src="' + escapeHtml(it.src) + '" alt="' + escapeHtml(cap) + '" loading="lazy" decoding="async">';
+                srcHtml += '<span class="ro-slide-zoom-pill" aria-hidden="true">Agrandir</span>';
+                srcHtml += '</button>';
+                if (it.caption) {
+                  srcHtml += '<figcaption class="ro-slide-caption">' + renderInline(it.caption) + '</figcaption>';
+                }
+                srcHtml += '</figure>';
+              });
+              srcHtml += '</div>';
+            }
+            srcHtml += '</div></details>';
+            out.push(srcHtml);
+            continue;
+          }
+        }
+
+        if (type === 'simplex') {
+          // Renders a LaTeX booktabs-style Simplex or algorithm tableau with semantic cell tags
+          const tableLines = [];
+          const footerLines = [];
+          let seenTable = false;
+          let inTable = false;
+          buf.forEach(function (rawLine) {
+            const tr = rawLine.trim();
+            if (!seenTable && tr.indexOf('|') !== -1) {
+              seenTable = true;
+              inTable = true;
+            }
+            if (inTable && tr && tr.indexOf('|') !== -1) {
+              tableLines.push(rawLine);
+            } else {
+              if (seenTable) inTable = false;
+              if (tr) footerLines.push(rawLine);
+            }
+          });
+          if (tableLines.length >= 2 && isTableSeparator(tableLines[1])) {
+            const headers = splitTableRow(tableLines[0]);
+            const aligns = splitTableRow(tableLines[1]).map(function (cell) {
+              const left = cell.startsWith(':');
+              const right = cell.endsWith(':');
+              if (left && right) return 'center';
+              if (right) return 'right';
+              return 'center';
+            });
+            let pivotCol = -1;
+            const parsedHeaders = headers.map(function (h, idx) {
+              let cls = '';
+              let val = h;
+              if (/^\[enter\]/i.test(val)) {
+                val = val.replace(/^\[enter\]/i, '').trim();
+                cls = ' is-enter-col';
+                pivotCol = idx;
+              } else if (/^\[rhs\]/i.test(val)) {
+                val = val.replace(/^\[rhs\]/i, '').trim();
+                cls = ' is-rhs-col';
+              } else if (/^\[ratio\]/i.test(val)) {
+                val = val.replace(/^\[ratio\]/i, '').trim();
+                cls = ' is-ratio-col';
+              }
+              return { val: val, cls: cls, align: idx === 0 ? 'left' : (aligns[idx] || 'center') };
+            });
+
+            const bodyRows = tableLines.slice(2).map(splitTableRow);
+            let tbl = '<div class="ro-simplex-card">';
+            tbl += '<div class="ro-simplex-head"><span class="ro-simplex-title">' + renderInline(title) + '</span></div>';
+            tbl += '<div class="table-wrap ro-booktabs-wrap"><table class="ro-booktabs ro-simplex-table"><thead><tr>';
+            parsedHeaders.forEach(function (h) {
+              tbl += '<th class="' + h.cls.trim() + '" style="text-align:' + h.align + '">' + renderInline(h.val) + '</th>';
+            });
+            tbl += '</tr></thead><tbody>';
+            bodyRows.forEach(function (row) {
+              const firstRaw = String(row[0] || '').trim();
+              const isLeaveRow = /^\[leave\]/i.test(firstRaw);
+              const isObjRow = /^\[obj\]/i.test(firstRaw) || /^\$?-?Z'?\$?$|^\$?-?w\$?$/i.test(firstRaw.replace(/\$/g, '').trim());
+              const rowCls = (isLeaveRow ? ' is-leave-row' : '') + (isObjRow ? ' is-obj-row' : '');
+              tbl += '<tr class="' + rowCls.trim() + '">';
+              for (let c = 0; c < parsedHeaders.length; c++) {
+                let cellRaw = String(row[c] || '').trim();
+                let cellCls = '';
+                if (c === pivotCol && !isObjRow) cellCls += ' is-pivot-col';
+                if (/^\[leave\]/i.test(cellRaw)) {
+                  cellRaw = cellRaw.replace(/^\[leave\]/i, '').trim();
+                  cellCls += ' is-leave-cell';
+                } else if (/^\[obj\]/i.test(cellRaw)) {
+                  cellRaw = cellRaw.replace(/^\[obj\]/i, '').trim();
+                } else if (/^\[pivot\]/i.test(cellRaw)) {
+                  cellRaw = cellRaw.replace(/^\[pivot\]/i, '').trim();
+                  cellCls += ' is-pivot-cell';
+                } else if (/^\[min\]/i.test(cellRaw)) {
+                  cellRaw = cellRaw.replace(/^\[min\]/i, '').trim();
+                  cellCls += ' is-min-ratio';
+                } else if (/^\[opt\]/i.test(cellRaw)) {
+                  cellRaw = cellRaw.replace(/^\[opt\]/i, '').trim();
+                  cellCls += ' is-opt-cell';
+                } else if (/^\[ok\]/i.test(cellRaw)) {
+                  cellRaw = cellRaw.replace(/^\[ok\]/i, '').trim();
+                  cellCls += ' is-ok-cell';
+                } else if (/^\[rej\]/i.test(cellRaw)) {
+                  cellRaw = cellRaw.replace(/^\[rej\]/i, '').trim();
+                  cellCls += ' is-rej-cell';
+                } else if (/^\[upd\]/i.test(cellRaw)) {
+                  cellRaw = cellRaw.replace(/^\[upd\]/i, '').trim();
+                  cellCls += ' is-upd-cell';
+                }
+                if (parsedHeaders[c].cls) cellCls += parsedHeaders[c].cls;
+                const inner = cellCls.indexOf('is-pivot-cell') !== -1
+                  ? '<span class="ro-pivot-badge">' + renderInline(cellRaw) + '</span>'
+                  : renderInline(cellRaw);
+                tbl += '<td class="' + cellCls.trim() + '" style="text-align:' + parsedHeaders[c].align + '">' + inner + '</td>';
+              }
+              tbl += '</tr>';
+            });
+            tbl += '</tbody></table></div>';
+            if (footerLines.length) {
+              tbl += '<div class="ro-simplex-foot">' + parseBlocks(footerLines) + '</div>';
+            }
+            tbl += '</div>';
+            out.push(tbl);
+            continue;
+          }
+        }
+
+        if (type === 'ro-visual') {
+          const rawVis = buf.join('\n').trim();
+          const visRenderer = global.ROVisuals;
+          if (visRenderer && typeof visRenderer.render === 'function') {
+            try {
+              const parsedVis = JSON.parse(rawVis);
+              const renderedVis = visRenderer.render(parsedVis, customTitle);
+              if (renderedVis) {
+                out.push(renderedVis);
+                continue;
+              }
+            } catch (_e) { /* fallback below */ }
+          }
+        }
+
         let bodyHtml;
         if (type === 'diagram') {
           const rawDiagram = buf.join('\n').replace(/^\n+|\n+$/g, '');
@@ -689,7 +1080,13 @@
       const headingMatch = trimmed.match(/^(#{1,4})\s+(.*)$/);
       if (headingMatch) {
         const level = Math.min(headingMatch[1].length + 1, 5); // # -> h2 dans un sujet
-        out.push('<h' + level + '>' + renderInline(headingMatch[2].replace(/\s+#+\s*$/, '')) + '</h' + level + '>');
+        const rawHeading = headingMatch[2].replace(/\s+#+\s*$/, '');
+        const slug = rawHeading
+          .replace(/\$[^$]*\$/g, ' ')
+          .replace(/[*_`]/g, '')
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
+        out.push('<h' + level + (slug ? ' data-heading-slug="' + escapeHtml(slug) + '"' : '') + '>' + renderInline(rawHeading) + '</h' + level + '>');
         i++;
         continue;
       }
@@ -812,7 +1209,7 @@
     const h2List = [];
     let inFence = false;
     let fenceToken = '';
-    let inCallout = false;
+    let calloutDepth = 0;
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -833,15 +1230,17 @@
         continue;
       }
 
-      if (inCallout) {
-        if (/^:::\s*$/.test(trimmed)) inCallout = false;
+      if (/^:::\s*[a-zA-Z-]+/.test(trimmed)) {
+        calloutDepth++;
         continue;
       }
 
-      if (/^:::\s*[a-zA-Z-]+/.test(trimmed)) {
-        inCallout = true;
+      if (/^:::\s*$/.test(trimmed)) {
+        if (calloutDepth > 0) calloutDepth--;
         continue;
       }
+
+      if (calloutDepth > 0) continue;
 
       const h2 = trimmed.match(/^##\s+(.*)$/);
       if (h2) {
@@ -884,6 +1283,7 @@
   global.JavaMarkdown = {
     render: render,
     renderInline: renderInline,
+    renderMath: renderMath,
     highlightJava: highlightJava,
     highlightSql: highlightSql,
     highlightMongo: highlightMongo,

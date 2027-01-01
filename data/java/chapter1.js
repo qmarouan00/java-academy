@@ -55,6 +55,10 @@ bytecode -> os : JVM
 :::piege Pièges classiques
 - Dire que « Java n’a pas besoin de JVM sur la machine cible » : faux, seul le **bytecode** est indépendant de l’OS ; une **JVM** adaptée au système doit être présente.
 - Confondre copie de référence (\`b = a\`) et copie d’objet : deux références peuvent pointer vers le **même objet** dans le tas.
+:::
+
+:::source Support officiel · CH1 Fondamentaux de Java (Diapo 8)
+- assets/java/cours/ch1-p08-java-vs-cpp.webp | Diapo 8 : Comparaison officielle Java face à C / C++
 :::`,
       examples: [
         {
@@ -142,6 +146,11 @@ public class Main {                    // 2. classe publique = nom du fichier Ma
 
 :::astuce Depuis Java 11
 Oracle ne distribue plus de JRE séparé : on installe un JDK complet (ex. OpenJDK / JDK 21 ou 27) et l’outil \`jlink\` permet, si besoin, de créer un runtime minimal. Pour l’examen, la distinction **JDK ⊃ JRE ⊃ JVM** reste une question classique.
+:::
+
+:::source Support officiel · CH1 Fondamentaux de Java (Diapos 10 & 18)
+- assets/java/cours/ch1-p10-jdk-jre-jvm.webp | Diapo 10 : Distinction JDK, JRE et JVM
+- assets/java/cours/ch1-p18-compilation.webp | Diapo 18 : Du code source .java au bytecode et à l’exécution JVM
 :::`,
       examples: [
         {
@@ -656,6 +665,10 @@ type: tree
 :::piege Erreurs fréquentes
 - Placer un fichier \`.java\` hors de \`src/main/java\` : Maven l’ignore lors de \`mvn compile\`.
 - Oublier \`<scope>test</scope>\` sur JUnit : la bibliothèque de test se retrouve inutilement dans le classpath de production.
+:::
+
+:::source Support officiel · CH1 Fondamentaux de Java (Diapo 47)
+- assets/java/cours/ch1-p47-maven.webp | Diapo 47 : Cycle de build Maven (validate, compile, test, package)
 :::`,
       examples: [
         {
@@ -715,7 +728,7 @@ $ mvn clean package
       title: 'TD 1 et exercices type examen : fondamentaux de Java',
       content: `## L'essentiel
 
-:::enonce Série N° 1 (TD 1) — Fondamentaux de Java et POO
+:::enonce Série N° 1 (TD 1), Fondamentaux de Java et POO
 IIDL S5 · Développement d'Application en JAVA · Faculté des Sciences de Tétouan
 
 ### Exercice 1 : Calcul du Prix Brut
@@ -777,6 +790,10 @@ static String calculer(int a, int b, char op) {
 
 :::astuce Vérification rapide
 Testez toujours les **cas limites** : \`0!\`, division par \`0\`, tableau d’une seule note, et division réelle \`(double) a / b\` au lieu de \`a / b\`.
+:::
+
+:::source Énoncé officiel · TD 1 Java (FST Tétouan)
+- assets/java/tds/td1-java.webp | Feuille officielle du TD N°1 Java (IIDL S5)
 :::`,
       examples: [
         {

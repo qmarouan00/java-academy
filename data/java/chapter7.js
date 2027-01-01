@@ -56,8 +56,8 @@ Si vous devez remplacer \`System.out.println\` par un \`JLabel\` ou un \`TableVi
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7 — *Introduction aux IHM*, slides 1–6 & TD5 (*Gestion Universitaire*).
-- [Oracle Java Tutorials — Trail: Creating a GUI With Swing](https://docs.oracle.com/javase/tutorial/uiswing/)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7, *Introduction aux IHM*, slides 1–6 & TD5 (*Gestion Universitaire*).
+- [Oracle Java Tutorials : Trail: Creating a GUI With Swing](https://docs.oracle.com/javase/tutorial/uiswing/)
 :::`,
       examples: [
         {
@@ -179,8 +179,13 @@ On demande souvent de comparer la **programmation séquentielle** et la **progra
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7 — *Programmation événementielle*, slides 7–10.
-- [Oracle — The Event Dispatch Thread (EDT) & Concurrency in Swing](https://docs.oracle.com/javase/tutorial/uiswing/concurrency/dispatch.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7, *Programmation événementielle*, slides 7–10.
+- [Oracle : The Event Dispatch Thread (EDT) & Concurrency in Swing](https://docs.oracle.com/javase/tutorial/uiswing/concurrency/dispatch.html)
+:::
+
+:::source Support officiel · CH7 Interface graphique GUI (Diapos 6 & 8)
+- assets/java/cours/ch7-p06-event.webp | Diapo 6 : Programmation événementielle en Java
+- assets/java/cours/ch7-p08-mvc.webp | Diapo 8 : Modèle MVC pour interfaces graphiques
 :::`,
       examples: [
         {
@@ -299,8 +304,8 @@ Ne confondez pas **Modèle** (classes métier et données en mémoire) et **Base
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7 — *Patron MVC* & Examen Normale 2026 (Q9, *StoreDB*).
-- [Oracle — Swing Architecture Overview (MVC variant)](https://www.oracle.com/java/technologies/a-swing-architecture.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7, *Patron MVC* & Examen Normale 2026 (Q9, *StoreDB*).
+- [Oracle : Swing Architecture Overview (MVC variant)](https://www.oracle.com/java/technologies/a-swing-architecture.html)
 :::`,
       examples: [
         {
@@ -569,9 +574,13 @@ Pour obtenir la note maximale : opposez **Scene Graph + FXML + CSS + Binding + p
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7 — *Tableau comparatif des 4 API*, slide 18 & Examen Normale 2026 Q6.
-- [OpenJFX — Documentation officielle JavaFX](https://openjfx.io/)
-- [Eclipse Foundation — SWT (Standard Widget Toolkit)](https://eclipse.dev/eclipse/swt/)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 7, *Tableau comparatif des 4 API*, slide 18 & Examen Normale 2026 Q6.
+- [OpenJFX : Documentation officielle JavaFX](https://openjfx.io/)
+- [Eclipse Foundation : SWT (Standard Widget Toolkit)](https://eclipse.dev/eclipse/swt/)
+:::
+
+:::source Support officiel · CH7 Interface graphique GUI (Diapo 18)
+- assets/java/cours/ch7-p18-comparatif-gui.webp | Diapo 18 : Comparatif AWT, Swing, JavaFX et SWT
 :::`,
       examples: [
         {

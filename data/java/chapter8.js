@@ -96,9 +96,9 @@ L’appel à \`UIManager.setLookAndFeel(...)\` doit impérativement précéder l
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8 — *Conteneurs Swing & LookAndFeel*, slides 1–14 & \`FenetrePrincipale.java\` (TD5).
-- [Oracle Swing Tutorial — Using Top-Level Containers (JFrame, JDialog)](https://docs.oracle.com/javase/tutorial/uiswing/components/toplevel.html)
-- [Oracle Swing Tutorial — How to Set the Look and Feel](https://docs.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8, *Conteneurs Swing & LookAndFeel*, slides 1–14 & \`FenetrePrincipale.java\` (TD5).
+- [Oracle Swing Tutorial : Using Top-Level Containers (JFrame, JDialog)](https://docs.oracle.com/javase/tutorial/uiswing/components/toplevel.html)
+- [Oracle Swing Tutorial : How to Set the Look and Feel](https://docs.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html)
 :::`,
       examples: [
         {
@@ -266,8 +266,13 @@ Pour coder rapidement un formulaire propre sur copie d’examen (ex. \`StoreDB\`
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8 — *Layout Managers*, slides 15–26 & \`GestionProfesseur.java\` (TD5).
-- [Oracle Swing Tutorial — A Visual Guide to Layout Managers](https://docs.oracle.com/javase/tutorial/uiswing/layout/visual.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8, *Layout Managers*, slides 15–26 & \`GestionProfesseur.java\` (TD5).
+- [Oracle Swing Tutorial : A Visual Guide to Layout Managers](https://docs.oracle.com/javase/tutorial/uiswing/layout/visual.html)
+:::
+
+:::source Support officiel · CH8 Swing (Diapos 3 & 6)
+- assets/java/cours/ch8-p03-composants.webp | Diapo 3 : Hiérarchie des composants d’une interface Swing
+- assets/java/cours/ch8-p06-layouts.webp | Diapo 6 : Gestionnaires de disposition (Layout Managers)
 :::`,
       examples: [
         {
@@ -426,8 +431,8 @@ Le TD5 insiste sur le retour utilisateur via \`JOptionPane\` : « *Ajouté avec 
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8 — *Composants texte & JOptionPane*, Examen Rattrapage 2026 Q1 & Q5.
-- [Oracle Swing Tutorial — How to Make Dialogs (JOptionPane)](https://docs.oracle.com/javase/tutorial/uiswing/components/dialog.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8, *Composants texte & JOptionPane*, Examen Rattrapage 2026 Q1 & Q5.
+- [Oracle Swing Tutorial : How to Make Dialogs (JOptionPane)](https://docs.oracle.com/javase/tutorial/uiswing/components/dialog.html)
 :::`,
       examples: [
         {
@@ -607,8 +612,8 @@ txtEmail.addKeyListener(new KeyAdapter() {
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8 — *Gestion des événements*, slides 32–40 & \`SwingJTextKeyListner.java\`.
-- [Oracle Swing Tutorial — Writing Event Listeners](https://docs.oracle.com/javase/tutorial/uiswing/events/index.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8, *Gestion des événements*, slides 32–40 & \`SwingJTextKeyListner.java\`.
+- [Oracle Swing Tutorial : Writing Event Listeners](https://docs.oracle.com/javase/tutorial/uiswing/events/index.html)
 :::`,
       examples: [
         {
@@ -752,8 +757,8 @@ Pour afficher « Informatique » dans un \`JComboBox<Departement>\` tout en cons
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8 — *Composants de sélection*, Examen Normale 2026 Q2 (*StoreDB*) & TD5.
-- [Oracle Swing Tutorial — A Visual Guide to Swing Components](https://docs.oracle.com/javase/tutorial/uiswing/components/componentlist.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8, *Composants de sélection*, Examen Normale 2026 Q2 (*StoreDB*) & TD5.
+- [Oracle Swing Tutorial : A Visual Guide to Swing Components](https://docs.oracle.com/javase/tutorial/uiswing/components/componentlist.html)
 :::`,
       examples: [
         {
@@ -865,7 +870,7 @@ public class Main {
 :::analogie En mots simples : la vitrine et le classeur
 - **\`JTable\`** est uniquement la **vitrine** qui dessine les lignes et colonnes à l’écran.
 - **\`DefaultTableModel\`** est le **classeur** qui stocke réellement les données (\`addRow\`, \`setValueAt\`, \`removeRow\`).
-- **\`TableRowSorter\`** est une **loupe** entre les deux : si vous filtrez la vitrine, la ligne 0 affichée n’est plus forcément la ligne 0 du classeur — d’où l’appel indispensable à \`convertRowIndexToModel()\`.
+- **\`TableRowSorter\`** est une **loupe** entre les deux : si vous filtrez la vitrine, la ligne 0 affichée n’est plus forcément la ligne 0 du classeur, d’où l’appel indispensable à \`convertRowIndexToModel()\`.
 :::
 
 ## Configuration complète d’une \`JTable\` (modèle \`GestionProfesseur.java\`)
@@ -954,8 +959,12 @@ public void loadproduct() {
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8 — *JTable, DefaultTableModel & RowFilter*, slides 41–48, TD5 & Examen Normale 2026 Q4.
-- [Oracle Swing Tutorial — How to Use Tables (JTable)](https://docs.oracle.com/javase/tutorial/uiswing/components/table.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 8, *JTable, DefaultTableModel & RowFilter*, slides 41–48, TD5 & Examen Normale 2026 Q4.
+- [Oracle Swing Tutorial : How to Use Tables (JTable)](https://docs.oracle.com/javase/tutorial/uiswing/components/table.html)
+:::
+
+:::source Support officiel · CH8 Swing (Diapo 25)
+- assets/java/cours/ch8-p25-jtable.webp | Diapo 25 : JTable et recherche dynamique
 :::`,
       examples: [
         {
@@ -1214,7 +1223,7 @@ ID	NomPrd	Prix	Categorie
       title: 'TD & Examen : StoreDB (Normale 2026) et Utilisateurs (Rattrapage 2026)',
       content: `## L'essentiel
 
-:::enonce Série N° 5 (TD 5) — Interfaces Graphiques Swing/AWT & Profils Utilisateurs
+:::enonce Série N° 5 (TD 5), Interfaces Graphiques Swing/AWT & Profils Utilisateurs
 Faire évoluer l'application *Gestion Universitaire* (Java + MySQL \`DBFSTetouan\`) avec des interfaces graphiques Swing/AWT pour gérer départements, professeurs, filières, modules et étudiants selon le profil connecté.
 
 ### Partie 1 : Interfaces graphiques de gestion (CRUD)
@@ -1247,13 +1256,13 @@ Schéma : \`Categorie(IdCat, NomCat)\` et \`Produit(IdPrd, NomPrd, Prix, RefCate
 ### Q2 : Interface Swing d'ajout de produit (3 pts)
 Créer l'interface avec : \`txtNom\` (\`JTextField\`), \`spPrix\` (\`JSpinner\`), \`slPromo\` (\`JSlider\` 0%–50%, pas 10%), \`cbCat\` (\`JComboBox\`), \`jtProduit\` (\`JTable\`), et 3 boutons \`btnAdd\`, \`btnLoad\`, \`btnImport\`.
 
-### Q3 : Ajout de produit — addproduct() (3 pts)
+### Q3 : Ajout de produit, addproduct() (3 pts)
 Lire et valider les champs, insérer dans \`Produit\`, mettre à jour la \`JTable\`, confirmer ou faire un \`rollback()\` en cas d'erreur.
 
-### Q4 : Chargement des produits — loadproduct() (2 pts)
+### Q4 : Chargement des produits, loadproduct() (2 pts)
 Récupérer tous les produits en affichant \`NomCat\` au lieu de \`RefCategorie\` dans un \`DefaultTableModel\`.
 
-### Q5 : Importation Excel — importproducts() (2 pts)
+### Q5 : Importation Excel, importproducts() (2 pts)
 Lire \`listprd.xls\` (\`NomPrd \\t Prix \\t RefCategorie\`), insérer en base, recharger la \`JTable\` et confirmer.
 
 ### Q6 : JavaFX et SWT (2 pts)
@@ -1374,6 +1383,12 @@ public void saveuser() {
 1. **Mode append** \`new FileWriter("User.xls", true)\` : sans \`true\`, chaque inscription écrase le fichier précédent !
 2. **Rollback explicite** dans le \`catch\` de \`addproduct()\` dès que l’énoncé mentionne « *en cas d’erreur, annule la transaction* ».
 3. **Jointure SQL** dans \`loadproduct()\` pour afficher \`NomCat\` et non \`RefCategorie\`.
+:::
+
+:::source Énoncés officiels · Examen Normale & Rattrapage Java 2026
+- assets/java/tds/exam-normale-2026-p1.webp | Examen Normale Java 2026 (p. 1)
+- assets/java/tds/exam-normale-2026-p2.webp | Examen Normale Java 2026 (p. 2)
+- assets/java/tds/exam-ratt-2026-p1.webp | Examen Rattrapage Java 2026
 :::`,
       examples: [
         {

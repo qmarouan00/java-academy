@@ -81,9 +81,15 @@ On lance ensuite l’application avec \`mvn javafx:run\` via \`org.openjfx:javaf
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *Architecture modulaire OpenJFX*, slides 1–24 & TD5 V3.
-- [OpenJFX — Getting Started with JavaFX (SDK & Maven)](https://openjfx.io/openjfx-docs/)
-- [Gluon — Scene Builder (éditeur visuel FXML)](https://gluonhq.com/products/scene-builder/)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10, *Architecture modulaire OpenJFX*, slides 1–24 & TD5 V3.
+- [OpenJFX : Getting Started with JavaFX (SDK & Maven)](https://openjfx.io/openjfx-docs/)
+- [Gluon : Scene Builder (éditeur visuel FXML)](https://gluonhq.com/products/scene-builder/)
+:::
+
+:::source Support officiel · CH10 JavaFX (Diapos 6, 30 & 35)
+- assets/java/cours/ch10-p06-javafx.webp | Diapo 6 : Présentation de JavaFX
+- assets/java/cours/ch10-p30-layouts.webp | Diapo 30 : Containers et Layouts JavaFX
+- assets/java/cours/ch10-p35-fxml.webp | Diapo 35 : Scene Builder et fichiers FXML
 :::`,
       examples: [
         {
@@ -208,8 +214,8 @@ Pour démarrer JavaFX, \`main()\` doit appeler **\`launch(args)\`**. C’est le 
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *Application, Stage, Scene & Scene Graph*, slides 25–29 & \`MainApp.java\`.
-- [OpenJFX Javadoc — javafx.application.Application](https://openjfx.io/javadoc/21/javafx.graphics/javafx/application/Application.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10, *Application, Stage, Scene & Scene Graph*, slides 25–29 & \`MainApp.java\`.
+- [OpenJFX Javadoc : javafx.application.Application](https://openjfx.io/javadoc/21/javafx.graphics/javafx/application/Application.html)
 :::`,
       examples: [
         {
@@ -552,9 +558,9 @@ Au lieu de répéter \`style="..."\` dans le FXML, créez une feuille \`applicat
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *FXML, Scene Builder & CSS*, projet \`GestionUniversitaire_JavaFX\`.
-- [OpenJFX — Introduction to FXML](https://openjfx.io/javadoc/21/javafx.fxml/javafx/fxml/doc-files/introduction_to_fxml.html)
-- [OpenJFX — JavaFX CSS Reference Guide](https://openjfx.io/javadoc/21/javafx.graphics/javafx/scene/doc-files/cssref.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10, *FXML, Scene Builder & CSS*, projet \`GestionUniversitaire_JavaFX\`.
+- [OpenJFX : Introduction to FXML](https://openjfx.io/javadoc/21/javafx.fxml/javafx/fxml/doc-files/introduction_to_fxml.html)
+- [OpenJFX : JavaFX CSS Reference Guide](https://openjfx.io/javadoc/21/javafx.graphics/javafx/scene/doc-files/cssref.html)
 :::`,
       examples: [
         {
@@ -639,7 +645,7 @@ public class Main {
   - **Calculé** (\`Bindings.createStringBinding(...)\`, \`a.multiply(b)\`, \`txt.textProperty().isEmpty()\`) : formules réactives en temps réel.
 
 :::analogie En mots simples : comme une formule Excel
-Dans un tableur, vous écrivez \`= A1 * B1\` une seule fois : dès que vous changez le prix ou la quantité, le total se recalcule instantanément tout seul. En JavaFX, une **\`Property\`** est une cellule observable et un **\`Binding\`** est la formule automatique — fini les \`ActionListener\` manuels pour tout recalculer.
+Dans un tableur, vous écrivez \`= A1 * B1\` une seule fois : dès que vous changez le prix ou la quantité, le total se recalcule instantanément tout seul. En JavaFX, une **\`Property\`** est une cellule observable et un **\`Binding\`** est la formule automatique, fini les \`ActionListener\` manuels pour tout recalculer.
 :::
 
 ## Exemples JavaFX réels (Properties & Bindings)
@@ -687,8 +693,8 @@ Une propriété liée de manière unidirectionnelle (\`lbl.textProperty().bind(.
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *Properties & Bindings*.
-- [Oracle JavaFX Tutorial — Using JavaFX Properties and Binding](https://docs.oracle.com/javase/8/javafx/properties-binding-tutorial/binding.htm)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10, *Properties & Bindings*.
+- [Oracle JavaFX Tutorial : Using JavaFX Properties and Binding](https://docs.oracle.com/javase/8/javafx/properties-binding-tutorial/binding.htm)
 :::`,
       examples: [
         {
@@ -852,8 +858,8 @@ Si un thread de fond appelle directement \`lblStatut.setText("Terminé")\`, Java
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10 — *TableView, FilteredList & Concurrence Task*, TD5 V3.
-- [OpenJFX Javadoc — javafx.concurrent.Task](https://openjfx.io/javadoc/21/javafx.graphics/javafx/concurrent/Task.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 10, *TableView, FilteredList & Concurrence Task*, TD5 V3.
+- [OpenJFX Javadoc : javafx.concurrent.Task](https://openjfx.io/javadoc/21/javafx.graphics/javafx/concurrent/Task.html)
 :::`,
       examples: [
         {

@@ -23,6 +23,8 @@ const FLAG_DEFS = [
   { id: 'javaUml',      name: 'Diagramme UML en direct',page: 'java',   desc: 'Onglet UML interactif généré depuis les classes Java' },
   { id: 'umlJavaExport',name: 'Squelette Java (UML)',   page: 'uml',    desc: 'Onglet Squelette Java dans l’Atelier UML (cours COO en UML)' },
   { id: 'aiTutor',      name: 'Tuteur IA étudiant',     page: 'shared', desc: 'Bouton et panneau Tuteur IA dans les pages de cours' },
+  { id: 'aiDeepLinks',  name: 'Liens directs IA (#goto)', page: 'shared', desc: 'Permet au Tuteur IA de renvoyer directement vers un chapitre, une section ou un extrait PDF' },
+  { id: 'sourceSnapshots', name: 'Extraits PDF officiels', page: 'shared', desc: 'Affiche les captures PDF officielles et la visionneuse plein écran (Java, BDD, UML, RO)' },
   { id: 'reviewNudge',  name: 'Rappel avis discret',    page: 'shared', desc: 'Invitation discrète à laisser un avis après lecture' }
 ];
 const FLAG_IDS = new Set(FLAG_DEFS.map(function (f) { return f.id; }));

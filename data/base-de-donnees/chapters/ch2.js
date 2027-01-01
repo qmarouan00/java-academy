@@ -28,6 +28,11 @@ window.BDD_CHAPTERS.push({
 
 :::exam À retenir pour l’examen
 **Pourquoi choisir SQLite ?** Zéro administration, aucun serveur à installer, base stockée dans un unique fichier portable : parfait pour le mobile (Android/iOS), les logiciels embarqués ou les tests rapides, mais inadapté aux fortes écritures concurrentes multi-serveurs.
+:::
+
+:::source Support officiel · Chapitre 2 : SGBD & Structure des données (Diapos 20 & 42)
+- assets/bdd/cours/ch2-p20-sgbd.webp | Diapo 20 : Le SGBD comme intermédiaire entre applications et données
+- assets/bdd/cours/ch2-p42-sgbdr-nosql.webp | Diapo 42 : Choisir entre SGBDR (structuré) et NoSQL (non structuré)
 :::`,
       dataset: 'entreprise'
     },
@@ -76,7 +81,16 @@ produit -- ligne : 1..N figure
 |---|---|
 | **1,1 / 0,N** (ou **1,N**) | La PK du côté \`N\` migre comme **FK** dans la table du côté \`1,1\`. |
 | **0,N / 0,N** (ou **1,N / 1,N**) | Création d’une **table d’association** dont la PK est composée des deux FK (+ attributs portés). |
-| **1,1 / 0,1** | La PK du côté \`0,1\` migre en **FK UNIQUE** dans la table du côté \`1,1\`. |`,
+| **1,1 / 0,1** | La PK du côté \`0,1\` migre en **FK UNIQUE** dans la table du côté \`1,1\`. |
+
+:::source Support officiel · Chapitre 2 : MCD, Multiplicités, MLD & Classes d’association (Diapos 63, 112, 186 & 193)
+- assets/bdd/cours/ch2-p63-mcd-mld-mpd.webp | Diapo 63 : Synthèse des 3 niveaux de modélisation (MCD, MLD, MPD)
+- assets/bdd/cours/ch2-p112-multiplicites.webp | Diapo 112 : Modélisation UML avec multiplicités (0..1, 1..*, *)
+- assets/bdd/cours/ch2-p186-regles-mld.webp | Diapo 186 : Règles de passage des associations vers le MLD relationnel
+- assets/bdd/cours/ch2-p193-classe-assoc.webp | Diapo 193 : Traduction d’une classe d’association en table relationnelle
+- assets/bdd/tds/td2-enonce.webp | TD 2 Officiel : Modélisation d’un club d’entraînement
+- assets/bdd/tds/td3-workbench.webp | TD 3 Officiel (Corrigé) : Diagramme EER sous MySQL Workbench
+:::`,
       dataset: 'boutique'
     },
     {
@@ -111,6 +125,12 @@ fn3 -> bcnf : Déterminants
 
 :::piege Piège classique d’examen
 Une table ayant une **clé primaire simple** (1 seule colonne) et en 1FN est **automatiquement en 2FN**, car une dépendance partielle ne peut exister que sur une **clé primaire composée**. Vérifiez alors immédiatement la **3FN** (ex. \`id_emp → id_dept → nom_dept\`).
+:::
+
+:::source Support officiel · Chapitre 2 : Formes Normales 1FN à BCNF (Diapos 202, 204 & 205)
+- assets/bdd/cours/ch2-p202-1fn.webp | Diapo 202 : Première Forme Normale (1FN) et atomicité des attributs
+- assets/bdd/cours/ch2-p204-3fn.webp | Diapo 204 : Troisième Forme Normale (3FN) et dépendances transitives
+- assets/bdd/cours/ch2-p205-bcnf.webp | Diapo 205 : Forme Normale de Boyce-Codd (BCNF / FNBC)
 :::`,
       dataset: 'entreprise'
     }

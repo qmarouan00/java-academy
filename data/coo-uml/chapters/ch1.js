@@ -105,6 +105,10 @@ omt -> uml
 
 :::piege Piège classique
 Ne jamais écrire que « UML est une méthode de développement ». UML est un **langage de modélisation** indépendant du langage de programmation (Java, C++, Python…) et utilisable avec différentes méthodes (UP, Scrum, Cycle en V).
+:::
+
+:::source Support officiel · Chapitre 1 : Approche OO vs Fonctionnelle (Diapo 28)
+- assets/uml/cours/ch1-p28-oo-vs-fonc.webp | Diapo 28 : Comparaison Analyse Orientée Objet vs Analyse Fonctionnelle
 :::`,
       sampleUml: `type: flow
 dir: LR
@@ -158,14 +162,19 @@ title: Les 14 diagrammes d'UML 2 (Statiques vs Dynamiques)
 
 ## Passerelle avec la POO Java
 
-Les concepts d’encapsulation, d’héritage et de polymorphisme vus ici correspondent directement à la programmation Java du semestre : voir [Java Avancé — Classes & Objets](java.html#ch2-classes-objets) et [Java Avancé — Polymorphisme](java.html#ch2-polymorphisme).
+Les concepts d’encapsulation, d’héritage et de polymorphisme vus ici correspondent directement à la programmation Java du semestre : voir [Java Avancé (Classes & Objets](java.html#ch2-classes-objets) et [Java Avancé) Polymorphisme](java.html#ch2-polymorphisme).
 
 :::exam À retenir pour l’examen
-- **5 vues UML** : Vue des CU (*Qui / Quoi*), Vue logique statique (*Comment — objets*), Vue implémentation (*Code / packages*), Vue dynamique / processus (*Concurrence / temps*), Vue déploiement (*Où — matériel*).
+- **5 vues UML** : Vue des CU (*Qui / Quoi*), Vue logique statique (*Comment, objets*), Vue implémentation (*Code / packages*), Vue dynamique / processus (*Concurrence / temps*), Vue déploiement (*Où, matériel*).
 - Les **3 diagrammes les plus utilisés** en projet sont : **Cas d’utilisation**, **Classes** et **Séquence**.
+:::
+
+:::source Support officiel · Chapitre 1 : 5 Vues & 14 Diagrammes UML 2 (Diapos 39 & 44)
+- assets/uml/cours/ch1-p39-5-vues.webp | Diapo 39 : Les 5 vues architecturales d’UML (vue « 4+1 »)
+- assets/uml/cours/ch1-p44-14-diagrammes.webp | Diapo 44 : Taxonomie complète des 14 diagrammes UML 2
 :::`,
       sampleUml: `type: class
-title: Polymorphisme — Forme et sous-classes (Ch. 1)
+title: Polymorphisme, Forme et sous-classes (Ch. 1)
 abstract Forme [accent]
   + surface() : double {abstract}
 class Cercle

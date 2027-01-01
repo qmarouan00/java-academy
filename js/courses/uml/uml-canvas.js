@@ -90,7 +90,9 @@
     let selectedId = null;
     let defaultEdgeKind = 'association';
     let snapEnabled = true;
-    let paletteOpen = true;
+    let paletteOpen = false;
+    let popoverOpen = false;
+    let popoverAnchor = null; // { x, y } in stageWrap local px
     let zoom = 1;
     let panX = 24;
     let panY = 24;
@@ -152,8 +154,9 @@
       '<div class="uc-shell">' +
         '<div class="uc-toolbar" role="toolbar" aria-label="Outils de l’éditeur visuel UML">' +
           '<div class="uc-tb-group">' +
-            '<button type="button" class="icon-btn xs is-active" data-uc-action="toggle-palette" title="Afficher / masquer les formes UML" aria-label="Formes UML" aria-pressed="true">' +
-              '<svg class="icon" viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>' +
+            '<button type="button" class="sqlwb-btn" data-uc-action="toggle-palette" title="Afficher / masquer la palette de formes UML" aria-label="Formes UML" aria-pressed="false">' +
+              '<svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+              '<span>Formes</span>' +
             '</button>' +
             '<select class="uc-edge-select" data-uc-edge-kind title="Type de relation par défaut lors d’une connexion" aria-label="Type de relation">' +
               EDGE_KINDS.map(function (k) { return '<option value="' + k.id + '">' + esc(k.label) + '</option>'; }).join('') +
@@ -166,33 +169,37 @@
             '<button type="button" class="icon-btn xs" data-uc-action="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled>' +
               '<svg class="icon" viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>' +
             '</button>' +
-            '<button type="button" class="sqlwb-btn is-accent" data-uc-action="snap" title="Activer / désactiver le magnétisme sur la grille (10px)" aria-pressed="true">Grille</button>' +
-          '</div>' +
-          '<div class="uc-tb-group">' +
-            '<button type="button" class="sqlwb-btn" data-uc-action="import-dsl" title="Importer le diagramme actuel depuis l’éditeur DSL">← DSL</button>' +
             '<button type="button" class="sqlwb-btn is-accent" data-uc-action="sync-dsl" title="Générer le code DSL depuis ce canevas et lancer la vérification">Synchro → DSL</button>' +
-            '<button type="button" class="icon-btn xs" data-uc-action="clear" title="Effacer le canevas" aria-label="Effacer le canevas">' +
-              '<svg class="icon ri-svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3zm1 2H6v12h12V8zm-9 3h2v6H9v-6zm4 0h2v6h-2v-6zM9 4v2h6V4H9z"/></svg>' +
-            '</button>' +
           '</div>' +
           '<div class="uc-tb-group uc-tb-right">' +
             '<button type="button" class="icon-btn xs" data-uc-action="zoom-out" title="Dézoomer" aria-label="Dézoomer"><svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>' +
             '<span class="uml-zoom-pct" data-uc-zoom-pct>100%</span>' +
             '<button type="button" class="icon-btn xs" data-uc-action="zoom-in" title="Zoomer" aria-label="Zoomer"><svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>' +
             '<button type="button" class="icon-btn xs" data-uc-action="zoom-fit" title="Centrer / Ajuster" aria-label="Ajuster"><svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2"/></svg></button>' +
-            '<button type="button" class="sqlwb-btn" data-uc-action="export-svg" title="Télécharger en SVG">SVG</button>' +
-            '<button type="button" class="sqlwb-btn" data-uc-action="export-png" title="Télécharger en PNG">PNG</button>' +
-            '<button type="button" class="icon-btn xs" data-uc-action="fullscreen" title="Plein écran (Échap)" aria-label="Plein écran" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>' +
+            '<details class="uc-more-menu" data-uc-more>' +
+              '<summary class="icon-btn xs" title="Plus d’actions (Importer, Exporter, Grille, Plein écran)" aria-label="Plus d’actions">' +
+                '<svg class="icon ri-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 3c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 14c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-7c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>' +
+              '</summary>' +
+              '<div class="uc-more-panel" role="menu">' +
+                '<button type="button" class="uc-more-item" data-uc-action="import-dsl" role="menuitem">← Importer depuis DSL</button>' +
+                '<button type="button" class="uc-more-item is-on" data-uc-action="snap" role="menuitem" aria-pressed="true">Grille magnétique : Activée</button>' +
+                '<button type="button" class="uc-more-item" data-uc-action="export-svg" role="menuitem">Exporter en SVG</button>' +
+                '<button type="button" class="uc-more-item" data-uc-action="export-png" role="menuitem">Exporter en PNG</button>' +
+                '<button type="button" class="uc-more-item" data-uc-action="fullscreen" role="menuitem" aria-pressed="false">Plein écran</button>' +
+                '<button type="button" class="uc-more-item is-danger" data-uc-action="clear" role="menuitem">Effacer le canevas</button>' +
+              '</div>' +
+            '</details>' +
           '</div>' +
         '</div>' +
         '<div class="uc-body">' +
-          '<aside class="uc-palette" data-uc-palette aria-label="Bibliothèque de formes UML">' +
+          '<aside class="uc-palette" data-uc-palette hidden aria-label="Bibliothèque de formes UML">' +
+            '<div class="uc-pal-topbar"><span>Formes UML</span><button type="button" class="icon-btn xs" data-uc-action="toggle-palette" aria-label="Fermer la palette">×</button></div>' +
             STENCILS.map(function (grp) {
               return '<div class="uc-pal-group">' +
                 '<div class="uc-pal-head">' + esc(grp.group) + '</div>' +
                 '<div class="uc-pal-grid">' +
                   grp.items.map(function (it) {
-                    return '<button type="button" class="uc-stencil" draggable="true" data-uc-stencil="' + it.shape + '" title="Cliquer ou glisser sur le canevas : ' + esc(it.label) + '">' +
+                    return '<button type="button" class="uc-stencil" draggable="true" data-uc-stencil="' + it.shape + '" title="Cliquer ou glisser : ' + esc(it.label) + '">' +
                       '<span class="uc-stencil-ico" aria-hidden="true">' + it.icon + '</span>' +
                       '<span class="uc-stencil-lbl">' + esc(it.label) + '</span>' +
                     '</button>';
@@ -217,9 +224,9 @@
                 '<g data-uc-overlay></g>' +
               '</g>' +
             '</svg>' +
-            '<div class="uc-hint" data-uc-hint>Glissez une forme UML depuis la gauche · Tirez un port bleu pour relier deux formes · Double-clic pour renommer</div>' +
+            '<div class="uc-popover" data-uc-popover hidden role="dialog" aria-label="Modifier l’élément UML"></div>' +
+            '<div class="uc-hint" data-uc-hint>Cliquez « + Formes » pour ajouter · Double-clic ou clic droit sur un élément pour modifier ses propriétés</div>' +
           '</div>' +
-          '<aside class="uc-inspector" data-uc-inspector hidden aria-label="Propriétés de la sélection"></aside>' +
         '</div>' +
       '</div>';
 
@@ -230,7 +237,7 @@
     const edgesG = root.querySelector('[data-uc-edges]');
     const nodesG = root.querySelector('[data-uc-nodes]');
     const overlayG = root.querySelector('[data-uc-overlay]');
-    const inspectorEl = root.querySelector('[data-uc-inspector]');
+    const popoverEl = root.querySelector('[data-uc-popover]');
     const paletteEl = root.querySelector('[data-uc-palette]');
     const hintEl = root.querySelector('[data-uc-hint]');
 
@@ -533,40 +540,115 @@
       if (hintEl) hintEl.hidden = nodes.length > 0;
     }
 
-    /* ---------------------- Context Inspector ---------------------- */
-    function renderInspector() {
-      if (!selectedType || !selectedId) {
-        inspectorEl.hidden = true;
-        inspectorEl.innerHTML = '';
+    /* ---------------------- Floating Contextual Popover ---------------------- */
+    function closePopover() {
+      popoverOpen = false;
+      popoverAnchor = null;
+      if (popoverEl) {
+        popoverEl.hidden = true;
+        popoverEl.innerHTML = '';
+      }
+    }
+
+    function positionPopover() {
+      if (!popoverEl || popoverEl.hidden) return;
+      const stageRect = stageWrap.getBoundingClientRect();
+      const sw = stageRect.width || 400;
+      const sh = stageRect.height || 300;
+      let ax = sw / 2;
+      let ay = 60;
+
+      if (popoverAnchor) {
+        ax = popoverAnchor.x;
+        ay = popoverAnchor.y;
+      } else if (selectedType === 'node') {
+        const n = getNode(selectedId);
+        if (n) {
+          ax = (n.x + n.w / 2) * zoom + panX;
+          ay = n.y * zoom + panY;
+        }
+      } else if (selectedType === 'edge') {
+        const e = getEdge(selectedId);
+        const a = e && getNode(e.from);
+        const b = e && getNode(e.to);
+        if (a && b) {
+          ax = ((a.x + a.w / 2 + b.x + b.w / 2) / 2) * zoom + panX;
+          ay = ((a.y + a.h / 2 + b.y + b.h / 2) / 2) * zoom + panY;
+        }
+      }
+
+      const pw = popoverEl.offsetWidth || 248;
+      const ph = popoverEl.offsetHeight || 150;
+      const pad = 10;
+      let left = ax - pw / 2;
+      let top = ay - ph - 12;
+      if (top < pad) top = Math.min(sh - ph - pad, ay + 16);
+      left = Math.max(pad, Math.min(sw - pw - pad, left));
+      top = Math.max(pad, Math.min(sh - ph - pad, top));
+
+      popoverEl.style.left = Math.round(left) + 'px';
+      popoverEl.style.top = Math.round(top) + 'px';
+    }
+
+    function openPopoverFor(type, id, clientX, clientY, focusMain) {
+      selectedType = type;
+      selectedId = id;
+      popoverOpen = true;
+      if (clientX != null && clientY != null) {
+        const sr = stageWrap.getBoundingClientRect();
+        popoverAnchor = { x: clientX - sr.left, y: clientY - sr.top };
+      } else {
+        popoverAnchor = null;
+      }
+      render();
+      renderInspector(focusMain);
+    }
+
+    function renderInspector(focusMain) {
+      if (!popoverOpen || !selectedType || !selectedId) {
+        closePopover();
         return;
       }
 
       if (selectedType === 'node') {
         const n = getNode(selectedId);
-        if (!n) { inspectorEl.hidden = true; return; }
+        if (!n) { closePopover(); return; }
         const showFields = n.shape === 'class' || n.shape === 'abstract' || n.shape === 'object' || n.shape === 'package' || n.shape === 'state' || n.shape === 'note';
         const showMethods = n.shape === 'class' || n.shape === 'abstract' || n.shape === 'interface';
         const showStereo = n.shape === 'class' || n.shape === 'abstract' || n.shape === 'interface' || n.shape === 'fragment';
-        inspectorEl.hidden = false;
-        inspectorEl.innerHTML =
-          '<div class="uc-insp-head"><span>Propriétés</span><button type="button" class="icon-btn xs" data-uc-insp="close" aria-label="Fermer">×</button></div>' +
-          '<div class="uc-insp-body">' +
-            '<label class="uc-field"><span>Nom / Libellé</span><input type="text" data-uc-prop="title" value="' + esc(n.title || '') + '"></label>' +
-            (showStereo ? ('<label class="uc-field"><span>' + (n.shape === 'fragment' ? 'Opérateur (alt/opt/loop/ref)' : 'Stéréotype') + '</span><input type="text" data-uc-prop="stereo" value="' + esc(n.stereo || '') + '"></label>') : '') +
-            '<div class="uc-field"><span>Tonalité</span><div class="uc-tones">' +
+        const hasMore = showFields || showMethods || showStereo;
+        const openMore = (n.fields && n.fields.length) || (n.methods && n.methods.length) || Boolean(n.stereo);
+
+        popoverEl.hidden = false;
+        popoverEl.innerHTML =
+          '<div class="uc-pop-head">' +
+            '<span class="uc-pop-title">Modifier l’élément</span>' +
+            '<div class="uc-pop-head-actions">' +
+              '<button type="button" class="icon-btn xs" data-uc-insp="dup" title="Dupliquer (Ctrl+D)" aria-label="Dupliquer"><svg class="icon" viewBox="0 0 24 24" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>' +
+              '<button type="button" class="icon-btn xs uc-ico-danger" data-uc-insp="del" title="Supprimer (Suppr)" aria-label="Supprimer"><svg class="icon" viewBox="0 0 24 24" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>' +
+              '<button type="button" class="icon-btn xs" data-uc-insp="close" title="Fermer (Échap)" aria-label="Fermer">×</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="uc-pop-body">' +
+            '<input class="uc-pop-main-input" type="text" data-uc-prop="title" value="' + esc(n.title || '') + '" placeholder="Nom / libellé…" aria-label="Nom ou libellé">' +
+            '<div class="uc-tones" role="group" aria-label="Couleur">' +
               TONES.map(function (t) {
                 return '<button type="button" class="uc-tone-btn is-' + t + (n.tone === t ? ' is-active' : '') + '" data-uc-tone="' + t + '" title="' + t + '"></button>';
               }).join('') +
-            '</div></div>' +
-            (showFields ? ('<label class="uc-field"><span>' + (n.shape === 'state' ? 'Transitions internes (entry/do/exit)' : (n.shape === 'note' ? 'Lignes de note' : 'Attributs / Éléments')) + '</span><textarea rows="4" data-uc-prop="fields">' + esc((n.fields || []).join('\n')) + '</textarea></label>') : '') +
-            (showMethods ? ('<label class="uc-field"><span>Méthodes / Opérations</span><textarea rows="3" data-uc-prop="methods">' + esc((n.methods || []).join('\n')) + '</textarea></label>') : '') +
-            '<div class="uc-insp-actions">' +
-              '<button type="button" class="sqlwb-btn" data-uc-insp="dup">Dupliquer</button>' +
-              '<button type="button" class="sqlwb-btn uc-btn-danger" data-uc-insp="del">Supprimer</button>' +
             '</div>' +
+            (hasMore
+              ? ('<details class="uc-pop-more"' + (openMore ? ' open' : '') + '>' +
+                  '<summary>Détails (attributs, méthodes…)</summary>' +
+                  '<div class="uc-pop-more-body">' +
+                    (showStereo ? ('<label class="uc-field"><span>' + (n.shape === 'fragment' ? 'Opérateur (alt/opt/loop/ref)' : 'Stéréotype') + '</span><input type="text" data-uc-prop="stereo" value="' + esc(n.stereo || '') + '"></label>') : '') +
+                    (showFields ? ('<label class="uc-field"><span>' + (n.shape === 'state' ? 'Transitions (entry/do/exit)' : (n.shape === 'note' ? 'Lignes de note' : 'Attributs / Éléments')) + '</span><textarea rows="3" data-uc-prop="fields">' + esc((n.fields || []).join('\n')) + '</textarea></label>') : '') +
+                    (showMethods ? ('<label class="uc-field"><span>Méthodes</span><textarea rows="2" data-uc-prop="methods">' + esc((n.methods || []).join('\n')) + '</textarea></label>') : '') +
+                  '</div>' +
+                '</details>')
+              : '') +
           '</div>';
 
-        inspectorEl.querySelectorAll('[data-uc-prop]').forEach(function (inp) {
+        popoverEl.querySelectorAll('[data-uc-prop]').forEach(function (inp) {
           inp.addEventListener('input', function () {
             const p = inp.getAttribute('data-uc-prop');
             if (p === 'fields' || p === 'methods') {
@@ -577,53 +659,70 @@
             render();
           });
           inp.addEventListener('change', function () { pushHistory(); });
+          if (inp.tagName === 'INPUT') {
+            inp.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Enter') { ev.preventDefault(); pushHistory(); closePopover(); }
+              else if (ev.key === 'Escape') { ev.preventDefault(); closePopover(); }
+            });
+          }
         });
-        inspectorEl.querySelectorAll('[data-uc-tone]').forEach(function (btn) {
+        popoverEl.querySelectorAll('[data-uc-tone]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             n.tone = btn.getAttribute('data-uc-tone');
             pushHistory();
             render();
-            renderInspector();
+            renderInspector(false);
           });
         });
+        const moreDetails = popoverEl.querySelector('.uc-pop-more');
+        if (moreDetails) moreDetails.addEventListener('toggle', positionPopover);
       } else if (selectedType === 'edge') {
         const e = getEdge(selectedId);
-        if (!e) { inspectorEl.hidden = true; return; }
-        inspectorEl.hidden = false;
-        inspectorEl.innerHTML =
-          '<div class="uc-insp-head"><span>Relation UML</span><button type="button" class="icon-btn xs" data-uc-insp="close" aria-label="Fermer">×</button></div>' +
-          '<div class="uc-insp-body">' +
-            '<label class="uc-field"><span>Type de relation</span><select data-uc-eprop="kind">' +
-              EDGE_KINDS.map(function (k) { return '<option value="' + k.id + '"' + (e.kind === k.id ? ' selected' : '') + '>' + esc(k.label) + '</option>'; }).join('') +
-            '</select></label>' +
-            '<label class="uc-field"><span>Libellé / Garde</span><input type="text" data-uc-eprop="label" value="' + esc(e.label || '') + '" placeholder="ex. «include», [oui]…"></label>' +
-            '<div class="uc-field-row">' +
-              '<label class="uc-field"><span>Card. source</span><input type="text" data-uc-eprop="fromCard" value="' + esc(e.fromCard || '') + '" placeholder="1"></label>' +
-              '<label class="uc-field"><span>Card. cible</span><input type="text" data-uc-eprop="toCard" value="' + esc(e.toCard || '') + '" placeholder="0..*"></label>' +
+        if (!e) { closePopover(); return; }
+        popoverEl.hidden = false;
+        popoverEl.innerHTML =
+          '<div class="uc-pop-head">' +
+            '<span class="uc-pop-title">Relation UML</span>' +
+            '<div class="uc-pop-head-actions">' +
+              '<button type="button" class="icon-btn xs" data-uc-insp="reverse" title="Inverser le sens" aria-label="Inverser le sens">⇄</button>' +
+              '<button type="button" class="icon-btn xs uc-ico-danger" data-uc-insp="del" title="Supprimer (Suppr)" aria-label="Supprimer"><svg class="icon" viewBox="0 0 24 24" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>' +
+              '<button type="button" class="icon-btn xs" data-uc-insp="close" title="Fermer (Échap)" aria-label="Fermer">×</button>' +
             '</div>' +
-            '<div class="uc-insp-actions">' +
-              '<button type="button" class="sqlwb-btn" data-uc-insp="reverse">Inverser</button>' +
-              '<button type="button" class="sqlwb-btn uc-btn-danger" data-uc-insp="del">Supprimer</button>' +
+          '</div>' +
+          '<div class="uc-pop-body">' +
+            '<select class="uc-pop-select" data-uc-eprop="kind" aria-label="Type de relation">' +
+              EDGE_KINDS.map(function (k) { return '<option value="' + k.id + '"' + (e.kind === k.id ? ' selected' : '') + '>' + esc(k.label) + '</option>'; }).join('') +
+            '</select>' +
+            '<input class="uc-pop-main-input" type="text" data-uc-eprop="label" value="' + esc(e.label || '') + '" placeholder="Libellé / garde (ex. «include»)" aria-label="Libellé ou garde">' +
+            '<div class="uc-field-row">' +
+              '<input type="text" data-uc-eprop="fromCard" value="' + esc(e.fromCard || '') + '" placeholder="Card. source (1)" aria-label="Cardinalité source">' +
+              '<input type="text" data-uc-eprop="toCard" value="' + esc(e.toCard || '') + '" placeholder="Card. cible (0..*)" aria-label="Cardinalité cible">' +
             '</div>' +
           '</div>';
 
-        inspectorEl.querySelectorAll('[data-uc-eprop]').forEach(function (inp) {
+        popoverEl.querySelectorAll('[data-uc-eprop]').forEach(function (inp) {
           const handler = function () {
             e[inp.getAttribute('data-uc-eprop')] = inp.value;
             render();
           };
           inp.addEventListener('input', handler);
           inp.addEventListener('change', function () { handler(); pushHistory(); });
+          if (inp.tagName === 'INPUT') {
+            inp.addEventListener('keydown', function (ev) {
+              if (ev.key === 'Enter') { ev.preventDefault(); pushHistory(); closePopover(); }
+              else if (ev.key === 'Escape') { ev.preventDefault(); closePopover(); }
+            });
+          }
         });
       }
 
-      const closeBtn = inspectorEl.querySelector('[data-uc-insp="close"]');
-      if (closeBtn) closeBtn.addEventListener('click', function () { selectedType = null; selectedId = null; render(); renderInspector(); });
-      const delBtn = inspectorEl.querySelector('[data-uc-insp="del"]');
+      const closeBtn = popoverEl.querySelector('[data-uc-insp="close"]');
+      if (closeBtn) closeBtn.addEventListener('click', closePopover);
+      const delBtn = popoverEl.querySelector('[data-uc-insp="del"]');
       if (delBtn) delBtn.addEventListener('click', deleteSelected);
-      const dupBtn = inspectorEl.querySelector('[data-uc-insp="dup"]');
+      const dupBtn = popoverEl.querySelector('[data-uc-insp="dup"]');
       if (dupBtn) dupBtn.addEventListener('click', duplicateSelected);
-      const revBtn = inspectorEl.querySelector('[data-uc-insp="reverse"]');
+      const revBtn = popoverEl.querySelector('[data-uc-insp="reverse"]');
       if (revBtn) revBtn.addEventListener('click', function () {
         const e = getEdge(selectedId);
         if (!e) return;
@@ -631,7 +730,15 @@
         const tc = e.fromCard; e.fromCard = e.toCard; e.toCard = tc;
         pushHistory();
         render();
-        renderInspector();
+        renderInspector(false);
+      });
+
+      requestAnimationFrame(function () {
+        positionPopover();
+        if (focusMain) {
+          const mainInp = popoverEl.querySelector('.uc-pop-main-input');
+          if (mainInp) { mainInp.focus(); mainInp.select(); }
+        }
       });
     }
 
@@ -996,6 +1103,15 @@
         const rect = svgEl.getBoundingClientRect();
         const c = clientToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2);
         addShape(sh, c.x + (nodes.length % 5) * 18, c.y + (nodes.length % 4) * 18);
+        if (paletteOpen && stageWrap.offsetWidth < 680) {
+          paletteOpen = false;
+          paletteEl.hidden = true;
+          const tbBtn = root.querySelector('.uc-toolbar [data-uc-action="toggle-palette"]');
+          if (tbBtn) {
+            tbBtn.classList.remove('is-accent');
+            tbBtn.setAttribute('aria-pressed', 'false');
+          }
+        }
       });
       btn.addEventListener('dragstart', function (ev) {
         stencilDragShape = sh;
@@ -1046,6 +1162,7 @@
       const nodeEl = target.closest && target.closest('[data-uc-node]');
       if (nodeEl) {
         ev.stopPropagation();
+        closePopover();
         const nid = nodeEl.getAttribute('data-uc-node');
         const n = getNode(nid);
         if (!n) return;
@@ -1055,55 +1172,59 @@
         dragMode = 'move';
         dragInfo = { node: n, sx: w.x, sy: w.y, ox: n.x, oy: n.y, moved: false };
         render();
-        renderInspector();
         return;
       }
 
       const edgeEl = target.closest && target.closest('[data-uc-edge]');
       if (edgeEl) {
         ev.stopPropagation();
+        closePopover();
         selectedType = 'edge';
         selectedId = edgeEl.getAttribute('data-uc-edge');
         render();
-        renderInspector();
         return;
       }
 
-      // Click empty canvas -> deselect + pan
+      // Click empty canvas -> deselect + close popover + pan
+      closePopover();
       selectedType = null;
       selectedId = null;
       dragMode = 'pan';
       dragInfo = { sx: ev.clientX, sy: ev.clientY, px: panX, py: panY };
       stageWrap.classList.add('is-dragging');
       render();
-      renderInspector();
     });
 
+    // Double-clic ou clic droit sur une forme / relation -> ouvre le petit menu flottant sur place
     svgEl.addEventListener('dblclick', function (ev) {
       const nodeEl = ev.target.closest && ev.target.closest('[data-uc-node]');
       if (nodeEl) {
-        const n = getNode(nodeEl.getAttribute('data-uc-node'));
-        if (!n) return;
-        const next = window.prompt('Renommer l’élément UML :', n.title || '');
-        if (next !== null) {
-          n.title = next.trim();
-          pushHistory();
-          render();
-          renderInspector();
-        }
+        ev.preventDefault();
+        ev.stopPropagation();
+        openPopoverFor('node', nodeEl.getAttribute('data-uc-node'), ev.clientX, ev.clientY, true);
         return;
       }
       const edgeEl = ev.target.closest && ev.target.closest('[data-uc-edge]');
       if (edgeEl) {
-        const e = getEdge(edgeEl.getAttribute('data-uc-edge'));
-        if (!e) return;
-        const next = window.prompt('Libellé / garde de la relation :', e.label || '');
-        if (next !== null) {
-          e.label = next.trim();
-          pushHistory();
-          render();
-          renderInspector();
-        }
+        ev.preventDefault();
+        ev.stopPropagation();
+        openPopoverFor('edge', edgeEl.getAttribute('data-uc-edge'), ev.clientX, ev.clientY, true);
+      }
+    });
+
+    svgEl.addEventListener('contextmenu', function (ev) {
+      const nodeEl = ev.target.closest && ev.target.closest('[data-uc-node]');
+      if (nodeEl) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openPopoverFor('node', nodeEl.getAttribute('data-uc-node'), ev.clientX, ev.clientY, true);
+        return;
+      }
+      const edgeEl = ev.target.closest && ev.target.closest('[data-uc-edge]');
+      if (edgeEl) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openPopoverFor('edge', edgeEl.getAttribute('data-uc-edge'), ev.clientX, ev.clientY, true);
       }
     });
 
@@ -1195,20 +1316,28 @@
       const btn = ev.target.closest && ev.target.closest('[data-uc-action]');
       if (!btn) return;
       const act = btn.getAttribute('data-uc-action');
+      const moreMenu = root.querySelector('[data-uc-more]');
+      if (moreMenu && btn.closest('[data-uc-more]')) moreMenu.removeAttribute('open');
+
       if (act === 'toggle-palette') {
         paletteOpen = !paletteOpen;
         paletteEl.hidden = !paletteOpen;
-        btn.classList.toggle('is-active', paletteOpen);
-        btn.setAttribute('aria-pressed', String(paletteOpen));
+        const tbBtn = root.querySelector('.uc-toolbar [data-uc-action="toggle-palette"]');
+        if (tbBtn) {
+          tbBtn.classList.toggle('is-accent', paletteOpen);
+          tbBtn.setAttribute('aria-pressed', String(paletteOpen));
+        }
       } else if (act === 'undo') {
         restoreHistory(historyIndex - 1);
       } else if (act === 'redo') {
         restoreHistory(historyIndex + 1);
       } else if (act === 'snap') {
         snapEnabled = !snapEnabled;
-        btn.classList.toggle('is-accent', snapEnabled);
+        btn.classList.toggle('is-on', snapEnabled);
         btn.setAttribute('aria-pressed', String(snapEnabled));
+        btn.textContent = snapEnabled ? 'Grille magnétique : Activée' : 'Grille magnétique : Désactivée';
       } else if (act === 'import-dsl') {
+        closePopover();
         const ok = importFromDsl(onRequestDsl());
         if (JA.toast) JA.toast(ok ? 'Diagramme importé sur le canevas interactif' : 'Impossible de convertir ce DSL en formes', 1700);
       } else if (act === 'sync-dsl') {
@@ -1218,14 +1347,15 @@
           if (JA.toast) JA.toast('Canevas synchronisé vers l’éditeur DSL & validé', 1700);
         }
       } else if (act === 'clear') {
+        closePopover();
         nodes = []; edges = []; selectedType = null; selectedId = null;
-        pushHistory(); render(); renderInspector();
+        pushHistory(); render();
       } else if (act === 'zoom-in') {
-        zoom = Math.min(2.4, zoom * 1.18); render();
+        zoom = Math.min(2.4, zoom * 1.18); render(); positionPopover();
       } else if (act === 'zoom-out') {
-        zoom = Math.max(0.35, zoom / 1.18); render();
+        zoom = Math.max(0.35, zoom / 1.18); render(); positionPopover();
       } else if (act === 'zoom-fit') {
-        zoom = 1; panX = 24; panY = 24; render();
+        zoom = 1; panX = 24; panY = 24; render(); positionPopover();
       } else if (act === 'export-svg') {
         exportCanvasImage('svg');
       } else if (act === 'export-png') {
@@ -1233,18 +1363,27 @@
       } else if (act === 'fullscreen') {
         const fs = root.classList.toggle('is-fullscreen');
         btn.setAttribute('aria-pressed', String(fs));
+        btn.textContent = fs ? 'Quitter plein écran' : 'Plein écran';
       }
     });
 
     // Keyboard shortcuts when canvas is visible and focus is not inside an input
     document.addEventListener('keydown', function (ev) {
       if (root.hidden) return;
+      if (ev.key === 'Escape' && popoverOpen) {
+        ev.preventDefault();
+        closePopover();
+        return;
+      }
       const tag = (document.activeElement && document.activeElement.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (ev.key === 'Escape' && root.classList.contains('is-fullscreen')) {
         root.classList.remove('is-fullscreen');
         const fsBtn = root.querySelector('[data-uc-action="fullscreen"]');
-        if (fsBtn) fsBtn.setAttribute('aria-pressed', 'false');
+        if (fsBtn) {
+          fsBtn.setAttribute('aria-pressed', 'false');
+          fsBtn.textContent = 'Plein écran';
+        }
       } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && selectedId) {
         ev.preventDefault();
         deleteSelected();
@@ -1257,6 +1396,17 @@
       } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'd' && selectedType === 'node') {
         ev.preventDefault();
         duplicateSelected();
+      }
+    });
+
+    window.addEventListener('resize', function () {
+      if (popoverOpen) positionPopover();
+    });
+
+    document.addEventListener('pointerdown', function (ev) {
+      const moreMenu = root.querySelector('[data-uc-more]');
+      if (moreMenu && moreMenu.hasAttribute('open') && !moreMenu.contains(ev.target)) {
+        moreMenu.removeAttribute('open');
       }
     });
 

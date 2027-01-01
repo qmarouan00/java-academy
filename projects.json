@@ -13,12 +13,12 @@
     },
     {
       "id": "recherche-operationnelle",
-      "title": "Recherche Opérationnelle (RO)",
-      "subtitle": "Optimisation linéaire, graphes et algorithmes",
-      "meta": "Bientôt disponible",
-      "entry": "#",
-      "folder": "",
-      "status": "soon"
+      "title": "Recherche Opérationnelle",
+      "subtitle": "Programmation linéaire, Simplexe, Dualité, PLNE Branch & Bound & Théorie des graphes",
+      "meta": "7 chapitres · 6 TD · Examen 2026 · Visuels & PDF",
+      "entry": "recherche-operationnelle.html",
+      "folder": ".",
+      "status": "active"
     },
     {
       "id": "base-de-donnees",

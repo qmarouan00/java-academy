@@ -141,11 +141,18 @@
           statement: item.statement,
           note: 'Teste les requêtes UPDATE, DELETE et JOIN de l’exercice 3 sur la base Caserne.'
         }] : [];
+        const examSourceBlock = idx === 0
+          ? '\n\n:::source Sujets officiels PDF · Examens BDA 2025-2026\n' +
+            '- assets/bdd/tds/exam-normale-2026-p1.webp | Examen Normale BDA 2025-2026 (Page 1 : Cours & Merise)\n' +
+            '- assets/bdd/tds/exam-normale-2026-p2.webp | Examen Normale BDA 2025-2026 (Page 2 : SQL Caserne)\n' +
+            '- assets/bdd/tds/exam-normale-2026-p3.webp | Examen Normale BDA 2025-2026 (Page 3 : Requêtes SQL)\n' +
+            '- assets/bdd/tds/exam-ratt-2026-p1.webp | Examen Rattrapage BD 2025-2026 (Page 1)\n:::'
+          : '';
         return {
           id: 'exam2026-q' + (idx + 1) + '-td-examen',
           title: item.title,
           dataset: 'caserne',
-          content: '## L’essentiel\n\n:::enonce Énoncé officiel (Session Principale 2025-2026)\n' + item.statement + '\n:::\n\n## Corrigé détaillé\n\n:::correction Correction\n' + item.correction + '\n:::',
+          content: '## L’essentiel\n\n:::enonce Énoncé officiel (Session Principale 2025-2026)\n' + item.statement + '\n:::\n\n## Corrigé détaillé\n\n:::correction Correction\n' + item.correction + '\n:::' + examSourceBlock,
           examples: examples
         };
       });

@@ -638,7 +638,7 @@ function createAnalyticsDb(opts) {
         visitors: { liveActive: live.activeUsers, liveActiveTotal: live.activeUsersTotal, pageviews: 0, uniqueVisitors: 0, allTimeUniqueVisitors: 0, allTimePageviews: 0 },
         traffic: { totalRequests: 0, byStatus: { '2xx': 0, '3xx': 0, '4xx': 0, '5xx': 0 }, byRoute: {}, byPage: {} },
         geo: { countries: [], cities: [] },
-        facets: { countries: [], routes: [], pages: ['index', 'java', 'bdd', 'uml', 'reviews'] },
+        facets: { countries: [], routes: [], pages: ['index', 'java', 'bdd', 'uml', 'ro', 'reviews'] },
         live: live
       };
     }
@@ -814,7 +814,7 @@ function createAnalyticsDb(opts) {
     });
 
     // Pages
-    const byPage = { index: 0, java: 0, bdd: 0, uml: 0, reviews: 0 };
+    const byPage = { index: 0, java: 0, bdd: 0, uml: 0, ro: 0, reviews: 0 };
     db.prepare(`SELECT page, COUNT(*) AS c FROM page_views ${pvWhere.sql} GROUP BY page`).all(...pvWhere.params).forEach(function (r) {
       if (r.page) byPage[r.page] = Number(r.c) || 0;
     });
@@ -904,7 +904,7 @@ function createAnalyticsDb(opts) {
       facets: {
         countries: facetCountries,
         routes: facetRoutes,
-        pages: ['index', 'java', 'bdd', 'uml', 'reviews']
+        pages: ['index', 'java', 'bdd', 'uml', 'ro', 'reviews']
       },
       live: live
     };

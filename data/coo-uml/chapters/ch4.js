@@ -22,7 +22,7 @@ window.UML_CHAPTERS.push({
 
 :::diagram
 type: sequence
-title: Chronologie simple — Demande de prix
+title: Chronologie simple, Demande de prix
 actor Client "cl : Client"
 participant Commercial "cm : Commercial"
 participant Produit "p : Produit"
@@ -35,9 +35,13 @@ Commercial --> Client : offre(prix)
 
 :::exam À retenir pour l’examen
 Ne confondez pas une **classe** (concept statique) et une **ligne de vie** (une instance qui participe au scénario). Écrivez toujours \`nom : Classe\` (ou \`: Classe\`) dans l’en-tête de chaque ligne de vie.
+:::
+
+:::source Support officiel · Chapitre 4 : Lignes de vie (Diapo 10)
+- assets/uml/cours/ch4-p10-lignes-vie.webp | Diapo 10 : Représentation d’une ligne de vie (participant)
 :::`,
       sampleUml: `type: sequence
-title: Scénario nominal — Consultation produit
+title: Scénario nominal, Consultation produit
 actor Client "c : Client"
 participant IHM ": InterfaceWeb"
 participant Catalogue "cat : Catalogue"
@@ -84,6 +88,11 @@ Auth --> User : connexionOK
 User -> Session : deconnecter()
 Session --> User : sessionFermee
 destroy Session
+:::
+
+:::source Support officiel · Chapitre 4 : Messages synchrones, création & destruction (Diapos 19 & 25)
+- assets/uml/cours/ch4-p19-msg-sync.webp | Diapo 19 : Message synchrone et période d’activation
+- assets/uml/cours/ch4-p25-create-destroy.webp | Diapo 25 : Création et destruction dynamique d’objets
 :::`,
       sampleUml: `type: sequence
 title: Messages synchrone, asynchrone, réflexif et création
@@ -104,18 +113,18 @@ DAB --> Client : demanderCode()`
 
 - Un **fragment combiné** encadre une sous-séquence par un rectangle muni d’un **pentagone (opérateur)** dans le coin supérieur gauche et de **gardes booléennes \`[condition]\`** pour garder les diagrammes compacts et structurés.
 - UML 2 définit **12 opérateurs** ; les **6 essentiels** étudiés en M353 (et évalués en TD3) sont :
-  - **\`alt\`** : alternative conditionnelle (\`if ... else if ... else\`) — une seule branche exécutée.
-  - **\`opt\`** : bloc optionnel (\`if ...\` sans \`else\`) — exécuté seulement si la garde est vraie.
+  - **\`alt\`** : alternative conditionnelle (\`if ... else if ... else\`), une seule branche exécutée.
+  - **\`opt\`** : bloc optionnel (\`if ...\` sans \`else\`), exécuté seulement si la garde est vraie.
   - **\`loop\`** : répétition (\`for\` / \`while\`) avec garde \`(min, max)\` ou condition \`[pour chaque ...]\`.
   - **\`par\`** : exécution **parallèle** de sous-fragments indépendants séparés par une ligne pointillée.
   - **\`ref\`** : **référence** à un autre diagramme de séquence existant (idéal pour modéliser \`«include»\` et \`«extend»\`).
-  - **\`break\`** : **interruption** — si la condition est vraie, le bloc s’exécute et le **reste du scénario est abandonné**.
+  - **\`break\`** : **interruption**, si la condition est vraie, le bloc s’exécute et le **reste du scénario est abandonné**.
 
 ## Exemple : \`loop\`, \`opt\`, \`alt\` et \`ref\`
 
 :::diagram
 type: sequence
-title: Fragments combinés — Vérification et retrait
+title: Fragments combinés, Vérification et retrait
 actor Client "c : Client"
 participant DAB "dab : DAB"
 participant Banque ": Banque"
@@ -138,6 +147,12 @@ end
 - **\`opt\` vs \`alt\`** : utilisez \`opt\` s’il n’y a **qu’une seule branche conditionnelle** (pas de \`else\`) ; utilisez \`alt\` dès qu’il y a **au moins deux alternatives**.
 - **\`break\`** sert pour les scénarios d’erreur / arrêt prématuré (ex. *étudiant suspendu* dans TD3 Exo 3).
 - **\`ref\`** évite de recopier un sous-scénario déjà modélisé ailleurs (ex. *Vérifier retard*, *Résolution polynomiale*).
+:::
+
+:::source Support officiel · Chapitre 4 : Fragments combinés alt & loop (Diapos 31 & 34 + TD3)
+- assets/uml/cours/ch4-p31-alt.webp | Diapo 31 : Opérateur combiné «alt» (alternative conditionnelle)
+- assets/uml/cours/ch4-p34-loop.webp | Diapo 34 : Opérateur combiné «loop» (répétition)
+- assets/uml/tds/td3-corr.webp | TD 3 Officiel (Corrigé) : Diagramme de séquence UML
 :::`,
       sampleUml: `type: sequence
 title: Fragments loop, opt et break

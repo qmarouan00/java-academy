@@ -1,5 +1,5 @@
 /* ==========================================================================
-   COO en UML — Modèles de départ, modèles de référence et règles de validation
+   COO en UML : Modèles de départ, modèles de référence et règles de validation
    déterministes pour l'Atelier UML (TD 1–4, TP 1–5 et gabarits des 7 diagrammes).
    ========================================================================== */
 window.UML_MODELS = {
@@ -137,11 +137,11 @@ rejeter -> end`
   exercises: {
     'td1-ex1-borne': {
       id: 'td1-ex1-borne',
-      title: 'TD 1 · Exo 1 — Borne automatique',
+      title: 'TD 1 · Exo 1, Borne automatique',
       expectedType: 'usecase',
       official: true,
       starter: `type: usecase
-title: TD1 Exo 1 — Borne automatique du magasin
+title: TD1 Exo 1, Borne automatique du magasin
 system "Borne automatique"
 actor Client [primary]
 uc cmd "Commander sur place"
@@ -151,7 +151,7 @@ uc retirer "Retirer produits"
 Client -- cmd
 Client -- retirer`,
       solution: `type: usecase
-title: TD1 Exo 1 — Borne automatique du magasin
+title: TD1 Exo 1, Borne automatique du magasin
 system "Application de la borne automatique du magasin"
 actor Client [primary]
 uc cmd "Commander sur place"
@@ -176,11 +176,11 @@ payer ..> retirer : «extend»`,
     },
     'td1-ex2-salles': {
       id: 'td1-ex2-salles',
-      title: 'TD 1 · Exo 2 — Réservation salles',
+      title: 'TD 1 · Exo 2, Réservation salles',
       expectedType: 'usecase',
       official: true,
       starter: `type: usecase
-title: TD1 Exo 2 — Réservation de salles et matériel
+title: TD1 Exo 2, Réservation de salles et matériel
 system "Système de réservation"
 actor Enseignant [primary]
 actor Directeur [secondary]
@@ -190,7 +190,7 @@ uc planning "Consulter planning salles"
 Enseignant -- planning : «primary»
 planning -- Directeur : «secondary»`,
       solution: `type: usecase
-title: TD1 Exo 2 — Réservation de salles et matériel
+title: TD1 Exo 2, Réservation de salles et matériel
 system "Système de réservation"
 actor Enseignant [primary]
 actor Resp "Responsable filière" [primary]
@@ -223,11 +223,11 @@ mat --|> reserver`,
     },
     'td1-ex3-biblio': {
       id: 'td1-ex3-biblio',
-      title: 'TD 1 · Exo 3 — Bibliothèque',
+      title: 'TD 1 · Exo 3, Bibliothèque',
       expectedType: 'usecase',
       official: true,
       starter: `type: usecase
-title: TD1 Exo 3 — Bibliothèque universitaire
+title: TD1 Exo 3, Bibliothèque universitaire
 system "Système de gestion de la bibliothèque"
 actor Biblio "Bibliothécaire" [primary]
 actor Etudiant "Étudiant" [secondary]
@@ -238,7 +238,7 @@ uc auth "S'authentifier"
 Etudiant -- emprunter : «primary»
 emprunter ..> auth : «include»`,
       solution: `type: usecase
-title: TD1 Exo 3 — Bibliothèque universitaire
+title: TD1 Exo 3, Bibliothèque universitaire
 system "Système de gestion de la bibliothèque"
 actor Biblio "Bibliothécaire" [primary]
 actor Stag "Stagiaire" [primary]
@@ -279,11 +279,11 @@ louer ..> emprunter : «extend»`,
     },
     'tp1-voyage': {
       id: 'tp1-voyage',
-      title: 'TP 1 — Agence de voyage',
+      title: 'TP 1, Agence de voyage',
       expectedType: 'usecase',
       official: true,
       starter: `type: usecase
-title: TP 1 — Agence de voyage
+title: TP 1, Agence de voyage
 system "Application de gestion des voyages"
 actor Agence [primary]
 uc vendre "Vendre un voyage" [accent]
@@ -297,7 +297,7 @@ vendre ..> transport : «include»
 vendre ..> hotel : «include»
 vendre ..> facture : «include»`,
       solution: `type: usecase
-title: TP 1 — Agence de voyage
+title: TP 1, Agence de voyage
 system "Application de gestion des voyages"
 actor Agence [primary]
 uc vendre "Vendre un voyage" [accent]
@@ -330,11 +330,11 @@ detail ..> facture : «extend : si demandé»`,
     },
     'td2-ex1-bouteille': {
       id: 'td2-ex1-bouteille',
-      title: 'TD 2 · Exo 1 — Bouteilles',
+      title: 'TD 2 · Exo 1, Bouteilles',
       expectedType: 'class',
       official: true,
       starter: `type: class
-title: TD2 Exo 1 — Bouteilles d'eau
+title: TD2 Exo 1, Bouteilles d'eau
 class Bouteille [accent]
   - hauteur : float
   - largeur : float
@@ -346,7 +346,7 @@ class Bouteille [accent]
   + fermerBouteille() : void
 # TODO : ajouter BouteilleEauMinerale et BouteilleEauSource héritant de Bouteille`,
       solution: `type: class
-title: TD2 Exo 1 — Bouteilles d'eau
+title: TD2 Exo 1, Bouteilles d'eau
 class Bouteille [accent]
   - hauteur : float
   - largeur : float
@@ -383,11 +383,11 @@ Bouteille <|-- BouteilleEauSource`,
     },
     'td2-ex2-ihm': {
       id: 'td2-ex2-ihm',
-      title: 'TD 2 · Exo 2 — Composants IHM',
+      title: 'TD 2 · Exo 2, Composants IHM',
       expectedType: 'class',
       official: true,
       starter: `type: class
-title: TD2 Exo 2 — Composants graphiques IHM
+title: TD2 Exo 2, Composants graphiques IHM
 class ComposantGraphique [accent]
 class Bouton
 class Fenetre [green]
@@ -396,7 +396,7 @@ class Fenetre [green]
 ComposantGraphique <|-- Bouton
 ComposantGraphique <|-- Fenetre`,
       solution: `type: class
-title: TD2 Exo 2 — Composants graphiques IHM
+title: TD2 Exo 2, Composants graphiques IHM
 class ComposantGraphique [accent]
 class Bouton
 class BoutonVal
@@ -428,11 +428,11 @@ Menu "0..*" o-- "1..*" ItemMenu`,
     },
     'td2-ex3-bus': {
       id: 'td2-ex3-bus',
-      title: 'TD 2 · Exo 3 — Bus scolaire',
+      title: 'TD 2 · Exo 3, Bus scolaire',
       expectedType: 'class',
       official: true,
       starter: `type: class
-title: TD2 Exo 3 — Transport scolaire
+title: TD2 Exo 3, Transport scolaire
 class Personne [accent]
   - nom : String
   - age : int
@@ -441,7 +441,7 @@ class Bus [green]
   - poidsTotal : float
 # TODO : ajouter Conducteur, Eleve, Classe, Carrosserie, Roue (6), Siege, Vitre et leurs relations`,
       solution: `type: class
-title: TD2 Exo 3 — Transport scolaire
+title: TD2 Exo 3, Transport scolaire
 class Personne [accent]
   - nom : String
   - age : int
@@ -487,11 +487,11 @@ Bus "1" *-- "1..*" Vitre`,
     },
     'td2-ex4-universite': {
       id: 'td2-ex4-universite',
-      title: 'TD 2 · Exo 4 — Université',
+      title: 'TD 2 · Exo 4, Université',
       expectedType: 'class',
       official: true,
       starter: `type: class
-title: TD2 Exo 4 — Gestion des cours universitaires
+title: TD2 Exo 4, Gestion des cours universitaires
 abstract Personne [accent]
   - nom : String
   - prenom : String
@@ -506,7 +506,7 @@ class Etudiant
 Personne <|-- Enseignant
 Personne <|-- Etudiant`,
       solution: `type: class
-title: TD2 Exo 4 — Gestion des cours universitaires
+title: TD2 Exo 4, Gestion des cours universitaires
 abstract Personne [accent]
   - nom : String
   - prenom : String
@@ -549,17 +549,17 @@ Note .. Etudiant : classe-assoc`,
         { kind: 'class', match: 'personne', requireAbstract: true, label: 'Classe abstraite « Personne » déclarée' },
         { kind: 'classRel', relKind: 'extends', fromMatch: 'enseignant', toMatch: 'personne', label: 'Enseignant hérite de Personne' },
         { kind: 'classRel', relKind: 'extends', fromMatch: 'etudiant', toMatch: 'personne', label: 'Etudiant hérite de Personne' },
-        { kind: 'classRel', relKind: 'association', fromMatch: 'etudiant', toMatch: 'module', cardMatch: '6', label: 'Inscription Etudiant — Module limitée à 6 (0..6 ou 1..6)' },
+        { kind: 'classRel', relKind: 'association', fromMatch: 'etudiant', toMatch: 'module', cardMatch: '6', label: 'Inscription Etudiant, Module limitée à 6 (0..6 ou 1..6)' },
         { kind: 'class', match: 'note', label: 'Classe-association « Note » présente' }
       ]
     },
     'tp2-projets': {
       id: 'tp2-projets',
-      title: 'TP 2 — Projets 2IDL',
+      title: 'TP 2, Projets 2IDL',
       expectedType: 'class',
       official: true,
       starter: `type: class
-title: TP 2 — Gestion des projets 2IDL
+title: TP 2, Gestion des projets 2IDL
 class Projet [accent]
   - nom : String
   - semestre : String
@@ -573,7 +573,7 @@ class Etudiant
   - prenom : String
 # TODO : ajouter la composition Projet *-- (2..*) Livrable, agrégation Groupe o-- (4..5) Etudiant, chef d'équipe et classe-association Depot/Note`,
       solution: `type: class
-title: TP 2 — Gestion des projets 2IDL
+title: TP 2, Gestion des projets 2IDL
 class Projet [accent]
   - nom : String
   - semestre : String
@@ -611,11 +611,11 @@ Etudiant "1" -- "1" Groupe : +chef diriger`,
     },
     'td3-ex1-devis': {
       id: 'td3-ex1-devis',
-      title: 'TD 3 · Exo 1 — Demande de devis',
+      title: 'TD 3 · Exo 1, Demande de devis',
       expectedType: 'sequence',
       official: true,
       starter: `type: sequence
-title: TD3 Exo 1 — Demande de devis
+title: TD3 Exo 1, Demande de devis
 actor Cl "Cl : Client"
 participant Cm "Cm : Commercial"
 participant P "P : Produit"
@@ -624,7 +624,7 @@ participant Ca "Ca : Catégorie Client"
 Cl -> Cm : demandeDevis()
 # TODO : interroger Produit (prix) puis Catégorie Client (remise) et retourner le devis au Client`,
       solution: `type: sequence
-title: TD3 Exo 1 — Demande de devis
+title: TD3 Exo 1, Demande de devis
 actor Cl "Cl : Client"
 participant Cm "Cm : Commercial"
 participant P "P : Produit"
@@ -647,11 +647,11 @@ Cm --> Cl : devis()`,
     },
     'td3-ex2-emprunt': {
       id: 'td3-ex2-emprunt',
-      title: 'TD 3 · Exo 2 — Emprunt livre',
+      title: 'TD 3 · Exo 2, Emprunt livre',
       expectedType: 'sequence',
       official: true,
       starter: `type: sequence
-title: TD3 Exo 2 — Emprunter un livre
+title: TD3 Exo 2, Emprunter un livre
 actor B "B : Bibliothécaire"
 participant Sys ": Système"
 participant E "E : Etudiant"
@@ -661,7 +661,7 @@ participant P "P : Prêt"
 B -> Sys : saisirEmprunt()
 # TODO : vérifier carteValide(), getNbLivresEmpruntes(), estDisponible(), créer Prêt, setDisponible(false), incrémenter`,
       solution: `type: sequence
-title: TD3 Exo 2 — Emprunter un livre
+title: TD3 Exo 2, Emprunter un livre
 actor B "B : Bibliothécaire"
 participant Sys ": Système"
 participant E "E : Etudiant"
@@ -691,11 +691,11 @@ Sys --> B : pretSauvegarde`,
     },
     'td3-ex3-retard': {
       id: 'td3-ex3-retard',
-      title: 'TD 3 · Exo 3 — Vérifier retard',
+      title: 'TD 3 · Exo 3, Vérifier retard',
       expectedType: 'sequence',
       official: true,
       starter: `type: sequence
-title: TD3 Exo 3 — Vérifier retard (loop + opt)
+title: TD3 Exo 3, Vérifier retard (loop + opt)
 participant App ": Application"
 participant E "E : Etudiant"
 participant P "P : Prêt"
@@ -704,7 +704,7 @@ App -> E : getPrets()
 E --> App : listePrets
 # TODO : ajouter un fragment loop [pour chaque prêt] contenant un opt [en retard] -> setStatut("Suspendu")`,
       solution: `type: sequence
-title: TD3 Exo 3 — Vérifier retard (loop + opt)
+title: TD3 Exo 3, Vérifier retard (loop + opt)
 participant App ": Application"
 participant E "E : Etudiant"
 participant P "P : Prêt"
@@ -728,11 +728,11 @@ end`,
     },
     'td3-ex4-solveur': {
       id: 'td3-ex4-solveur',
-      title: 'TD 3 · Exo 4 — Solveur d’équations',
+      title: 'TD 3 · Exo 4, Solveur d’équations',
       expectedType: 'sequence',
       official: true,
       starter: `type: sequence
-title: TD3 Exo 4 — Résoudre équation
+title: TD3 Exo 4, Résoudre équation
 actor U "U : Utilisateur"
 participant SE "SE : Solveur Equation"
 participant SD "SD : Solveur Différentiel"
@@ -741,7 +741,7 @@ participant SP "SP : Solveur Polynomial"
 U -> SE : resoudre(eq)
 # TODO : ajouter un fragment alt avec deux ref ("Résolution différentielle" et "Résolution polynomiale")`,
       solution: `type: sequence
-title: TD3 Exo 4 — Résoudre équation
+title: TD3 Exo 4, Résoudre équation
 actor U "U : Utilisateur"
 participant SE "SE : Solveur Equation"
 participant SD "SD : Solveur Différentiel"
@@ -767,11 +767,11 @@ SE --> U : solution`,
     },
     'tp3-dab': {
       id: 'tp3-dab',
-      title: 'TP 3 — Retrait DAB (Non officiel)',
+      title: 'TP 3, Retrait DAB (Non officiel)',
       expectedType: 'sequence',
       official: false,
       starter: `type: sequence
-title: TP 3 — Distributeur Automatique de Billets (DAB)
+title: TP 3, Distributeur Automatique de Billets (DAB)
 actor Client "c : Client"
 participant DAB "dab : DAB"
 participant GB ": GroupementBanques"
@@ -780,7 +780,7 @@ Client -> DAB : insererCarte()
 DAB -> DAB : verifierValiditeCarte()
 # TODO : compléter demande code, autorisation banque, choix montant, ticket optionnel (opt), éjection carte et billets`,
       solution: `type: sequence
-title: TP 3 — Distributeur Automatique de Billets (DAB)
+title: TP 3, Distributeur Automatique de Billets (DAB)
 actor Client "c : Client"
 participant DAB "dab : DAB"
 participant GB ": GroupementBanques"
@@ -814,12 +814,12 @@ DAB --> Client : delivrerBillets()`,
     },
     'td4-ex1-boite': {
       id: 'td4-ex1-boite',
-      title: 'TD 4 · Exo 1 — Boîte automatique',
+      title: 'TD 4 · Exo 1, Boîte automatique',
       expectedType: 'state',
       official: false,
       starter: `type: state
 dir: LR
-title: TD4 Exo 1 — Boîte de vitesses automatique
+title: TD4 Exo 1, Boîte de vitesses automatique
 state N "N · Point mort" [accent]
   initial: true
 state P "P · Parking"
@@ -830,7 +830,7 @@ N -> P : enclencherP
 P -> N : pointMort`,
       solution: `type: state
 dir: LR
-title: TD4 Exo 1 — Boîte de vitesses automatique
+title: TD4 Exo 1, Boîte de vitesses automatique
 state P "P · Parking" [muted]
 state N "N · Point mort" [accent]
   initial: true
@@ -861,12 +861,12 @@ V2 -> V1 : decelerer`,
     },
     'td4-ex2-contrat': {
       id: 'td4-ex2-contrat',
-      title: 'TD 4 · Exo 2 — Contrat',
+      title: 'TD 4 · Exo 2, Contrat',
       expectedType: 'state',
       official: false,
       starter: `type: state
 dir: LR
-title: TD4 Exo 2 — Élaboration d'un contrat
+title: TD4 Exo 2, Élaboration d'un contrat
 state Projet "Projet de contrat" [accent]
   initial: true
 state PreAccord "Pré-accord"
@@ -875,7 +875,7 @@ state PreAccord "Pré-accord"
 Projet -> PreAccord : accepterInformellement`,
       solution: `type: state
 dir: LR
-title: TD4 Exo 2 — Élaboration d'un contrat
+title: TD4 Exo 2, Élaboration d'un contrat
 state Projet "Projet de contrat" [accent]
   initial: true
   on reviser / modifierTermes()
@@ -906,12 +906,12 @@ Exec -> Expire : finExecution`,
     },
     'td4-ex3-montre': {
       id: 'td4-ex3-montre',
-      title: 'TD 4 · Exo 3 — Montre digitale',
+      title: 'TD 4 · Exo 3, Montre digitale',
       expectedType: 'state',
       official: false,
       starter: `type: state
 dir: LR
-title: TD4 Exo 3 — Montre digitale
+title: TD4 Exo 3, Montre digitale
 state Affichage "Affichage Heure" [accent]
   initial: true
 composite Chrono "Mode Chronomètre" [green]
@@ -925,7 +925,7 @@ Affichage -> H : mode()
 ChStop -> ChRun : s-s() / start()`,
       solution: `type: state
 dir: LR
-title: TD4 Exo 3 — Montre digitale
+title: TD4 Exo 3, Montre digitale
 state Affichage "Affichage Heure" [accent]
   initial: true
   do / afficher(temps.toString())
@@ -968,12 +968,12 @@ RegS -> Affichage : mode()`,
     },
     'tp4-document': {
       id: 'tp4-document',
-      title: 'TP 4 — Document bibliothèque',
+      title: 'TP 4, Document bibliothèque',
       expectedType: 'state',
       official: false,
       starter: `type: state
 dir: LR
-title: TP 4 — Vie d'un Document en bibliothèque
+title: TP 4, Vie d'un Document en bibliothèque
 decision initChoice
 state Dispo "Disponible" [green]
 state HorsPret "Hors-prêt" [amber]
@@ -983,7 +983,7 @@ initChoice -> Dispo : [nbExemplaires > 1]
 initChoice -> HorsPret : [nbExemplaires == 1]`,
       solution: `type: state
 dir: LR
-title: TP 4 — Vie d'un Document en bibliothèque
+title: TP 4, Vie d'un Document en bibliothèque
 decision initChoice
 state Dispo "Disponible" [green]
 state HorsPret "Hors-prêt" [amber]
@@ -1017,11 +1017,11 @@ AEnlever -> Retire : retirerBase()`,
     },
     'tp5-atelier': {
       id: 'tp5-atelier',
-      title: 'TP 5 — Atelier réparation',
+      title: 'TP 5, Atelier réparation',
       expectedType: 'activity',
       official: false,
       starter: `type: activity
-title: TP 5 — Traitement d'une réparation automobile
+title: TP 5, Traitement d'une réparation automobile
 lane chef "Chef d'atelier"
   start
   action ouvrir "Saisir fiche de réparation" [accent]
@@ -1032,7 +1032,7 @@ lane meca "Mécanicien"
 start -> ouvrir
 ouvrir -> reparer`,
       solution: `type: activity
-title: TP 5 — Traitement d'une réparation automobile
+title: TP 5, Traitement d'une réparation automobile
 lane chef "Chef d'atelier"
   start
   action ouvrir "Saisir fiche de réparation" [accent]

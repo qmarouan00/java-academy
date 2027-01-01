@@ -63,6 +63,11 @@ SHOW CREATE TABLE ETUDIANT;
 
 :::astuce Outils de TP
 En environnement local de TP, **MySQL Installer**, **XAMPP** ou **WAMP** démarrent \`mysqld\` et offrent **phpMyAdmin** ou **MySQL Workbench** pour inspecter facilement les tables de \`DBFSTetouan\`.
+:::
+
+:::source Support officiel · CH4 Serveur de Base de Données (Diapos 5 & 30)
+- assets/java/cours/ch4-p05-serveur-bdd.webp | Diapo 5 : Architecture serveur de base de données MySQL
+- assets/java/cours/ch4-p30-manipulation.webp | Diapo 30 : Manipulation et requêtes SQL de base
 :::`,
       examples: [
         {
@@ -807,6 +812,10 @@ CREATE TABLE Connect (
 
 :::exam Astuce d’examen pour l’ordre de suppression (DROP / DELETE)
 L’ordre de suppression est l’**inverse exact** de l’ordre de création : pour supprimer une filière au TD 4 Q4, on supprime d’abord dans \`NOTE\`, puis dans \`MODULE\`, et enfin dans \`FILIERE\`.
+:::
+
+:::source Énoncé officiel · TD 3 Java (BDD & JDBC)
+- assets/java/tds/td3-java.webp | Feuille officielle du TD N°3 Java (Base de données & JDBC)
 :::`,
       examples: [
         {

@@ -21,7 +21,21 @@ window.BDD_CHAPTERS.push({
   - \`ON DELETE CASCADE\` : supprime automatiquement les lignes enfants associées.
   - \`ON DELETE SET NULL\` : met la FK enfant à \`NULL\`.
 
-## Exemple LDD complet
+## Familles d'instructions SQL & Exemple LDD
+
+:::diagram
+type: tree
+title: Sous-langages SQL (LDD, LMD, LCD, LCT)
+root "Langage SQL" [accent]
+  child "LDD (Structure)" [green]
+    child "CREATE · ALTER · DROP · TRUNCATE"
+  child "LMD (Données)" [amber]
+    child "SELECT · INSERT · UPDATE · DELETE"
+  child "LCD (Droits)" [teal]
+    child "GRANT · REVOKE · CREATE USER"
+  child "LCT (Transactions)" [slate]
+    child "START TRANSACTION · COMMIT · ROLLBACK"
+:::
 
 \`\`\`sql
 CREATE TABLE departements (
@@ -44,6 +58,12 @@ CREATE TABLE employes (
 
 :::exam À retenir pour l’examen
 Savoir distinguer précisément \`ON UPDATE CASCADE\` (propagation d’une modification de PK vers les FK) et \`ON DELETE RESTRICT\` (blocage de la suppression pour éviter les enregistrements orphelins).
+:::
+
+:::source Support officiel · Chapitre 3 : LDD, InnoDB & Clés étrangères (Diapos 10 & 22)
+- assets/bdd/cours/ch3-p10-innodb.webp | Diapo 10 : Choix du moteur de stockage MySQL (InnoDB vs MyISAM)
+- assets/bdd/cours/ch3-p22-foreign-key.webp | Diapo 22 : Syntaxe complète des contraintes FOREIGN KEY
+- assets/bdd/tds/tp1-sql.webp | TP 1 Officiel : Opérations SQL de base sur la base Entreprise
 :::`,
       dataset: 'entreprise',
       sampleQuery: 'SELECT name, sql FROM sqlite_master WHERE type = \'table\';'
@@ -108,6 +128,12 @@ ORDER BY salaire_moyen DESC;
 - **\`WHERE\` vs \`HAVING\`** : impossible d’écrire \`WHERE COUNT(*) > 2\` : les fonctions d’agrégation vont toujours dans \`HAVING\`.
 - **\`NULL\`** : ne jamais tester \`col = NULL\` ; utiliser \`col IS NULL\` ou \`col IS NOT NULL\`.
 - **\`UPDATE\` / \`DELETE\` sans \`WHERE\`** : modifie ou vide **toute** la table !
+:::
+
+:::source Support officiel · Chapitre 3 : SELECT & Jointures SQL (Diapos 54, 96 & 101)
+- assets/bdd/cours/ch3-p54-select.webp | Diapo 54 : Options complètes d’une requête SELECT
+- assets/bdd/cours/ch3-p96-inner-join.webp | Diapo 96 : Fonctionnement de INNER JOIN
+- assets/bdd/cours/ch3-p101-left-join.webp | Diapo 101 : Fonctionnement de LEFT JOIN (jointure externe gauche)
 :::`,
       dataset: 'entreprise',
       sampleQuery: 'SELECT d.nom AS departement,\n       COUNT(e.id_emp) AS effectif,\n       ROUND(AVG(e.salaire), 2) AS salaire_moyen\nFROM departements d\nLEFT JOIN employes e ON d.id_dept = e.id_dept\nGROUP BY d.id_dept, d.nom\nORDER BY salaire_moyen DESC;'
@@ -139,7 +165,12 @@ CREATE USER 'analyste'@'localhost' IDENTIFIED BY 'Bda2026!';
 GRANT SELECT ON boutique.* TO 'analyste'@'localhost';
 REVOKE UPDATE, DELETE ON boutique.* FROM 'analyste'@'localhost';
 FLUSH PRIVILEGES;
-\`\`\``,
+\`\`\`
+
+:::source Support officiel · Chapitre 3 : Vues & Administration GRANT/REVOKE (Vues p.70 & Admin p.2)
+- assets/bdd/cours/ch3-p70-vues.webp | Diapo 70 : Définition et intérêt des vues SQL (CREATE VIEW)
+- assets/bdd/cours/ch3-p02-grant.webp | Diapo 2 (Admin) : Gestion des privilèges utilisateurs avec GRANT
+:::`,
       dataset: 'entreprise',
       sampleQuery: 'SELECT nom, prenom, poste, salaire\nFROM employes\nWHERE salaire > (SELECT AVG(salaire) FROM employes)\nORDER BY salaire DESC;'
     }

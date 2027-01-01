@@ -22,12 +22,12 @@
     const styles = getComputedStyle(document.documentElement);
     const hex = function (name, fallback) { return cssHex(styles, name, fallback); };
 
-    const surface = hex('--surface', '11141b');
-    const elevated = hex('--surface-elevated', '181c26');
+    const surface = hex('--surface', '2a2a2a');
+    const elevated = hex('--surface-elevated', '343434');
     const text = hex('--text', 'eceff4');
     const secondary = hex('--text-secondary', '9ea8b8');
     const muted = hex('--text-muted', '7d8799');
-    const accent = hex('--accent', '4f8ef7');
+    const accent = hex('--accent', '7aa7ff');
     const colorEnabled = document.documentElement.dataset.codeColor !== 'off';
     const kw = colorEnabled ? hex('--tok-kw', accent) : text;
     const type = colorEnabled ? hex('--tok-type', secondary) : text;

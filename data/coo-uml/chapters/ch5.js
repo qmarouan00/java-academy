@@ -33,7 +33,7 @@ window.UML_CHAPTERS.push({
 :::diagram
 type: state
 dir: LR
-title: Automate à états finis — Objet Livre
+title: Automate à états finis, Objet Livre
 state Disponible "Disponible" [green]
   initial: true
 state Emprunte "Emprunté" [amber]
@@ -47,8 +47,12 @@ etatRetour -> EnReparation : [else]
 EnReparation -> Disponible : reparationTerminee()
 :::
 
-:::piege Piège classique — Transition réflexive vs transition interne
+:::piege Piège classique, Transition réflexive vs transition interne
 Une **transition propre** (flèche externe d’un état vers lui-même) fait **quitter puis réintégrer** l’état : elle exécute donc \`exit/\` puis \`entry/\` ! Une **transition interne** (\`on evt / action\` écrite dans le compartiment interne) **ne change pas d’état** et ne déclenche ni \`exit/\` ni \`entry/\`.
+:::
+
+:::source Support officiel · Chapitre 5 : Les 4 types d’événements (Diapo 16)
+- assets/uml/cours/ch5-p16-evenements.webp | Diapo 16 : Les 4 types d’événements UML (signal, appel, changement, temporel)
 :::`,
       sampleUml: `type: state
 dir: LR
@@ -81,7 +85,7 @@ Allumee -> Eteinte : after(2 min)`
 :::diagram
 type: state
 dir: LR
-title: Transitions internes — État En cours de paiement
+title: Transitions internes, État En cours de paiement
 state Cree "Créée" [muted]
   initial: true
 state Paiement "En cours de paiement" [accent]
@@ -99,6 +103,11 @@ Paiement -> Validee : paiementAccepte() / emettreFacture()
 :::exam À retenir pour l’examen
 Ordre d’exécution exact lors d’un passage \`État1 → État2\` par une transition \`evt / actionT\` :
 1. Interruption de \`do/\` de \`État1\` (si en cours) → 2. \`exit/\` de \`État1\` → 3. \`actionT\` sur la transition → 4. \`entry/\` de \`État2\` → 5. Démarrage de \`do/\` de \`État2\`.
+:::
+
+:::source Support officiel · Chapitre 5 : Actions, activités & Exemple Panier (Diapos 25 & 31)
+- assets/uml/cours/ch5-p25-actions.webp | Diapo 25 : Les 6 façons d’associer une action/activité (entry/do/exit/on)
+- assets/uml/cours/ch5-p31-panier.webp | Diapo 31 : Exemple complet : cycle de vie de l’objet Panier
 :::`,
       sampleUml: `type: state
 dir: LR
@@ -158,6 +167,11 @@ Pause -> H : reprendre()
 :::exam À retenir pour l’examen
 - **Démarche de construction** : (1) repérer les classes à comportement temporel significatif → (2) lister leurs états → (3) identifier événements et gardes → (4) tracer l’automate → (5) simplifier avec points de décision et états composites.
 - Vérifiez toujours qu’aucun état (sauf initial/final) n’est un cul-de-sac : chaque état intermédiaire doit avoir au moins une transition entrante et une transition sortante.
+:::
+
+:::source Support officiel · Chapitre 5 : États composites & TD4 (Diapo 46 + TD4)
+- assets/uml/cours/ch5-p46-composite.webp | Diapo 46 : État composite concurrent (régions orthogonales)
+- assets/uml/tds/td4-enonce.webp | TD 4 Officiel : Diagrammes d’états-transitions & activités
 :::`,
       sampleUml: `type: state
 dir: LR

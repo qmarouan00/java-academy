@@ -44,6 +44,11 @@ CALL demo_variables();
 
 :::piege Piège classique
 En MySQL, toutes les instructions \`DECLARE\` (variables, conditions, curseurs, handlers) doivent impérativement figurer **au début du bloc \`BEGIN\`**, dans cet ordre précis : **1. Variables → 2. Curseurs → 3. Handlers**.
+:::
+
+:::source Support officiel · Chapitre 4 : Blocs procéduraux & Variables MySQL (Diapos 5 & 11)
+- assets/bdd/cours/ch4-p05-bloc.webp | Diapo 5 : Structure générale d’un bloc BEGIN ... END
+- assets/bdd/cours/ch4-p11-variables.webp | Diapo 11 : Déclaration des variables scalaires locales (DECLARE)
 :::`,
       dataset: 'entreprise'
     },
@@ -83,7 +88,12 @@ BEGIN
   END IF;
 END$$
 DELIMITER ;
-\`\`\``,
+\`\`\`
+
+:::source Support officiel · Chapitre 4 : Structures conditionnelles & boucles (Diapos 21 & 25)
+- assets/bdd/cours/ch4-p21-if.webp | Diapo 21 : Structure conditionnelle IF / ELSEIF / ELSE / END IF
+- assets/bdd/cours/ch4-p25-while.webp | Diapo 25 : Boucle répétitive WHILE ... DO ... END WHILE
+:::`,
       dataset: 'entreprise',
       sampleQuery: "SELECT nom, prenom, salaire,\n       CASE\n         WHEN salaire >= 14000 THEN 'Senior / Direction'\n         WHEN salaire >= 8000 THEN 'Confirmé'\n         ELSE 'Junior'\n       END AS categorie\nFROM employes\nORDER BY salaire DESC;"
     }

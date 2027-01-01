@@ -25,7 +25,7 @@ La vente d’un voyage est accomplie par l’établissement d’une **facture**.
 
 :::diagram
 type: usecase
-title: Correction officielle — TP1 (Agence de voyage)
+title: Correction officielle, TP1 (Agence de voyage)
 system "Application de gestion des voyages"
 actor Agence [primary]
 uc vendre "Vendre un voyage" [accent]
@@ -76,7 +76,7 @@ detail ..> facture : «extend : si demandé»
 
 :::diagram
 type: class
-title: Correction officielle — TP2 (Projets 2IDL)
+title: Correction officielle, TP2 (Projets 2IDL)
 class Projet [accent]
   - nom : String
   - semestre : String
@@ -132,7 +132,7 @@ Aucun corrigé PDF officiel n’est fourni pour le TP 3 dans l’archive du modu
 
 :::diagram
 type: sequence
-title: Proposition non officielle — TP3 (Scénario nominal DAB)
+title: Proposition non officielle, TP3 (Scénario nominal DAB)
 actor Client "c : Client"
 participant DAB "dab : DAB"
 participant GB ": GroupementBanques"
@@ -184,7 +184,7 @@ Aucun corrigé PDF officiel n’est fourni pour le TP 4 dans l’archive du modu
 :::diagram
 type: state
 dir: LR
-title: Proposition non officielle — TP4 (Cycle d'un Document)
+title: Proposition non officielle, TP4 (Cycle d'un Document)
 decision initChoice
 state Dispo "Disponible" [green]
 state HorsPret "Hors-prêt" [amber]
@@ -234,7 +234,7 @@ Aucun corrigé PDF officiel n’est fourni pour le TP 5 dans l’archive du modu
 
 :::diagram
 type: activity
-title: Proposition non officielle — TP5 (Atelier de réparation)
+title: Proposition non officielle, TP5 (Atelier de réparation)
 lane chef "Chef d'atelier"
   start
   action ouvrir "Saisir fiche de réparation" [accent]

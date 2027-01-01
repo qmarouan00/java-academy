@@ -377,6 +377,322 @@
     return '<p>' + esc(String(md || '')) + '</p>';
   }
 
+  /* -------------- Indexation du cours & liens directs IA (#goto) ----------- */
+  function slugifyHeading(str) {
+    return String(str || '')
+      .replace(/\$[^$]*\$/g, ' ')
+      .replace(/[*_`]/g, '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
+  }
+
+  function normTokens(str) {
+    const stop = {
+      le: 1, la: 1, les: 1, un: 1, une: 1, des: 1, de: 1, du: 1, au: 1, aux: 1,
+      et: 1, ou: 1, ouest: 1, est: 1, sont: 1, dans: 1, sur: 1, pour: 1, par: 1,
+      avec: 1, sans: 1, que: 1, qui: 1, quoi: 1, quel: 1, quelle: 1, quels: 1,
+      ce: 1, cet: 1, cette: 1, ces: 1, mon: 1, ma: 1, mes: 1, se: 1, trouve: 1,
+      where: 1, is: 1, are: 1, the: 1, in: 1, of: 1, to: 1, for: 1, this: 1, that: 1,
+      part: 1, located: 1, show: 1, me: 1, find: 1, link: 1, snapshot: 1, capture: 1,
+      extrait: 1, pdf: 1, slide: 1, diapo: 1, page: 1, cours: 1, module: 1, chapitre: 1
+    };
+    return String(str || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().split(/[^a-z0-9]+/)
+      .filter(function (w) { return w.length >= 2 && !stop[w]; });
+  }
+
+  function buildCourseNavIndex() {
+    const course = Array.isArray(JA.COURSE) ? JA.COURSE : [];
+    const topics = [];
+    const headings = [];
+    const snapshots = [];
+
+    course.forEach(function (ch) {
+      (ch.topics || []).forEach(function (t) {
+        topics.push({
+          chapterId: ch.id,
+          chapterNum: ch.number,
+          chapterTitle: ch.title || '',
+          topicId: t.id,
+          topicTitle: t.title || ''
+        });
+        const lines = String(t.content || '').replace(/\r\n?/g, '\n').split('\n');
+        let inSource = false;
+        let sourceTitle = '';
+        for (let i = 0; i < lines.length; i++) {
+          const tr = lines[i].trim();
+          const srcOpen = tr.match(/^:::\s*source(?:\s+(.*))?$/i);
+          if (srcOpen) {
+            inSource = true;
+            sourceTitle = (srcOpen[1] || 'Extrait PDF').trim();
+            continue;
+          }
+          if (inSource) {
+            if (/^:::\s*$/.test(tr)) {
+              inSource = false;
+              sourceTitle = '';
+              continue;
+            }
+            const imgM = tr.match(/^[-*]?\s*(assets\/[^\s|]+)(?:\s*\|\s*(.*))?$/);
+            if (imgM) {
+              snapshots.push({
+                chapterId: ch.id,
+                chapterNum: ch.number,
+                topicId: t.id,
+                topicTitle: t.title || '',
+                sourceTitle: sourceTitle,
+                src: imgM[1].trim(),
+                caption: (imgM[2] || '').trim()
+              });
+            }
+            continue;
+          }
+          const hm = tr.match(/^(#{2,3})\s+(.*)$/);
+          if (hm) {
+            const rawH = hm[2].replace(/\s+#+\s*$/, '').trim();
+            const cleanH = rawH.replace(/[*_`]/g, '').trim();
+            const slug = slugifyHeading(rawH);
+            if (slug && !/^l-essentiel$/i.test(slug)) {
+              headings.push({
+                chapterId: ch.id,
+                chapterNum: ch.number,
+                topicId: t.id,
+                topicTitle: t.title || '',
+                heading: cleanH,
+                slug: slug
+              });
+            }
+          }
+        }
+      });
+    });
+
+    return { topics: topics, headings: headings, snapshots: snapshots };
+  }
+
+  function buildCourseMapForPrompt(question, selectedText) {
+    if (JA.env && typeof JA.env.isFlagEnabled === 'function' && !JA.env.isFlagEnabled('aiDeepLinks')) {
+      return '';
+    }
+    const idx = buildCourseNavIndex();
+    if (!idx.topics.length) return '';
+
+    const qTokens = normTokens(String(question || '') + ' ' + String(selectedText || '').slice(0, 200));
+    const curCh = JA.currentChapter && JA.currentChapter();
+    const curChId = curCh ? curCh.id : '';
+
+    function scoreText(haystack, sameCh) {
+      const h = String(haystack || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      let sc = sameCh ? 0.5 : 0;
+      for (let i = 0; i < qTokens.length; i++) {
+        if (h.indexOf(qTokens[i]) !== -1) sc += (qTokens[i].length >= 5 ? 3 : 2);
+      }
+      return sc;
+    }
+
+    const lines = [];
+    lines.push('Sujets du module actif (' + (aiConfig.defaultTitle || aiConfig.subject) + ') :');
+    idx.topics.forEach(function (t) {
+      lines.push('- CH' + t.chapterNum + ' | #goto:topic=' + t.topicId + ' | ' + t.topicTitle.slice(0, 72));
+    });
+
+    const rankedHeadings = idx.headings
+      .map(function (h) {
+        return { item: h, score: scoreText(h.heading + ' ' + h.topicTitle, h.chapterId === curChId) };
+      })
+      .sort(function (a, b) { return b.score - a.score; })
+      .slice(0, 14);
+
+    if (rankedHeadings.length) {
+      lines.push('\nSections pertinentes :');
+      rankedHeadings.forEach(function (r) {
+        const h = r.item;
+        lines.push('- CH' + h.chapterNum + ' | #goto:topic=' + h.topicId + '&heading=' + h.slug + ' | ' + h.heading.slice(0, 76));
+      });
+    }
+
+    const rankedSnaps = idx.snapshots
+      .map(function (s) {
+        return { item: s, score: scoreText(s.caption + ' ' + s.sourceTitle + ' ' + s.topicTitle + ' ' + s.src, s.chapterId === curChId) };
+      })
+      .sort(function (a, b) { return b.score - a.score; })
+      .slice(0, 16);
+
+    if (rankedSnaps.length) {
+      lines.push('\nExtraits / Captures PDF officiels (cliquer ouvre la capture) :');
+      rankedSnaps.forEach(function (r) {
+        const s = r.item;
+        lines.push('- CH' + s.chapterNum + ' | #goto:topic=' + s.topicId + '&snapshot=' + s.src + ' | ' + (s.caption || s.sourceTitle).slice(0, 84));
+      });
+    }
+
+    lines.push('\nAutres modules de la plateforme : java.html (Java Avancé), coo-uml.html (COO en UML), base-de-donnees.html (Bases de Données), recherche-operationnelle.html (Recherche Opérationnelle).');
+    return lines.join('\n').slice(0, 4200);
+  }
+
+  function flashJumpEl(el) {
+    if (!el) return;
+    el.classList.remove('is-jump-highlight');
+    void el.offsetWidth;
+    el.classList.add('is-jump-highlight');
+    setTimeout(function () { el.classList.remove('is-jump-highlight'); }, 2200);
+  }
+
+  function scrollIntoCoursePane(el) {
+    if (!el) return;
+    const scroller = JA.$('#course-scroll');
+    if (scroller && scroller.contains(el)) {
+      const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 88;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    } else if (typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function parseGotoHash(rawHref) {
+    const str = String(rawHref || '').trim();
+    const idx = str.indexOf('#goto:');
+    if (idx === -1) return null;
+    const pagePart = str.slice(0, idx).trim();
+    const queryStr = str.slice(idx + 6).replace(/&amp;/g, '&');
+    const params = {};
+    queryStr.split('&').forEach(function (pair) {
+      const eq = pair.indexOf('=');
+      if (eq === -1) return;
+      const k = pair.slice(0, eq).trim().toLowerCase();
+      let v = pair.slice(eq + 1).trim();
+      try { v = decodeURIComponent(v); } catch (_e) { /* keep raw */ }
+      if (k && v) params[k] = v;
+    });
+    return { page: pagePart, params: params };
+  }
+
+  function navigateJump(rawHref) {
+    const parsed = parseGotoHash(rawHref);
+    if (!parsed) return false;
+    const curPage = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    if (parsed.page && parsed.page.toLowerCase() !== curPage) {
+      if (JA.track) JA.track('ai.jump', 'cross-module', { meta: parsed.page + ':' + (parsed.params.topic || '') });
+      window.location.href = parsed.page + '#goto:' + Object.keys(parsed.params).map(function (k) {
+        return k + '=' + encodeURIComponent(parsed.params[k]);
+      }).join('&');
+      return true;
+    }
+
+    const p = parsed.params;
+    const course = Array.isArray(JA.COURSE) ? JA.COURSE : [];
+    let targetCh = null;
+    let targetTopic = null;
+
+    if (p.topic) {
+      for (let i = 0; i < course.length; i++) {
+        const found = (course[i].topics || []).find(function (t) { return t.id === p.topic; });
+        if (found) {
+          targetCh = course[i];
+          targetTopic = found;
+          break;
+        }
+      }
+    }
+    if (!targetTopic && p.snapshot) {
+      const snapBase = p.snapshot.split('/').pop();
+      for (let i = 0; i < course.length; i++) {
+        const found = (course[i].topics || []).find(function (t) {
+          return String(t.content || '').indexOf(p.snapshot) !== -1 || (snapBase && String(t.content || '').indexOf(snapBase) !== -1);
+        });
+        if (found) {
+          targetCh = course[i];
+          targetTopic = found;
+          break;
+        }
+      }
+    }
+    if (!targetCh && p.chapter) {
+      targetCh = course.find(function (c) { return c.id === p.chapter || String(c.number) === p.chapter; }) || null;
+      if (targetCh && targetCh.topics && targetCh.topics.length) targetTopic = targetCh.topics[0];
+    }
+
+    if (!targetCh || !targetTopic) {
+      if (JA.toast) JA.toast('Section introuvable dans ce module.');
+      return false;
+    }
+
+    const kind = p.snapshot ? 'snapshot' : (p.heading ? 'heading' : 'topic');
+    if (JA.track) {
+      JA.track('ai.jump', kind, {
+        meta: targetTopic.id + (p.snapshot ? ('|' + p.snapshot.split('/').pop()) : (p.heading ? ('#' + p.heading) : ''))
+      });
+    }
+
+    if (typeof JA.navigateTo === 'function') {
+      JA.navigateTo(targetCh.id, targetTopic.id, { instant: true });
+    }
+    if (JA.state && JA.state.revisionMode && (p.heading || p.snapshot) && typeof JA.setRevisionMode === 'function') {
+      JA.setRevisionMode(false);
+    }
+    if ((p.heading || p.snapshot) && typeof JA.setTopicDeepExpanded === 'function') {
+      JA.setTopicDeepExpanded(targetTopic.id, true);
+    }
+
+    // Clear floating zoom or mobile overlay so the student immediately sees the target
+    if (isZoomed) {
+      isZoomed = false;
+      syncPlacement();
+    }
+    if (isMobile() && isOpen) {
+      closePanel();
+    }
+    hideQuickPopup();
+
+    setTimeout(function () {
+      const sec = document.getElementById('topic-' + targetTopic.id) || document;
+      if (p.snapshot) {
+        const snapBase = p.snapshot.split('/').pop();
+        const triggers = Array.from(sec.querySelectorAll('[data-ro-zoom-img]'));
+        const matchBtn = triggers.find(function (b) {
+          const v = b.getAttribute('data-ro-zoom-img') || '';
+          return v === p.snapshot || (snapBase && v.endsWith('/' + snapBase));
+        });
+        if (matchBtn) {
+          const det = matchBtn.closest('details.ro-source-block');
+          if (det) det.open = true;
+          const card = matchBtn.closest('.ro-slide-card') || matchBtn;
+          scrollIntoCoursePane(card);
+          flashJumpEl(card);
+          setTimeout(function () { matchBtn.click(); }, 220);
+          return;
+        }
+      }
+
+      if (p.heading) {
+        const want = slugifyHeading(p.heading);
+        const hs = Array.from(sec.querySelectorAll('h2, h3, h4'));
+        let matchH = hs.find(function (h) { return (h.getAttribute('data-heading-slug') || '') === want; });
+        if (!matchH) {
+          matchH = hs.find(function (h) {
+            const sl = h.getAttribute('data-heading-slug') || slugifyHeading(h.textContent);
+            return sl.indexOf(want) !== -1 || want.indexOf(sl) !== -1;
+          });
+        }
+        if (matchH) {
+          const det = matchH.closest('details');
+          if (det) det.open = true;
+          scrollIntoCoursePane(matchH);
+          flashJumpEl(matchH);
+          return;
+        }
+      }
+
+      if (sec && sec !== document) {
+        scrollIntoCoursePane(sec);
+        flashJumpEl(sec);
+      }
+    }, 120);
+
+    return true;
+  }
+
   function setContext(text) {
     activeContext = String(text || '').trim();
     if (!els || !els.contextWrap || !els.contextText) return;
@@ -420,6 +736,7 @@
       return '<div class="ai-msg is-assistant ai-prose">' + renderMarkdown(msg.text, { streaming: Boolean(msg.streaming) }) + '</div>';
     }).join('');
 
+    if (JA.RO && JA.RO.hydrateKatex) JA.RO.hydrateKatex(els.messages);
     els.messages.scrollTop = els.messages.scrollHeight;
   }
 
@@ -586,11 +903,24 @@
   async function requestDirectGroq(payload, apiKey, signal) {
     const chosenModel = (els && els.modelSelect && els.modelSelect.value) || getSavedModel() || DEFAULT_MODEL;
     const subjectLabel = aiConfig.defaultTitle || 'Java Academy';
+    const isRo = aiConfig.subject === 'recherche-operationnelle';
     const lesson = currentLessonLabel();
-    const systemPrompt =
-      'Tu es un tuteur pédagogique concis et précis pour ' + subjectLabel +
-      (lesson ? ' (leçon active : ' + lesson + ')' : '') +
-      '. Réponds en français, utilise Markdown clair et des exemples courts et exacts.';
+    const navContract = payload.courseMap
+      ? ('\n\nLIENS DIRECTS VERS LE COURS & CAPTURES PDF :\n' +
+        'Lorsque l’étudiant demande où se trouve une notion, un chapitre, un TD/examen ou une capture/extrait PDF (ou lorsqu’un renvoi direct aide), insère des liens Markdown courts en reprenant EXACTEMENT les cibles `#goto:...` listées ci-dessous :\n' +
+        '- Section : `[CHx · Titre court](#goto:topic=...)`\n' +
+        '- Capture PDF : `[Extrait · Diapo/Page](#goto:topic=...&snapshot=assets/...)`\n' +
+        'N’invente jamais d’identifiant ni de chemin absent de la carte.\n\n[CARTE DU COURS]\n' + payload.courseMap)
+      : '';
+    const systemPrompt = (isRo
+      ? ('Tu es un professeur rigoureux de Recherche Opérationnelle (SMI-S5, FS Tétouan)' +
+        (lesson ? ' (leçon active : ' + lesson + ')' : '') +
+        '. Tu maîtrises la Programmation Linéaire, la méthode graphique, la forme standard, le Simplexe en tableau (convention -Z + c^T x = 0), le Grand M, la Dualité, les écarts complémentaires, la PLNE (Branch & Bound) et la Théorie des Graphes (Dijkstra, Bellman-Ford, Kruskal). ' +
+        'Vérifie systématiquement chaque calcul arithmétique, fraction, signe, ratio et contrainte étape par étape avant de conclure. ' +
+        'Écris toutes les formules mathématiques en LaTeX propre avec $...$ (en ligne) et $$...$$ (centré). N’utilise jamais de tirets cadratins ni de double tiret "--", ni de dessins ASCII.')
+      : ('Tu es un tuteur pédagogique concis et précis pour ' + subjectLabel +
+        (lesson ? ' (leçon active : ' + lesson + ')' : '') +
+        '. Réponds en français, utilise Markdown clair et des exemples courts et exacts. N’utilise pas de tirets cadratins.')) + navContract;
     const messages = [{ role: 'system', content: systemPrompt }];
     (payload.history || []).slice(-12).forEach(function (m) {
       if (m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string') {
@@ -613,8 +943,8 @@
       body: JSON.stringify({
         model: chosenModel,
         messages: messages,
-        temperature: 0.3,
-        max_tokens: 1800,
+        temperature: isRo ? 0.15 : 0.3,
+        max_tokens: isRo ? 2200 : 1800,
         stream: useStream
       })
     });
@@ -738,12 +1068,14 @@
     try {
       const modelMode = getSavedModelMode();
       const apiKey = els && els.keyInput ? els.keyInput.value.trim() : getSavedKey();
+      const courseMap = buildCourseMapForPrompt(payload.question || '', payload.selectedText || '');
+      const enrichedPayload = Object.assign({}, payload, { courseMap: courseMap });
       const canTryProxy = !(JA.env && JA.env.state && JA.env.state.probed && !JA.env.state.aiProxyApi);
       if (!canTryProxy) {
         if (!apiKey) {
           throw new Error('Mode hébergé : ajoutez votre clé API Groq gratuite (console.groq.com) dans les réglages du tuteur IA.');
         }
-        return await requestDirectGroq(payload, apiKey, controller.signal);
+        return await requestDirectGroq(enrichedPayload, apiKey, controller.signal);
       }
 
       const askUrl = JA.env && JA.env.apiUrl ? JA.env.apiUrl('/api/ask') : '/api/ask';
@@ -756,6 +1088,7 @@
           question: payload.question || '',
           lessonTitle: currentLessonLabel(),
           subject: aiConfig.subject || 'java-academy',
+          courseMap: courseMap,
           history: payload.history || [],
           stream: Boolean(payload.onDelta),
           apiKey: apiKey,
@@ -769,7 +1102,7 @@
         if (!apiKey) {
           throw new Error('Mode hébergé : ajoutez votre clé API Groq gratuite (console.groq.com) dans les réglages du tuteur IA.');
         }
-        return await requestDirectGroq(payload, apiKey, controller.signal);
+        return await requestDirectGroq(enrichedPayload, apiKey, controller.signal);
       }
 
       const contentType = String(res.headers.get('content-type') || '').toLowerCase();
@@ -879,6 +1212,7 @@
         history: []
       });
       els.quickAnswer.innerHTML = renderMarkdown(answer, { streaming: false });
+      if (JA.RO && JA.RO.hydrateKatex) JA.RO.hydrateKatex(els.quickAnswer);
       clampQuickPopup();
 
       chatHistory.push({ role: 'user', text: q, quote: selectionSnapshot });
@@ -937,6 +1271,7 @@
       rafPending = false;
       if (!latestPartial) return;
       streamingEl.innerHTML = renderMarkdown(latestPartial, { streaming: true });
+      if (JA.RO && JA.RO.hydrateKatex) JA.RO.hydrateKatex(streamingEl);
       els.messages.scrollTop = els.messages.scrollHeight;
     }
 
@@ -1037,10 +1372,19 @@
 
   /* ------------------------- Copie de code & Zoom -------------------------- */
   function handleCopyClick(event) {
+    const jumpLink = event.target.closest('a[data-ai-jump]');
+    if (jumpLink) {
+      const href = jumpLink.getAttribute('data-ai-jump') || jumpLink.getAttribute('href') || '';
+      if (href && navigateJump(href)) {
+        event.preventDefault();
+        return;
+      }
+    }
+
     const zoomBtn = event.target.closest('[data-diagram-zoom]');
     if (zoomBtn) {
       const dBlock = zoomBtn.closest('.diagram-block');
-      const svg = dBlock ? dBlock.querySelector('svg.diagram-svg') : null;
+      const svg = dBlock ? dBlock.querySelector('svg.diagram-svg, svg.ro-svg') : null;
       const titleEl = dBlock ? dBlock.querySelector('.diagram-title') : null;
       if (svg) openDiagramZoom(svg.outerHTML, titleEl ? titleEl.textContent : 'Schéma');
       return;
@@ -1322,16 +1666,38 @@
       });
     }
 
+    // Extraction propre du texte sélectionné (convertit KaTeX en LaTeX lisible au lieu du doublon MathML)
+    function extractSelectionText(sel, range) {
+      try {
+        const frag = range.cloneContents();
+        const katexNodes = frag.querySelectorAll('.katex, .ro-math[data-tex]');
+        if (katexNodes.length) {
+          katexNodes.forEach(function (node) {
+            const ann = node.querySelector('annotation[encoding="application/x-tex"]');
+            const tex = (ann && ann.textContent) || node.getAttribute('data-tex') || '';
+            if (tex) {
+              const isDisp = node.classList.contains('is-display') || Boolean(node.closest('.katex-display'));
+              const repl = document.createTextNode(isDisp ? (' $$' + tex.trim() + '$$ ') : (' $' + tex.trim() + '$ '));
+              node.replaceWith(repl);
+            }
+          });
+          const cleaned = (frag.textContent || '').replace(/[ \t]{2,}/g, ' ').trim();
+          if (cleaned) return cleaned;
+        }
+      } catch (_e) { /* fallback */ }
+      return sel ? sel.toString().trim() : '';
+    }
+
     // Sélection de texte dans le cours ou la console
     document.addEventListener('mouseup', function (event) {
       if (quickPopup.contains(event.target) || panel.contains(event.target)) return;
 
       setTimeout(function () {
         const sel = window.getSelection();
-        const text = sel ? sel.toString().trim() : '';
-        if (!text || text.length < 3 || sel.rangeCount === 0) return;
-
+        if (!sel || sel.rangeCount === 0) return;
         const range = sel.getRangeAt(0);
+        const text = extractSelectionText(sel, range);
+        if (!text || text.length < 2) return;
         const container = range.commonAncestorContainer;
         const coursePane = $(aiConfig.courseSelector || '#course-pane');
         const outputArea = $(aiConfig.outputSelector || '#output-area');
@@ -1367,6 +1733,16 @@
     if (savedKey) {
       loadModels();
     }
+
+    // Si la page est ouverte via un lien direct #goto:... (ex. renvoi inter-module de l'IA)
+    if (window.location.hash && window.location.hash.indexOf('#goto:') === 0) {
+      setTimeout(function () { navigateJump(window.location.hash); }, 180);
+    }
+    window.addEventListener('hashchange', function () {
+      if (window.location.hash && window.location.hash.indexOf('#goto:') === 0) {
+        navigateJump(window.location.hash);
+      }
+    });
   }
 
   JA.AI = {
@@ -1375,6 +1751,7 @@
     close: closePanel,
     toggle: togglePanel,
     ask: askFromPanel,
+    navigateJump: navigateJump,
     isOpen: function () { return isOpen; },
     isBusy: function () { return isBusy; },
     abortActive: abortActiveRequest,

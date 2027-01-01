@@ -26,7 +26,7 @@ Pour retirer les produits, il faut **obligatoirement** saisir le code client. Lo
 
 :::diagram
 type: usecase
-title: Correction officielle — TD1 Exercice 1 (Borne magasin)
+title: Correction officielle, TD1 Exercice 1 (Borne magasin)
 system "Application de la borne automatique du magasin"
 actor Client [primary]
 uc cmd "Commander sur place"
@@ -67,7 +67,7 @@ payer ..> retirer : «extend»
 
 :::diagram
 type: usecase
-title: Correction officielle — TD1 Exercice 2 (Réservation salles)
+title: Correction officielle, TD1 Exercice 2 (Réservation salles)
 system "Système de réservation"
 actor Enseignant [primary]
 actor Resp "Responsable filière" [primary]
@@ -93,7 +93,7 @@ mat --|> reserver
       },
       {
         id: 'td1-ex3',
-        title: 'Exercice 3 : Étude de cas — Bibliothèque universitaire',
+        title: 'Exercice 3 : Étude de cas, Bibliothèque universitaire',
         modelId: 'td1-ex3-biblio',
         statement: `On désire doter une bibliothèque universitaire d’un système informatique :
 - Le **bibliothécaire** classifie les livres (attribution d’un code de rangement) avant de les enregistrer.
@@ -120,7 +120,7 @@ mat --|> reserver
 
 :::diagram
 type: usecase
-title: Correction officielle — TD1 Exercice 3 (Bibliothèque)
+title: Correction officielle, TD1 Exercice 3 (Bibliothèque)
 system "Système de gestion de la bibliothèque"
 actor Biblio "Bibliothécaire" [primary]
 actor Stag "Stagiaire" [primary]
@@ -164,7 +164,7 @@ louer ..> emprunter : «extend»
     exercises: [
       {
         id: 'td2-ex1',
-        title: 'Exercice 1 : Conception de classes — Bouteille & Bouteilles d’eau',
+        title: 'Exercice 1 : Conception de classes, Bouteille & Bouteilles d’eau',
         modelId: 'td2-ex1-bouteille',
         statement: `On désire représenter sous forme d’une classe un ensemble de **bouteilles** fabriquées par une usine. L’encombrement est décrit par la hauteur et le rectangle englobant (\`largeur\`, \`longueur\`). Toute nouvelle bouteille est pleine et fermée. Un utilisateur peut l’ouvrir, la vider ou la remplir d’une certaine quantité, connaître le volume de liquide et la fermer.
 
@@ -177,7 +177,7 @@ louer ..> emprunter : «extend»
 
 :::diagram
 type: class
-title: Correction officielle — TD2 Exercice 1 (Bouteille)
+title: Correction officielle, TD2 Exercice 1 (Bouteille)
 class Bouteille [accent]
   - hauteur : float
   - largeur : float
@@ -211,7 +211,7 @@ Contraintes .. Bouteille
       },
       {
         id: 'td2-ex2',
-        title: 'Exercice 2 : Relations entre classes — Composants graphiques IHM',
+        title: 'Exercice 2 : Relations entre classes, Composants graphiques IHM',
         modelId: 'td2-ex2-ihm',
         statement: `Un logiciel de développement permet de créer les composantes graphiques d’une application : boutons de validation, boutons d’annulation, champs de saisie, labels et fenêtres.
 Une **fenêtre** est un ensemble de composantes graphiques. Elle dispose d’une **barre de menus**. Chaque **menu** est un ensemble d’**items**, qui sont également accessibles via le menu contextuel.
@@ -224,7 +224,7 @@ Une **fenêtre** est un ensemble de composantes graphiques. Elle dispose d’une
 
 :::diagram
 type: class
-title: Correction officielle — TD2 Exercice 2 (Composants IHM)
+title: Correction officielle, TD2 Exercice 2 (Composants IHM)
 class ComposantGraphique [accent]
 class Bouton
 class BoutonVal
@@ -264,7 +264,7 @@ Menu "0..*" o-- "1..*" ItemMenu
 
 :::diagram
 type: class
-title: Correction officielle — TD2 Exercice 3 (Bus scolaire)
+title: Correction officielle, TD2 Exercice 3 (Bus scolaire)
 class Personne [accent]
   - nom : String
   - age : int
@@ -322,7 +322,7 @@ Bus "1" *-- "1..*" Vitre
 
 :::diagram
 type: class
-title: Correction officielle — TD2 Exercice 4 (Université)
+title: Correction officielle, TD2 Exercice 4 (Université)
 abstract Personne [accent]
   - nom : String
   - prenom : String
@@ -385,7 +385,7 @@ Note .. Etudiant : classe-assoc
 
 :::diagram
 type: sequence
-title: Correction officielle — TD3 Exercice 1 (Demande de devis)
+title: Correction officielle, TD3 Exercice 1 (Demande de devis)
 actor Cl "Cl : Client"
 participant Cm "Cm : Commercial"
 participant P "P : Produit"
@@ -412,7 +412,7 @@ Cm --> Cl : devis()
 
 :::diagram
 type: sequence
-title: Correction officielle — TD3 Exercice 2 (Emprunter livre)
+title: Correction officielle, TD3 Exercice 2 (Emprunter livre)
 actor B "B : Bibliothécaire"
 participant Sys ": Système"
 participant E "E : Etudiant"
@@ -447,7 +447,7 @@ Sys --> B : pretSauvegarde
 
 :::diagram
 type: sequence
-title: Correction officielle — TD3 Exo 3.1 (Vérifier retard)
+title: Correction officielle, TD3 Exo 3.1 (Vérifier retard)
 participant App ": Application"
 participant E "E : Etudiant"
 participant P "P : Prêt"
@@ -468,7 +468,7 @@ end
 
 :::diagram
 type: sequence
-title: Correction officielle — TD3 Exo 3.2 (Emprunter livre avec fragments)
+title: Correction officielle, TD3 Exo 3.2 (Emprunter livre avec fragments)
 actor B "B : Bibliothécaire"
 participant Sys ": Système"
 participant E "E : Etudiant"
@@ -509,7 +509,7 @@ Utilisation d’un bloc \`alt\` combiné à deux fragments \`ref\` :
 
 :::diagram
 type: sequence
-title: Correction officielle — TD3 Exercice 4 (Résoudre équation)
+title: Correction officielle, TD3 Exercice 4 (Résoudre équation)
 actor U "U : Utilisateur"
 participant SE "SE : Solveur Equation"
 participant SD "SD : Solveur Différentiel"
@@ -557,7 +557,7 @@ Aucun corrigé PDF officiel n’est fourni pour le TD 4 dans l’archive du modu
 :::diagram
 type: state
 dir: LR
-title: Proposition non officielle — TD4 Exo 1 (Boîte automatique)
+title: Proposition non officielle, TD4 Exo 1 (Boîte automatique)
 state P "P · Parking" [muted]
 state N "N · Point mort" [accent]
   initial: true
@@ -599,7 +599,7 @@ Aucun corrigé PDF officiel n’est fourni pour le TD 4 dans l’archive du modu
 :::diagram
 type: state
 dir: LR
-title: Proposition non officielle — TD4 Exo 2 (Cycle d'un contrat)
+title: Proposition non officielle, TD4 Exo 2 (Cycle d'un contrat)
 state Projet "Projet de contrat" [accent]
   initial: true
   on reviser / modifierTermes()
@@ -633,13 +633,13 @@ Exec -> Expire : finExecution
 Aucun corrigé PDF officiel n’est fourni pour le TD 4 dans l’archive du module M353. À vérifier selon les conventions vues en séance (notamment la région orthogonale pour \`light()\` et l’état historique \`H\` du chronomètre).
 :::
 
-- **Région 1 (Modes principaux)** : \`AffichageHeure\` —\`mode()\`→ \`Chronometre\` (composite avec \`H\`, sous-états \`Arrete\` et \`EnCours\`) —\`mode()\`→ \`Reglage\` (composite \`ReglageHeure\` → \`ReglageMinutes\` → \`ReglageSecondes\`) —\`mode()\`→ \`AffichageHeure\`.
-- **Région 2 (Lumière, concurrente)** : \`Eteinte\` —\`light()\`→ \`Allumee\` (transition propre \`light()\` qui réarme le délai, et \`after(2s)\` → \`Eteinte\`).
+- **Région 1 (Modes principaux)** : \`AffichageHeure\` -\`mode()\`→ \`Chronometre\` (composite avec \`H\`, sous-états \`Arrete\` et \`EnCours\`) -\`mode()\`→ \`Reglage\` (composite \`ReglageHeure\` → \`ReglageMinutes\` → \`ReglageSecondes\`) -\`mode()\`→ \`AffichageHeure\`.
+- **Région 2 (Lumière, concurrente)** : \`Eteinte\` -\`light()\`→ \`Allumee\` (transition propre \`light()\` qui réarme le délai, et \`after(2s)\` → \`Eteinte\`).
 
 :::diagram
 type: state
 dir: LR
-title: Proposition non officielle — TD4 Exo 3 (Montre digitale avec H)
+title: Proposition non officielle, TD4 Exo 3 (Montre digitale avec H)
 state Affichage "Affichage Heure" [accent]
   initial: true
   do / afficher(temps.toString())

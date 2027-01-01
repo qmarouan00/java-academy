@@ -20,6 +20,22 @@ window.BDD_CHAPTERS.push({
   3. **Orienté Colonnes** (*Cassandra, HBase*) : analytique massive, séries temporelles.
   4. **Orienté Graphes** (*Neo4j*) : réseaux sociaux, recommandations, détection de fraude.
 
+## Taxonomie des 4 familles NoSQL
+
+:::diagram
+type: tree
+title: Les 4 familles de bases de données NoSQL
+root "Bases NoSQL" [accent]
+  child "Clé-Valeur (Redis, DynamoDB)" [teal]
+    child "Cache · Sessions · Ultra-rapide"
+  child "Orienté Documents (MongoDB)" [green]
+    child "JSON / BSON · Schéma souple"
+  child "Orienté Colonnes (Cassandra)" [amber]
+    child "Big Data · Séries temporelles"
+  child "Orienté Graphes (Neo4j)" [slate]
+    child "Réseaux · Relations complexes"
+:::
+
 ## Correspondance Relationnel vs MongoDB
 
 | Concept SQL (SGBDR) | Équivalent MongoDB |
@@ -29,7 +45,13 @@ window.BDD_CHAPTERS.push({
 | Ligne (*Tuple / Row*) | **Document** (JSON / BSON) |
 | Colonne | **Champ** (*Field*) |
 | Clé primaire (\`PK\`) | \`_id\` (généré automatiquement : \`ObjectId\`) |
-| Jointure (\`JOIN\`) | **Imbrication** (*Embedding*) ou **Référence** (\`$lookup\`) |`,
+| Jointure (\`JOIN\`) | **Imbrication** (*Embedding*) ou **Référence** (\`$lookup\`) |
+
+:::source Support officiel · Chapitre 6 : NoSQL, Théorème CAP & 4 Familles (Diapos 12, 19 & 31)
+- assets/bdd/cours/ch6-p12-sql-vs-nosql.webp | Diapo 12 : Comparaison SGBD relationnels (SQL) vs NoSQL
+- assets/bdd/cours/ch6-p19-cap.webp | Diapo 19 : Le théorème CAP (Cohérence, Disponibilité, Tolérance au partitionnement)
+- assets/bdd/cours/ch6-p31-4-familles.webp | Diapo 31 : Comparatif des 4 familles NoSQL (Clé-Valeur, Document, Colonne, Graphe)
+:::`,
       dataset: 'entreprise'
     },
     {
@@ -88,6 +110,16 @@ db.etudiants.updateOne(
 
 :::exam À retenir pour l’examen
 **Quand recommander un SGBD NoSQL ?** Lorsque les données sont **non structurées ou semi-structurées** (JSON évolutif, logs, catalogue hétérogène), que le **volume/débit** impose une **scalabilité horizontale** sur plusieurs serveurs, ou que le schéma évolue fréquemment sans nécessiter de transactions multi-tables strictes.
+:::
+
+:::source Support officiel · Chapitre 6 : MongoDB CRUD & Agrégation (Diapos 74 & 101 + TP7 + Examens 2026)
+- assets/bdd/cours/ch6-p74-mongodb-crud.webp | Diapo 74 : Insertion et manipulation de documents dans MongoDB
+- assets/bdd/cours/ch6-p101-aggregation.webp | Diapo 101 : Pipeline d’agrégation MongoDB ($match, $group, $sort)
+- assets/bdd/tds/tp7-mongodb.webp | TP 7 Officiel : Initiation aux requêtes MongoDB
+- assets/bdd/tds/exam-normale-2026-p1.webp | Examen Normale BDA 2025-2026 (Page 1 : Cours & Merise)
+- assets/bdd/tds/exam-normale-2026-p2.webp | Examen Normale BDA 2025-2026 (Page 2 : SQL Caserne)
+- assets/bdd/tds/exam-normale-2026-p3.webp | Examen Normale BDA 2025-2026 (Page 3 : Requêtes SQL)
+- assets/bdd/tds/exam-ratt-2026-p1.webp | Examen Rattrapage BD 2025-2026 (Page 1)
 :::`,
       dataset: 'entreprise'
     }

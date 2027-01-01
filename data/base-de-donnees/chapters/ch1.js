@@ -45,6 +45,12 @@ trt -> dif : Restitution
 :::exam À retenir pour l’examen
 - Toujours citer les **3 types de ressources** (humaines, matérielles, immatérielles) et les **4 fonctions fondamentales** (collecter, stocker, traiter, diffuser).
 - Un SI doit respecter 4 contraintes majeures : **fiabilité**, **sécurité / confidentialité**, **disponibilité** et **évolutivité (scalabilité)**.
+:::
+
+:::source Support officiel · Chapitre 1 : Systèmes d’Information (Diapos 8 & 12)
+- assets/bdd/cours/ch1-p08-si.webp | Diapo 8 : Définition d’un SI et exemple concret Google Maps
+- assets/bdd/cours/ch1-p12-api.webp | Diapo 12 : Interopérabilité entre SI et rôle des API
+- assets/bdd/tds/td1-enonce.webp | TD 1 Officiel : Analyse d’un SI & architectures de données
 :::`,
       dataset: 'entreprise'
     },
@@ -67,7 +73,11 @@ trt -> dif : Restitution
 | **Reporting (Descriptif)** | Que s’est-il passé ? | Chiffre d’affaires mensuel par région |
 | **Temps réel (Streaming)** | Que se passe-t-il maintenant ? | Détection de fraude bancaire à la seconde |
 | **Data Discovery** | Pourquoi cela s’est-il produit ? | Exploration visuelle des causes de rupture de stock |
-| **Analyse prédictive** | Que va-t-il se passer ? | Diagnostic médical sur radiographies par IA |`,
+| **Analyse prédictive** | Que va-t-il se passer ? | Diagnostic médical sur radiographies par IA |
+
+:::source Support officiel · Chapitre 1 : Big Data & 5V (Diapo 37)
+- assets/bdd/cours/ch1-p37-5v-bigdata.webp | Diapo 37 : Les 5 V du Big Data (Volume, Vélocité, Variété, Véracité, Valeur)
+:::`,
       dataset: 'entreprise'
     },
     {
@@ -108,6 +118,11 @@ src -> dl : Ingestion brute
 
 :::piege Piège classique d’examen
 Ne pas confondre **base opérationnelle (OLTP)** et **Data Warehouse (OLAP)** : la base opérationnelle gère les transactions courantes (commandes, virements) tandis que le Data Warehouse agrège l’historique pour l’aide à la décision sans ralentir la production.
+:::
+
+:::source Support officiel · Chapitre 1 : Data Warehouse vs Data Lake (Diapos 40 & 42)
+- assets/bdd/cours/ch1-p40-dw-vs-dl.webp | Diapo 40 : Tableau comparatif Data Lake vs Data Warehouse
+- assets/bdd/cours/ch1-p42-lakehouse.webp | Diapo 42 : La tendance moderne : le Data Lakehouse
 :::`,
       dataset: 'entreprise'
     }

@@ -75,8 +75,8 @@ Retenez les quatre piliers à citer en synthèse : **MVC** organise l’applicat
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 9 — *Architecture MVC/DAO & Maven*, slides 1–7 & TD5 (*Gestion Universitaire*).
-- [Apache Maven — Introduction to the Standard Directory Layout](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 9, *Architecture MVC/DAO & Maven*, slides 1–7 & TD5 (*Gestion Universitaire*).
+- [Apache Maven : Introduction to the Standard Directory Layout](https://maven.apache.org/guides/introduction/introduction-to-the-standard-directory-layout.html)
 :::`,
       examples: [
         {
@@ -389,8 +389,14 @@ Déclarer une interface \`interface CrudDAO<T>\` permet d’injecter un \`Profes
 :::
 
 :::refs Références cours & documentation
-- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 9 — *Patron DAO & Connexion*, slides 4–6 & TD3/TD5.
-- [Oracle JDBC Tutorial — Using Prepared Statements](https://docs.oracle.com/javase/tutorial/jdbc/basics/prepared.html)
+- **Cours Pr. Otman Abdoun (FST Tétouan)** : Chapitre 9, *Patron DAO & Connexion*, slides 4–6 & TD3/TD5.
+- [Oracle JDBC Tutorial : Using Prepared Statements](https://docs.oracle.com/javase/tutorial/jdbc/basics/prepared.html)
+:::
+
+:::source Support officiel · CH9 Architecture MVC/DAO (Diapos 3, 5 & 6)
+- assets/java/cours/ch9-p03-mvc.webp | Diapo 3 : Principe général du modèle MVC
+- assets/java/cours/ch9-p05-dao.webp | Diapo 5 : Le pattern DAO pour isoler l’accès aux données
+- assets/java/cours/ch9-p06-mvc-dao-flux.webp | Diapo 6 : Cheminement complet d’une opération MVC + DAO
 :::`,
       examples: [
         {
@@ -746,7 +752,7 @@ Si la logique de transaction multi-tables (Notes + Modules + Filière) était da
 
 :::refs Références cours & documentation
 - **Cours Pr. Otman Abdoun (FST Tétouan)** : TD4 Partie 1 (Q3 & Q4, *Suppressions transactionnelles sur DBFSTetouan*).
-- [Oracle JDBC Tutorial — Using Transactions](https://docs.oracle.com/javase/tutorial/jdbc/basics/transactions.html)
+- [Oracle JDBC Tutorial : Using Transactions](https://docs.oracle.com/javase/tutorial/jdbc/basics/transactions.html)
 :::`,
       examples: [
         {
@@ -901,7 +907,7 @@ Masquer un bouton dans la Vue ne suffit pas : l’application doit **contrôler 
 
 :::refs Références cours & documentation
 - **Cours Pr. Otman Abdoun (FST Tétouan)** : TD4 Partie 2, TD5 Partie 2 (3 profils) & Examen Rattrapage 2026 Q3–Q4.
-- [OWASP — SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
+- [OWASP : SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
 :::`,
       examples: [
         {
@@ -1020,6 +1026,10 @@ Journal Connect : [IDUser=3 (salma.b, ETUDIANT), IDUser=1 (admin, ADMINISTRATEUR
 
 :::exam Dernier contrôle avant de rendre sa copie
 Vérifiez toujours que vos classes \`*DAO\` ferment leurs ressources avec **\`try-with-resources\`**, n’importent **aucune classe \`javax.swing.*\` ou \`javafx.*\`**, et utilisent **\`PreparedStatement\`** dès qu’une variable utilisateur entre dans une requête SQL.
+:::
+
+:::source Énoncé officiel · TD 5 Java (MVC / DAO & Swing)
+- assets/java/tds/td5-java.webp | Feuille officielle du TD N°5 Java
 :::`,
       examples: [
         {

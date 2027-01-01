@@ -21,7 +21,13 @@ window.BDD_CHAPTERS.push({
 | Appel | \`CALL ma_proc(a, @b);\` | Utilisable dans \`SELECT\`, \`WHERE\`, \`ORDER BY\` |
 | Paramètres | \`IN\`, \`OUT\`, \`INOUT\` | \`IN\` uniquement |
 | Valeur de retour | 0, 1 ou plusieurs via \`OUT\` / \`SELECT\` | Obligatoirement **1 valeur scalaire** (\`RETURN\`) |
-| Transactions (\`COMMIT\`) | Autorisées | Interdites |`,
+| Transactions (\`COMMIT\`) | Autorisées | Interdites |
+
+:::source Support officiel · Chapitre 5 : Procédures & Fonctions stockées (Diapos 5 & 7 + TP3)
+- assets/bdd/cours/ch5-p05-procedures.webp | Diapo 5 : Syntaxe d’une procédure cataloguée (IN, OUT, INOUT)
+- assets/bdd/cours/ch5-p07-fonctions.webp | Diapo 7 : Syntaxe d’une fonction stockée (RETURNS, RETURN)
+- assets/bdd/tds/tp3-routines.webp | TP 3 Officiel : Fonctions & procédures stockées (Banque)
+:::`,
       dataset: 'entreprise'
     },
     {
@@ -78,7 +84,13 @@ BEGIN
   CLOSE cur_emp;
 END$$
 DELIMITER ;
-\`\`\``,
+\`\`\`
+
+:::source Support officiel · Chapitre 5 : Curseurs & Handlers d’exceptions (Diapos 25 & 46 + TP4)
+- assets/bdd/cours/ch5-p25-curseur.webp | Diapo 25 : Déclaration et cycle de vie d’un curseur MySQL
+- assets/bdd/cours/ch5-p46-ordre-declare.webp | Diapo 46 : Ordre obligatoire des DECLARE (variables, curseurs, handlers)
+- assets/bdd/tds/tp4-curseurs.webp | TP 4 Officiel : Rappels curseurs & gestion des exceptions
+:::`,
       dataset: 'entreprise'
     },
     {
@@ -93,6 +105,24 @@ DELIMITER ;
   - \`UPDATE\` : **\`OLD\`** (avant) et **\`NEW\`** (après) existent tous les deux.
 - **SQL Dynamique** : construit et compile une requête paramétrée à l’exécution via \`PREPARE stmt FROM @sql; EXECUTE stmt USING @p1; DEALLOCATE PREPARE stmt;\` (protège contre l’injection SQL et évite de recompiler).
 - **Événements programmés (\`CREATE EVENT\`)** : tâches planifiées côté serveur (ex. archivage nocturne \`EVERY 1 DAY\`), actives quand \`event_scheduler = ON\`.
+
+## Cycle d'exécution d'un Trigger (BEFORE vs AFTER)
+
+:::diagram
+dir: LR
+node req "Requête DML" [slate]
+  sub: INSERT / UPDATE / DELETE
+node bef "BEFORE Trigger" [amber]
+  sub: Valide ou modifie NEW.*
+node write "Écriture Table" [accent]
+  sub: Contraintes PK / FK / CHECK
+node aft "AFTER Trigger" [green]
+  sub: Journalise / Audit (ID connu)
+
+req -> bef : Avant écriture
+bef -> write : Si valide
+write -> aft : Après succès
+:::
 
 \`\`\`sql
 DELIMITER $$
@@ -110,6 +140,13 @@ DELIMITER ;
 
 :::exam À retenir pour l’examen
 On utilise **\`BEFORE INSERT\`** pour valider ou modifier \`NEW.colonne\` avant l’écriture, et **\`AFTER INSERT\`** pour auditer ou journaliser (car un identifiant \`AUTO_INCREMENT\` n’est garanti connu qu’après l’insertion).
+:::
+
+:::source Support officiel · Chapitre 5 : Triggers, SQL Dynamique & Événements (Diapos 52, 56, 74 & 86)
+- assets/bdd/cours/ch5-p52-triggers.webp | Diapo 52 : Syntaxe d’un déclencheur (CREATE TRIGGER BEFORE/AFTER)
+- assets/bdd/cours/ch5-p56-old-new.webp | Diapo 56 : Accès aux pseudos-enregistrements OLD et NEW
+- assets/bdd/cours/ch5-p74-sql-dynamique.webp | Diapo 74 : Requêtes préparées dynamiques (PREPARE / EXECUTE / DEALLOCATE)
+- assets/bdd/cours/ch5-p86-events.webp | Diapo 86 : Planification d’événements MySQL (CREATE EVENT)
 :::`,
       dataset: 'boutique'
     },
@@ -143,6 +180,10 @@ root "Racine [100 | 500]" [accent]
 
 :::piege Piège classique
 Sous MySQL, les commandes LDD (\`CREATE\`, \`ALTER\`, \`DROP\`, \`TRUNCATE\`) déclenchent un **\`COMMIT\` implicite** : impossible de les annuler avec \`ROLLBACK\`.
+:::
+
+:::source Support officiel · Chapitre 5 : Indexation & Optimisation MySQL (Diapo 96)
+- assets/bdd/cours/ch5-p96-index.webp | Diapo 96 : Fonctionnement et intérêt des index en MySQL
 :::`,
       dataset: 'boutique',
       sampleQuery: 'EXPLAIN QUERY PLAN\nSELECT c.nom, cmd.date_commande, cmd.statut\nFROM client c\nJOIN commande cmd ON c.id_client = cmd.id_client\nWHERE c.ville = \'Tanger\';'

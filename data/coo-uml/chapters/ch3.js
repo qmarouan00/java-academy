@@ -33,7 +33,7 @@ window.UML_CHAPTERS.push({
 
 :::diagram
 type: class
-title: Anatomie d'une classe UML — Article
+title: Anatomie d'une classe UML, Article
 class Article [accent]
   - code : String
   - prixHT : double
@@ -46,7 +46,11 @@ class Article [accent]
 
 ## Passerelle avec Java
 
-Comparez directement ces 4 modificateurs d’accès et membres \`static\` avec [Java Avancé — Modificateurs d’accès](java.html#ch2-acces) et [Java Avancé — static et final](java.html#ch2-static-final).`,
+Comparez directement ces 4 modificateurs d’accès et membres \`static\` avec [Java Avancé (Modificateurs d’accès](java.html#ch2-acces) et [Java Avancé) static et final](java.html#ch2-static-final).
+
+:::source Support officiel · Chapitre 3 : Visibilité & Encapsulation (Diapo 18)
+- assets/uml/cours/ch3-p18-visibilite.webp | Diapo 18 : Les 4 niveaux de visibilité UML (+, -, #, ~)
+:::`,
       sampleUml: `type: class
 title: Classe CompteBancaire (encapsulation + static + dérivé)
 class CompteBancaire [accent]
@@ -93,12 +97,18 @@ Commande "1" --> "1..*" Produit : contient
 
 ## Piège majeur : Cardinalités UML vs Merise (MCD)
 
-:::piege Attention — Inversion UML vs Merise sur les associations binaires !
-En **UML**, la cardinalité placée **près de la classe B** indique combien d’instances de **B** sont liées à **une** instance de **A** — c’est l’**inverse de Merise** pour les associations binaires :
+:::piege Attention, Inversion UML vs Merise sur les associations binaires !
+En **UML**, la cardinalité placée **près de la classe B** indique combien d’instances de **B** sont liées à **une** instance de **A** : c’est l’**inverse de Merise** pour les associations binaires :
 - Phrase : *« Une personne travaille dans une seule entreprise ; une entreprise emploie 1 ou plusieurs personnes. »*
   - En **UML** : \`Personne  1..*  ────  1  Entreprise\`
   - En **Merise (MCD)** : \`Personne  1,1  ────  1,n  Entreprise\`
 - Pour les associations **n-aires (n > 2)**, UML et Merise s’écrivent dans le **même sens** (la cardinalité près de C s’applique à un couple d’instances des autres classes).
+:::
+
+:::source Support officiel · Chapitre 3 : Cardinalités & Classes-associations (Diapos 27 & 34 + TD2)
+- assets/uml/cours/ch3-p27-cardinalites.webp | Diapo 27 : Notations et lecture des cardinalités UML
+- assets/uml/cours/ch3-p34-classe-assoc.webp | Diapo 34 : Modélisation et rôle d’une classe-association
+- assets/uml/tds/td2-corr.webp | TD 2 Officiel (Corrigé) : Diagramme de classes UML
 :::`,
       sampleUml: `type: class
 title: Association, Navigabilité & Classe-association
@@ -154,12 +164,18 @@ Equipe "0..*" o-- "2..*" Membre : agrégation
 
 ## Passerelle avec Java
 
-Testez ces mêmes concepts en code exécutable dans [Java Avancé — Héritage](java.html#ch2-heritage) et [Java Avancé — Classes abstraites & Interfaces](java.html#ch2-abstrait-interfaces), ou cliquez sur l’onglet **Squelette Java** dans l’Atelier UML à droite pour générer automatiquement les classes Java depuis votre diagramme !
+Testez ces mêmes concepts en code exécutable dans [Java Avancé (Héritage](java.html#ch2-heritage) et [Java Avancé) Classes abstraites & Interfaces](java.html#ch2-abstrait-interfaces), ou cliquez sur l’onglet **Squelette Java** dans l’Atelier UML à droite pour générer automatiquement les classes Java depuis votre diagramme !
 
 :::exam À retenir pour l’examen
 - **Composition** : losange **plein** côté contenant + cycle de vie lié + multiplicité \`1\` (ou \`0..1\`) côté contenant.
 - **Agrégation** : losange **vide** côté contenant + partage possible + survie indépendante des parties.
 - **Dépendance (\`..>\`)** : lien faible unidirectionnel (ex. classe passée en paramètre d’une méthode).
+:::
+
+:::source Support officiel · Chapitre 3 : Composition, Héritage & Exemple DAB (Diapos 37, 38 & 47)
+- assets/uml/cours/ch3-p37-composition.webp | Diapo 37 : Composition (losange plein) et cycle de vie lié
+- assets/uml/cours/ch3-p38-heritage.webp | Diapo 38 : Généralisation / spécialisation (héritage UML)
+- assets/uml/cours/ch3-p47-dab-exemple.webp | Diapo 47 : Exemple de synthèse : diagramme de classes d’un DAB
 :::`,
       sampleUml: `type: class
 title: Document, Paragraphe, Phrase & Interface Exportable
@@ -193,11 +209,11 @@ Document "1..*" -- "0..*" PoliceCaracteres : utilise`
   - Les **cardinalités** et la **généralisation** ne sont jamais représentées.
   - Un diagramme d’objets sert à **illustrer** ou **vérifier la cohérence** d’un diagramme de classes (détecter une cardinalité violée, ex. une \`Commande\` liée à 2 \`Client\` alors que la cardinalité est \`1\`).
 
-## Exemple : Diagramme d’objets cohérent (\`Auteur 1 — 2..* Document\`)
+## Exemple : Diagramme d’objets cohérent (\`Auteur 1, 2..* Document\`)
 
 :::diagram
 type: object
-title: Diagramme d'objets — Instance valide de Auteur / Document
+title: Diagramme d'objets, Instance valide de Auteur / Document
 object salah "salah : Auteur" [accent]
   nom = "Salah"
   age = 38
@@ -223,9 +239,14 @@ salah -- v2 : rédige
 7. Structurer en **packages** si le modèle grandit.
 8. Vérifier l’**atteignabilité** (peut-on naviguer de chaque classe aux données nécessaires ?).
 9. Valider le modèle avec les utilisateurs métier.
-10. **Itérer** (un bon diagramme converge rarement avant la 3e version).`,
+10. **Itérer** (un bon diagramme converge rarement avant la 3e version).
+
+:::source Support officiel · Chapitre 3 : Diagramme d’Objets & TP1-TP2 (Diapo 52 + TP1/TP2)
+- assets/uml/cours/ch3-p52-objets.webp | Diapo 52 : Diagramme d’objets cohérent avec son diagramme de classes
+- assets/uml/tds/tp1-tp2-corr.webp | TP 1 & TP 2 Officiels (Corrigé) : Modélisation statique UML
+:::`,
       sampleUml: `type: object
-title: Diagramme d'objets — Cohérence d'une commande
+title: Diagramme d'objets, Cohérence d'une commande
 object c1 "salah : Client" [accent]
   nom = "Salah"
 object cmd1 "cmd42 : Commande" [green]

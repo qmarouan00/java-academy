@@ -26,18 +26,20 @@
   <meta property="og:locale" content="fr_FR" />
   <meta property="og:title" content="Donner un avis · Learn Academy" />
   <meta property="og:description" content="Partagez votre avis sur Java Avancé, Bases de Données Avancées et les labs interactifs Learn Academy." />
-  <meta property="og:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
+  <meta property="og:image" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
+  <meta property="og:image:secure_url" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
+  <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta property="og:image:height" content="1200" />
+  <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Donner un avis · Learn Academy" />
   <meta name="twitter:description" content="Partagez votre avis sur Java Avancé, Bases de Données Avancées et les labs interactifs Learn Academy." />
-  <meta name="twitter:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
+  <meta name="twitter:image" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
   <link rel="preload" href="vendor/fonts/NewBlack-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/reviews.css">
+  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/reviews.css?v=4">
   <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=2">
   <script>
     try {
@@ -87,6 +89,7 @@
         <a class="rv-nav-link" href="java.html">Java</a>
         <a class="rv-nav-link" href="base-de-donnees.html">BDD</a>
         <a class="rv-nav-link" href="coo-uml.html">UML</a>
+        <a class="rv-nav-link" href="recherche-operationnelle.html">RO</a>
       </nav>
       <button id="rv-theme-toggle" class="icon-btn" type="button" aria-label="Clair / Sombre" title="Clair / Sombre">
         <svg class="icon ri-svg icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></svg>
@@ -151,6 +154,7 @@
               <button type="button" class="rv-chip is-active" role="radio" aria-checked="true" data-value="java-avance">Java Avancé</button>
               <button type="button" class="rv-chip" role="radio" aria-checked="false" data-value="base-de-donnees">Bases de Données</button>
               <button type="button" class="rv-chip" role="radio" aria-checked="false" data-value="coo-uml">COO en UML</button>
+              <button type="button" class="rv-chip" role="radio" aria-checked="false" data-value="recherche-operationnelle">Recherche Opérationnelle</button>
               <button type="button" class="rv-chip" role="radio" aria-checked="false" data-value="general">Plateforme</button>
             </div>
             <input id="rv-course" name="course" type="hidden" value="java-avance">

@@ -170,6 +170,10 @@ public class MoyenneInvalideException extends Exception {
 
 :::piege Oublier super(message)
 Si le constructeur de votre exception personnalisée n’appelle pas \`super(message)\`, \`e.getMessage()\` renverra \`null\`.
+:::
+
+:::source Support officiel · CH3 API Java (Diapo 4)
+- assets/java/cours/ch3-p04-exceptions.webp | Diapo 4 : Hiérarchie officielle des exceptions Java (Throwable)
 :::`,
       examples: [
         {
@@ -336,6 +340,11 @@ Notes : 14.5, 16.0, 12.5
 
 :::piege Suppression dans List<Integer> et pendant for-each
 Sur \`List<Integer>\`, \`list.remove(2)\` supprime l’**indice 2** ; pour supprimer la valeur \`2\`, utilisez \`list.remove(Integer.valueOf(2))\`. Ne supprimez jamais d’élément directement dans un \`for-each\` : utilisez \`Iterator.remove()\` ou \`removeIf(...)\`.
+:::
+
+:::source Support officiel · CH3 API Java (Diapos 6 & 15)
+- assets/java/cours/ch3-p06-collections.webp | Diapo 6 : Vue d’ensemble du Java Collections Framework
+- assets/java/cours/ch3-p15-choix-collection.webp | Diapo 15 : Tableau de choix de la bonne collection (List, Set, Map)
 :::`,
       examples: [
         {
@@ -645,6 +654,10 @@ double moyenneGenerale = etudiants.stream()
 
 :::piege Oublier l’opération terminale
 Sans opération terminale (\`collect\`, \`forEach\`, \`count\`…), aucune opération intermédiaire (\`filter\`, \`map\`) n’est exécutée !
+:::
+
+:::source Support officiel · CH3 API Java (Diapo 23)
+- assets/java/cours/ch3-p23-streams.webp | Diapo 23 : Introduction aux Streams Java 8+
 :::`,
       examples: [
         {
@@ -710,7 +723,7 @@ Mentions >= 14 : 2
       title: 'TD 2 et examen : Gestion universitaire (Map, fichiers ;) et Collections',
       content: `## L'essentiel
 
-:::enonce Série N° 2 (TD 2) — Gestion Universitaire (Console, POO, Collections & Fichiers)
+:::enonce Série N° 2 (TD 2), Gestion Universitaire (Console, POO, Collections & Fichiers)
 La Faculté des Sciences de Tétouan souhaite développer une application Java en mode console pour gérer les étudiants, professeurs et administrateurs, avec persistance dans des fichiers texte structurés.
 
 ### Modélisation (POO)
@@ -779,6 +792,10 @@ if (t.length == 6) {
 
 :::exam Pourquoi LinkedHashMap dans le TD 2 ?
 \`LinkedHashMap\` garantit l’**unicité des identifiants** (clé), offre une recherche en **O(1)** comme \`HashMap\`, tout en conservant l’**ordre d’insertion** pour un affichage propre dans le menu et dans le fichier texte.
+:::
+
+:::source Énoncé officiel · TD 2 Java (Gestion universitaire)
+- assets/java/tds/td2-java.webp | Feuille officielle du TD N°2 Java (Collections & Fichiers)
 :::`,
       examples: [
         {

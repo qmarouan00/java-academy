@@ -1,0 +1,489 @@
+/* ==========================================================================
+   Recherche Opérationnelle (SMI-S5) — Styles dédiés cours mathématique
+   - Mise en page cours-seul (sans labo de code) centrée et respirante
+   - Typographie LaTeX (KaTeX + fallback) & tableaux booktabs / Simplexe
+   - Visualisations SVG interactives (PL 2D, Graphes pondérés, Branch & Bound)
+   - Extraits officiels PDF avec galerie & visionneuse lightbox
+   ========================================================================== */
+
+/* ---- Mise en page cours-seul (zéro labo) ---- */
+.ro-page .main {
+  display: flex;
+  grid-template-columns: none !important;
+}
+
+.ro-page .course-pane {
+  flex: 1 1 100%;
+  width: 100%;
+  max-width: 100%;
+  border-right: none;
+}
+
+.ro-page .lesson {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 36px clamp(20px, 4vw, 48px) 96px;
+}
+
+.ro-page .mobile-nav {
+  display: none !important;
+}
+
+/* ---- Formules mathématiques LaTeX (KaTeX & fallback) ---- */
+.ro-math.is-display {
+  margin: 6px 0 10px;
+  padding: 2px 4px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  font-size: 1.02em;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.ro-math.is-display .katex-display {
+  margin: 0 !important;
+  padding: 2px 0;
+}
+
+.ro-math.is-inline {
+  font-size: 1em;
+  color: var(--text);
+}
+
+.ai-prose .ro-math.is-display {
+  margin: 6px 0;
+  padding: 2px 0;
+  font-size: 0.98em;
+}
+
+/* Rythme éditorial fluide et compact dans le cours RO */
+.ro-page .topic-body p {
+  margin: 8px 0;
+}
+
+.ro-page .topic-body ul,
+.ro-page .topic-body ol {
+  margin: 6px 0 10px;
+}
+
+.ro-page .topic-body li {
+  margin: 3px 0;
+}
+
+.ro-page .topic-body h2,
+.ro-page .topic-body h3:not(.td-enonce-title) {
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+
+.ro-page .callout {
+  margin: 12px 0 14px;
+  padding: 11px 14px;
+}
+
+.ro-math-fallback {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', Georgia, serif;
+}
+
+.ro-math-fallback .math-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 2px;
+  font-size: 0.9em;
+  line-height: 1.15;
+}
+
+.ro-math-fallback .math-num {
+  border-bottom: 1px solid currentColor;
+  padding: 0 3px 1px;
+}
+
+.ro-math-fallback .math-den {
+  padding: 1px 3px 0;
+}
+
+.ro-math-fallback .math-cases {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.ro-math-fallback .math-brace {
+  font-size: 2.4em;
+  font-weight: 300;
+  line-height: 0.9;
+}
+
+.ro-math-fallback .math-aligned {
+  display: inline-block;
+  text-align: left;
+  line-height: 1.7;
+}
+
+.ro-math-fallback .math-text {
+  font-family: var(--font-sans);
+  font-size: 0.92em;
+}
+
+/* ---- Tableaux style LaTeX Booktabs & Simplexe ---- */
+.ro-page .topic-body .table-wrap {
+  margin: 18px 0 22px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ro-page .topic-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  border-top: 2px solid var(--text);
+  border-bottom: 2px solid var(--text);
+  background: transparent;
+}
+
+.ro-page .topic-body thead tr {
+  border-bottom: 1.25px solid var(--text-secondary);
+}
+
+.ro-page .topic-body th {
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 9px 11px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.ro-page .topic-body td {
+  padding: 8px 11px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.ro-page .topic-body tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Carte Tableau du Simplexe / Trace d'Algorithme */
+.ro-simplex-card {
+  margin: 12px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ro-simplex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-elevated, var(--surface)) 75%, var(--bg));
+}
+
+.ro-simplex-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ro-simplex-card .ro-booktabs-wrap {
+  margin: 0 !important;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+}
+
+.ro-simplex-table th:first-child,
+.ro-simplex-table td:first-child {
+  font-weight: 600;
+  color: var(--text);
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.ro-simplex-table th.is-rhs-col,
+.ro-simplex-table td.is-rhs-col {
+  border-left: 1.5px solid var(--border);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ro-simplex-table th.is-ratio-col,
+.ro-simplex-table td.is-ratio-col {
+  border-left: 1px dashed var(--border);
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.ro-simplex-table th.is-enter-col {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ro-simplex-table th.is-enter-col::after {
+  content: ' ↓';
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.ro-simplex-table td.is-pivot-col {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+.ro-simplex-table tr.is-leave-row td {
+  background: color-mix(in srgb, var(--amber-soft) 65%, transparent);
+}
+
+.ro-simplex-table td.is-leave-cell {
+  color: var(--amber) !important;
+}
+
+.ro-simplex-table td.is-leave-cell::before {
+  content: '← ';
+  font-size: 11px;
+}
+
+.ro-simplex-table td.is-pivot-cell {
+  background: color-mix(in srgb, var(--accent-soft) 90%, transparent) !important;
+}
+
+.ro-pivot-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.ro-simplex-table td.is-min-ratio {
+  color: var(--amber) !important;
+  font-weight: 700;
+}
+
+.ro-simplex-table tr.is-obj-row td {
+  border-top: 1.75px solid var(--text-secondary);
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+}
+
+.ro-simplex-table td.is-opt-cell {
+  color: var(--green) !important;
+  background: var(--green-soft) !important;
+  font-weight: 700;
+}
+
+.ro-simplex-table td.is-ok-cell {
+  color: var(--green) !important;
+  font-weight: 600;
+}
+
+.ro-simplex-table td.is-rej-cell {
+  color: var(--red) !important;
+  opacity: 0.85;
+}
+
+.ro-simplex-table td.is-upd-cell {
+  color: var(--accent) !important;
+  font-weight: 700;
+  background: var(--accent-soft);
+}
+
+.ro-simplex-foot {
+  padding: 9px 14px 11px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  background: var(--bg);
+}
+
+.ro-simplex-foot p {
+  margin: 0;
+}
+
+.ro-simplex-foot p + p {
+  margin-top: 4px;
+}
+
+/* ---- Visualisations SVG RO (PL 2D, Graphes, Branch & Bound) ---- */
+.ro-visual-block {
+  margin: 12px 0 16px;
+}
+
+.ro-visual-canvas {
+  display: flex;
+  justify-content: center;
+  padding: 10px 12px;
+  background: var(--bg);
+}
+
+.ro-svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ro-svg-tick {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.ro-svg-axis {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.ro-svg-con-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ro-svg-vertex {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  fill: var(--text);
+}
+
+.ro-svg-vertex.is-opt {
+  fill: var(--green);
+  font-weight: 700;
+}
+
+.ro-svg-region-tag {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--accent);
+}
+
+.ro-svg-infeasible {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  fill: var(--red);
+}
+
+.ro-svg-node-label {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.ro-svg-node-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-secondary);
+}
+
+.ro-svg-weight {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ro-svg-bnb-id {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ro-svg-bnb-sol {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text);
+}
+
+.ro-svg-bnb-z {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-secondary);
+}
+
+.ro-svg-bnb-edge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Contrôle interactif de la droite iso-profit Z */
+.ro-lp-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12.5px;
+}
+
+.ro-lp-ctrl-label {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  min-width: 140px;
+}
+
+.ro-lp-ctrl-label strong {
+  color: var(--amber);
+}
+
+.ro-lp-slider {
+  flex: 1;
+  min-width: 140px;
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+
+.ro-lp-reset-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.ro-lp-reset-btn:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.ro-visual-note {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+/* Styles de .ro-source-* et .ro-lightbox centralisés dans css/styles.css */

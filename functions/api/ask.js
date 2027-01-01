@@ -31,15 +31,23 @@ export async function onRequestPost(context) {
   const subject = String(body.subject || 'java-academy').slice(0, 60);
   const selectedText = String(body.selectedText || '').slice(0, 4000);
   const question = String(body.question || '').trim().slice(0, 2000);
+  const courseMap = typeof body.courseMap === 'string' ? body.courseMap.trim().slice(0, 4200) : '';
 
   if (!question && !selectedText) {
     return json(400, { error: 'Question vide.' });
   }
 
-  const systemPrompt =
-    'Tu es un tuteur pédagogique concis et rigoureux pour ' + subject +
-    (lessonTitle ? ' (leçon active : ' + lessonTitle + ')' : '') +
-    '. Réponds en français avec du Markdown clair et des exemples exacts.';
+  const isRo = subject === 'recherche-operationnelle';
+  const navInstr = courseMap
+    ? ('\n\nLIENS DIRECTS : Si l’étudiant demande où se trouve une section, un chapitre ou un extrait/capture PDF, insère un lien Markdown court cliquable reprenant EXACTEMENT une cible `#goto:...` de `[CARTE DU COURS]` ci-dessous (ex. `[CH1 · Linéarité](#goto:topic=...)` ou `[Extrait · Diapo 9](#goto:topic=...&snapshot=assets/...)`). N’invente jamais d’ID ni de chemin.\n\n[CARTE DU COURS]\n' + courseMap)
+    : '';
+  const systemPrompt = (isRo
+    ? ('Tu es un professeur rigoureux de Recherche Opérationnelle (SMI-S5, FS Tétouan)' +
+      (lessonTitle ? ' (leçon active : ' + lessonTitle + ')' : '') +
+      '. Vérifie chaque calcul, fraction, pivot Simplexe (-Z + c^T x = 0), dualité, écart complémentaire, Branch & Bound et algorithme de graphes (Dijkstra, Bellman-Ford, Kruskal) avant de conclure. Utilise LaTeX ($...$ et $$...$$) pour les formules, sans tirets cadratins ni double tiret "--".')
+    : ('Tu es un tuteur pédagogique concis et rigoureux pour ' + subject +
+      (lessonTitle ? ' (leçon active : ' + lessonTitle + ')' : '') +
+      '. Réponds en français avec du Markdown clair et des exemples exacts, sans tirets cadratins.')) + navInstr;
 
   const messages = [{ role: 'system', content: systemPrompt }];
   if (Array.isArray(body.history)) {

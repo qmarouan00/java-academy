@@ -191,6 +191,10 @@ En passant par \`setMoyenne\`, aucun code externe ne peut mettre l’objet dans 
 
 :::piege protected hors du package
 Dans une sous-classe située dans un **autre package**, un attribut \`protected\` est accessible via \`this\` (héritage), mais pas directement sur une instance quelconque de la superclasse.
+:::
+
+:::source Support officiel · CH2 POO en Java (Diapo 12)
+- assets/java/cours/ch2-p12-encapsulation.webp | Diapo 12 : Encapsulation et tableau des modificateurs d’accès
 :::`,
       examples: [
         {
@@ -411,6 +415,10 @@ public class Etudiant extends Personne {
 
 :::piege Oubli de @Override
 Sans \`@Override\`, une faute de frappe sur le nom ou les paramètres crée silencieusement une **nouvelle méthode** au lieu de redéfinir celle du parent. Ajoutez toujours \`@Override\`.
+:::
+
+:::source Support officiel · CH2 POO en Java (Diapo 25)
+- assets/java/cours/ch2-p25-overload-override.webp | Diapo 25 : Surcharge (overload) vs Redéfinition (override)
 :::`,
       examples: [
         {
@@ -638,6 +646,11 @@ Sachez comparer **classe abstraite vs interface** sur 4 critères précis (héri
 
 :::piege Conflit de méthodes default
 Si une classe implémente deux interfaces possédant la **même méthode \`default\`**, la compilation échoue tant que la classe ne redéfinit pas explicitement cette méthode (elle peut déléguer via \`InterfaceA.super.methode()\`).
+:::
+
+:::source Support officiel · CH2 POO en Java (Diapos 30 & 35)
+- assets/java/cours/ch2-p30-interfaces.webp | Diapo 30 : Interfaces en Java (méthodes abstraites, default et static)
+- assets/java/cours/ch2-p35-synthese.webp | Diapo 35 : Synthèse complète du Chapitre 2 (POO)
 :::`,
       examples: [
         {
@@ -795,10 +808,10 @@ Même epoch (ms) : true
 :::enonce TD 1 (Ex. 6 & 7) & TD 2 : POO appliquée
 Exercices de programmation orientée objet issus des séries officielles (FST Tétouan).
 
-### TD 1 : Exercice 6 — Gestion des Étudiants
+### TD 1 : Exercice 6, Gestion des Étudiants
 Créer une classe \`Etudiant\` (\`nom\`, \`age\`, \`moyenne\`) avec un constructeur, \`afficherDetails()\` et \`estAdmis()\` (\`true\` si \`moyenne >= 10\`). Dans \`main\`, créer plusieurs objets et afficher s'ils sont admis.
 
-### TD 1 : Exercice 7 — Gestion des Employés et Managers
+### TD 1 : Exercice 7, Gestion des Employés et Managers
 Créer \`Employe\` (\`nom\`, \`prenom\`, \`salaire\`), puis \`Manager\` qui hérite d'\`Employe\` avec un attribut \`prime\`, un constructeur appelant \`super(...)\` et \`afficherDetails()\` redéfinie. Dans \`Main\`, utiliser un tableau polymorphe \`Employe[]\`.
 
 ### TD 2 : Modélisation Gestion Universitaire
@@ -839,6 +852,11 @@ abstract class Produit {
 
 :::exam Astuce de rédaction à l’examen
 Dans l’exercice 7 du TD 1, le sujet dit « surcharge la méthode \`afficherDetails()\` » : en termes stricts Java, il s’agit bien d’une **redéfinition (\`@Override\`)** car la signature est identique dans la sous-classe \`Manager\`. Mentionner \`@Override\` et \`super.afficherDetails()\` montre votre maîtrise.
+:::
+
+:::source Énoncés officiels · TD 1 & TD 2 Java
+- assets/java/tds/td1-java.webp | Énoncé officiel TD N°1 Java
+- assets/java/tds/td2-java.webp | Énoncé officiel TD N°2 Java (POO & Collections)
 :::`,
       examples: [
         {

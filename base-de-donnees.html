@@ -27,22 +27,22 @@
   <meta property="og:url" content="https://soufianeech.github.io/learn-academy/base-de-donnees.html" />
   <meta property="og:site_name" content="Learn Academy" />
   <meta property="og:locale" content="fr_FR" />
-  <meta property="og:title" content="Bases de Données Avancées — Cours interactif &amp; Lab SQL" />
+  <meta property="og:title" content="Bases de Données Avancées · Cours interactif &amp; Lab SQL" />
   <meta property="og:description" content="6 chapitres · 3 TD · 7 TP · Modélisation ER, SQL avancé, transactions, NoSQL MongoDB et Lab SQL exécutable." />
-  <meta property="og:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
-  <meta property="og:image:secure_url" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
+  <meta property="og:image" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
+  <meta property="og:image:secure_url" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Learn Academy — Bases de Données Avancées, SQL &amp; Lab interactif" />
+  <meta property="og:image:height" content="1200" />
+  <meta property="og:image:alt" content="Learn Academy · Bases de Données Avancées, SQL &amp; Lab interactif" />
 
   <!-- Twitter / X -->
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:card" content="summary" />
   <meta name="twitter:url" content="https://soufianeech.github.io/learn-academy/base-de-donnees.html" />
-  <meta name="twitter:title" content="Bases de Données Avancées — Cours interactif &amp; Lab SQL" />
+  <meta name="twitter:title" content="Bases de Données Avancées · Cours interactif &amp; Lab SQL" />
   <meta name="twitter:description" content="6 chapitres · 3 TD · 7 TP · Modélisation ER, SQL avancé, transactions, NoSQL MongoDB et Lab SQL exécutable." />
-  <meta name="twitter:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
-  <meta name="twitter:image:alt" content="Learn Academy — Bases de Données Avancées, SQL &amp; Lab interactif" />
+  <meta name="twitter:image" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
+  <meta name="twitter:image:alt" content="Learn Academy · Bases de Données Avancées, SQL &amp; Lab interactif" />
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -63,8 +63,8 @@
   <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/bdd.css">
+  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/bdd.css?v=4">
   <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=2">
   <style>
     @view-transition { navigation: auto; }
@@ -80,7 +80,7 @@
       pointer-events: none;
     }
     html.from-landing[data-theme="dark"] .landing-splash {
-      background: var(--bg, #0b0d12);
+      background: var(--bg, #212121);
       color: var(--text, #e8ecf4);
     }
     .landing-splash-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
@@ -223,14 +223,14 @@
                 <div class="popover-title">Apparence</div>
                 <details id="theme-dropdown" class="theme-dropdown">
                   <summary class="theme-dropdown-trigger" aria-label="Choisir un thème">
-                    <span id="theme-current-swatches" class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span>
+                    <span id="theme-current-swatches" class="theme-swatches" aria-hidden="true"><span style="background:#ffffff"></span><span style="background:#ececec"></span><span style="background:#2563eb"></span></span>
                     <span id="theme-current-name" class="theme-current-name">Daylight</span>
                     <svg class="icon theme-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                   </summary>
                   <div class="theme-dropdown-body">
                     <div class="theme-group-label">Sombre</div>
                     <div class="theme-grid" role="group" aria-label="Thèmes sombre">
-                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="obsidian" title="Obsidian"><span class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#181c26"></span><span style="background:#4f8ef7"></span></span><span class="theme-name">Obsidian</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="obsidian" title="Obsidian"><span class="theme-swatches" aria-hidden="true"><span style="background:#212121"></span><span style="background:#343434"></span><span style="background:#7aa7ff"></span></span><span class="theme-name">Obsidian</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="roast" title="Roast"><span class="theme-swatches" aria-hidden="true"><span style="background:#100d0b"></span><span style="background:#201a16"></span><span style="background:#e09145"></span></span><span class="theme-name">Roast</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="forest" title="Forest"><span class="theme-swatches" aria-hidden="true"><span style="background:#0c1110"></span><span style="background:#192320"></span><span style="background:#4cc38a"></span></span><span class="theme-name">Forest</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="midnight" title="Midnight"><span class="theme-swatches" aria-hidden="true"><span style="background:#07111c"></span><span style="background:#152235"></span><span style="background:#45d6f5"></span></span><span class="theme-name">Midnight</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
@@ -247,7 +247,7 @@
                     </div>
                     <div class="theme-group-label">Clair</div>
                     <div class="theme-grid" role="group" aria-label="Thèmes clair">
-                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" data-palette-id="daylight" title="Daylight"><span class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span><span class="theme-name">Daylight</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" data-palette-id="daylight" title="Daylight"><span class="theme-swatches" aria-hidden="true"><span style="background:#ffffff"></span><span style="background:#ececec"></span><span style="background:#2563eb"></span></span><span class="theme-name">Daylight</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="cahier" title="Cahier"><span class="theme-swatches" aria-hidden="true"><span style="background:#f7f3eb"></span><span style="background:#eee7d9"></span><span style="background:#a65317"></span></span><span class="theme-name">Cahier</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="sage" title="Sage"><span class="theme-swatches" aria-hidden="true"><span style="background:#f2f7ef"></span><span style="background:#e2eddc"></span><span style="background:#237a4b"></span></span><span class="theme-name">Sage</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
                       <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="mist" title="Mist"><span class="theme-swatches" aria-hidden="true"><span style="background:#eff5f9"></span><span style="background:#deebf1"></span><span style="background:#0d7480"></span></span><span class="theme-name">Mist</span><svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
@@ -800,6 +800,8 @@
   <script src="js/core/monaco-theme.js"></script>
   <script src="js/courses/bdd/state.js"></script>
   <script src="js/core/course.js"></script>
+  <script src="js/core/source-lightbox.js"></script>
+  <script src="js/core/source-stack.js"></script>
   <script src="js/core/search.js"></script>
   <script src="js/courses/bdd/sql-engine.js"></script>
   <script src="js/courses/bdd/sql-mysql.js"></script>

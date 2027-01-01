@@ -27,22 +27,22 @@
   <meta property="og:url" content="https://soufianeech.github.io/learn-academy/java.html" />
   <meta property="og:site_name" content="Learn Academy" />
   <meta property="og:locale" content="fr_FR" />
-  <meta property="og:title" content="Java Avancé — Apprenez Java. Codez en direct." />
+  <meta property="og:title" content="Java Avancé · Apprenez Java. Codez en direct." />
   <meta property="og:description" content="10 modules · 73 sujets · Studio Java IDE &amp; LSP, SQL/JDBC, schémas SVG interactifs et Tuteur IA." />
-  <meta property="og:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
-  <meta property="og:image:secure_url" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
+  <meta property="og:image" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
+  <meta property="og:image:secure_url" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Learn Academy — Java IDE &amp; LSP, SQL &amp; JDBC, Schémas SVG et Tuteur IA" />
+  <meta property="og:image:height" content="1200" />
+  <meta property="og:image:alt" content="Learn Academy · Java IDE &amp; LSP, SQL &amp; JDBC, Schémas SVG et Tuteur IA" />
 
   <!-- Twitter / X -->
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:card" content="summary" />
   <meta name="twitter:url" content="https://soufianeech.github.io/learn-academy/java.html" />
-  <meta name="twitter:title" content="Java Avancé — Apprenez Java. Codez en direct." />
+  <meta name="twitter:title" content="Java Avancé · Apprenez Java. Codez en direct." />
   <meta name="twitter:description" content="10 modules · 73 sujets · Studio Java IDE &amp; LSP, SQL/JDBC, schémas SVG interactifs et Tuteur IA." />
-  <meta name="twitter:image" content="https://soufianeech.github.io/learn-academy/assets/og-preview.png" />
-  <meta name="twitter:image:alt" content="Learn Academy — Java IDE &amp; LSP, SQL &amp; JDBC, Schémas SVG et Tuteur IA" />
+  <meta name="twitter:image" content="https://soufianeech.github.io/learn-academy/assets/og-square.png" />
+  <meta name="twitter:image:alt" content="Learn Academy · Java IDE &amp; LSP, SQL &amp; JDBC, Schémas SVG et Tuteur IA" />
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -63,8 +63,8 @@
   <link rel="preload" href="vendor/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="vendor/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="stylesheet" href="css/java-studio.css">
+  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/java-studio.css?v=4">
   <link rel="icon" type="image/svg+xml" href="assets/favicon-L.svg?v=2">
   <style>
     @view-transition { navigation: auto; }
@@ -80,7 +80,7 @@
       pointer-events: none;
     }
     html.from-landing[data-theme="dark"] .landing-splash {
-      background: var(--bg, #0b0d12);
+      background: var(--bg, #212121);
       color: var(--text, #e8ecf4);
     }
     .landing-splash-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
@@ -229,7 +229,7 @@
               <div class="popover-title">Apparence</div>
               <details id="theme-dropdown" class="theme-dropdown">
                 <summary class="theme-dropdown-trigger" aria-label="Choisir un thème">
-                  <span id="theme-current-swatches" class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span>
+                  <span id="theme-current-swatches" class="theme-swatches" aria-hidden="true"><span style="background:#ffffff"></span><span style="background:#ececec"></span><span style="background:#2563eb"></span></span>
                   <span id="theme-current-name" class="theme-current-name">Daylight</span>
                   <svg class="icon theme-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </summary>
@@ -237,7 +237,7 @@
               <div class="theme-group-label">Sombre</div>
               <div class="theme-grid" role="group" aria-label="Thèmes sombre">
                 <button class="theme-option" type="button" role="menuitemradio" aria-checked="false" data-palette-id="obsidian" title="Obsidian">
-                  <span class="theme-swatches" aria-hidden="true"><span style="background:#0b0d12"></span><span style="background:#181c26"></span><span style="background:#4f8ef7"></span></span>
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#212121"></span><span style="background:#343434"></span><span style="background:#7aa7ff"></span></span>
                   <span class="theme-name">Obsidian</span>
                   <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                 </button>
@@ -311,7 +311,7 @@
               <div class="theme-group-label">Clair</div>
               <div class="theme-grid" role="group" aria-label="Thèmes clair">
                 <button class="theme-option" type="button" role="menuitemradio" aria-checked="true" data-palette-id="daylight" title="Daylight">
-                  <span class="theme-swatches" aria-hidden="true"><span style="background:#fafbfd"></span><span style="background:#e6eaf1"></span><span style="background:#2563eb"></span></span>
+                  <span class="theme-swatches" aria-hidden="true"><span style="background:#ffffff"></span><span style="background:#ececec"></span><span style="background:#2563eb"></span></span>
                   <span class="theme-name">Daylight</span>
                   <svg class="icon theme-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                 </button>
@@ -1018,6 +1018,8 @@
   <script src="js/courses/java/lsp-client.js"></script>
   <script src="js/courses/java/editor.js"></script>
   <script src="js/core/course.js"></script>
+  <script src="js/core/source-lightbox.js"></script>
+  <script src="js/core/source-stack.js"></script>
   <script src="js/core/search.js"></script>
   <script src="js/courses/java/terminal.js"></script>
   <script src="js/courses/java/uml-view.js"></script>

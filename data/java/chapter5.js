@@ -79,6 +79,11 @@ conn.close();
 
 :::piege Oublier le JAR Connector/J dans le classpath
 Si \`mysql-connector-j\` n’est pas ajouté au projet (ou au \`pom.xml\`), \`Class.forName\` lève \`ClassNotFoundException\` et \`DriverManager.getConnection\` lève \`SQLException: No suitable driver found\`.
+:::
+
+:::source Support officiel · CH5 JDBC (Diapos 3 & 15)
+- assets/java/cours/ch5-p03-jdbc.webp | Diapo 3 : Architecture JDBC (Java Database Connectivity)
+- assets/java/cours/ch5-p15-5steps.webp | Diapo 15 : Les 5 étapes clés d’une connexion JDBC
 :::`,
       examples: [
         {
@@ -739,7 +744,7 @@ idEtudiant[INT] | nom[VARCHAR] | nomFiliere[VARCHAR]
       title: 'TD 3, TD 4 et Examen StoreDB : CRUD JDBC complet',
       content: `## L'essentiel
 
-:::enonce Série N° 3 (TD 3) — Gestion Universitaire avec MySQL & JDBC
+:::enonce Série N° 3 (TD 3), Gestion Universitaire avec MySQL & JDBC
 Application Java orientée objet connectée à la base de données MySQL \`DBFSTetouan\` via JDBC, avec interface textuelle par menus \`switch\`.
 
 ### Modèle objet et base \`DBFSTetouan\`
@@ -812,6 +817,11 @@ String sqlLoad = "SELECT p.IdPrd, p.NomPrd, p.Prix, c.NomCat "
 2. **Validation avant requête** (\`nom.isBlank()\`, note dans \`[0, 20]\`, \`prix > 0\`).
 3. **\`try-with-resources\`** sur \`Connection\`, \`PreparedStatement\` et \`ResultSet\`.
 4. **Jointure explicite** (\`INNER JOIN Categorie\` ou \`LEFT JOIN FILIERE\`) pour afficher le libellé au lieu de la clé étrangère.
+:::
+
+:::source Énoncé officiel · TD 3 Java & Examen Normale 2026
+- assets/java/tds/td3-java.webp | Énoncé officiel TD N°3 Java (CRUD JDBC)
+- assets/java/tds/exam-normale-2026-p1.webp | Examen Session Normale Java 2026 (p. 1)
 :::`,
       examples: [
         {
